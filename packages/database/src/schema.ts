@@ -850,10 +850,9 @@ export type NewGrowthStrategyRecommendation = typeof growthStrategyRecommendatio
 export type GrowthSegmentProductFit = typeof growthSegmentProductFits.$inferSelect;
 export type NewGrowthSegmentProductFit = typeof growthSegmentProductFits.$inferInsert;
 
-
 /**
- * Human-governed growth experiment briefs. This is a planning and evidence
- * register only: changing a status never publishes content or contacts users.
+ * Human-governed growth experiment briefs. Status changes update the register only;
+ * they never publish content, contact customers or spend budget.
  */
 export const growthExperiments = pgTable(
   "growth_experiments",
@@ -902,14 +901,8 @@ export const growthExperiments = pgTable(
       "growth_experiments_status_chk",
       sql`${table.status} in ('draft', 'proposed', 'approved', 'running', 'paused', 'completed', 'cancelled')`,
     ),
-    check(
-      "growth_experiments_confidence_chk",
-      sql`${table.confidenceLevel} in (90, 95, 99)`,
-    ),
-    check(
-      "growth_experiments_power_chk",
-      sql`${table.statisticalPower} in (80, 90)`,
-    ),
+    check("growth_experiments_confidence_chk", sql`${table.confidenceLevel} in (90, 95, 99)`),
+    check("growth_experiments_power_chk", sql`${table.statisticalPower} in (80, 90)`),
     check(
       "growth_experiments_mde_chk",
       sql`${table.minimumDetectableEffectPct} is null or ${table.minimumDetectableEffectPct} between 1 and 100`,
@@ -926,19 +919,7 @@ export const growthExperiments = pgTable(
       "growth_experiments_dates_chk",
       sql`${table.endsAt} is null or ${table.startsAt} is null or ${table.endsAt} >= ${table.startsAt}`,
     ),
-    check(
-      "growth_experiments_guardrails_chk",
-      sql`cardinality(${table.guardrailMetrics}) <= 20`,
-    ),
-    check(
-      "growth_experiments_baseline_chk",
-      sql`${table.baselineValue} is null or ${table.baselineValue} ~ '^-?[0-9]+([.][0-9]{1,4})?
-    check(
-      "growth_experiments_baseline_chk",
-      sql`${table.baselineValue} is null or ${table.baselineValue} ~ '^-?[0-9]+([.][0-9]{1,4})?
-    check(
-      "growth_experiments_baseline_chk",
-      sql`${table.baselineValue} is null or ${table.baselineValue} ~ '^-?[0-9]+([.][0-9]{1,4})?
+    check("growth_experiments_guardrails_chk", sql`cardinality(${table.guardrailMetrics}) <= 20`),
     foreignKey({
       columns: [table.orgId, table.segmentId],
       foreignColumns: [growthCustomerSegments.orgId, growthCustomerSegments.id],
