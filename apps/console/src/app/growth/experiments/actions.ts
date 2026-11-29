@@ -229,8 +229,13 @@ export async function createGrowthExperiment(formData: FormData): Promise<void> 
   if (minimumDetectableEffectPct !== null && baselineValue === null) {
     throw new Error("A baseline value is required when specifying a minimum detectable effect");
   }
-  if (sampleSizeTarget !== null && (sampleSizeTarget < 1 || baselineValue === null || minimumDetectableEffectPct === null)) {
-    throw new Error("Sample size requires a baseline and a minimum detectable effect; do not guess it");
+  if (
+    sampleSizeTarget !== null &&
+    (sampleSizeTarget < 1 || baselineValue === null || minimumDetectableEffectPct === null)
+  ) {
+    throw new Error(
+      "Sample size requires a baseline and a minimum detectable effect; do not guess it",
+    );
   }
 
   const guardrailMetrics = textField(formData, "guardrailMetrics", "Guardrail metrics", 2_000)
@@ -246,17 +251,21 @@ export async function createGrowthExperiment(formData: FormData): Promise<void> 
   const ownerId = textField(formData, "ownerId", "Experiment owner", 120) || userId;
   const startsAt = dateValue(formData, "startsAt", "Start date");
   const endsAt = dateValue(formData, "endsAt", "End date");
-  if (startsAt && endsAt && endsAt < startsAt) throw new Error("End date cannot be before start date");
+  if (startsAt && endsAt && endsAt < startsAt)
+    throw new Error("End date cannot be before start date");
 
   const budgetRaw = String(formData.get("budget") ?? "").trim();
   let budgetCents: number | null = null;
   if (budgetRaw) {
-    if (!/^\d{1,8}(\.\d{1,2})?$/.test(budgetRaw)) throw new Error("Budget must be a non-negative amount");
+    if (!/^\d{1,8}(\.\d{1,2})?$/.test(budgetRaw))
+      throw new Error("Budget must be a non-negative amount");
     budgetCents = Math.round(Number(budgetRaw) * 100);
-    if (!Number.isSafeInteger(budgetCents)) throw new Error("Budget is outside the supported range");
+    if (!Number.isSafeInteger(budgetCents))
+      throw new Error("Budget is outside the supported range");
   }
   const currency = textField(formData, "currency", "Currency", 3) || "USD";
-  if (!/^[A-Z]{3}$/.test(currency)) throw new Error("Currency must be a three-letter uppercase code");
+  if (!/^[A-Z]{3}$/.test(currency))
+    throw new Error("Currency must be a three-letter uppercase code");
 
   const [saved] = await db
     .insert(growthExperiments)
@@ -324,7 +333,8 @@ export async function updateGrowthExperimentStatus(formData: FormData): Promise<
   const outcomeSummary = textField(formData, "outcomeSummary", "Outcome summary", 4_000);
   const decisionNote = textField(formData, "decisionNote", "Decision note", 2_000);
   if (!UUID_PATTERN.test(id)) throw new Error("Experiment id is invalid");
-  if (!Object.hasOwn(ALLOWED_TRANSITIONS, nextStatus)) throw new Error("Unsupported experiment status");
+  if (!Object.hasOwn(ALLOWED_TRANSITIONS, nextStatus))
+    throw new Error("Unsupported experiment status");
 
   const [current] = await db
     .select({ id: growthExperiments.id, status: growthExperiments.status })

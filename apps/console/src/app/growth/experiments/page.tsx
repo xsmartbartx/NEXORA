@@ -79,7 +79,9 @@ export default async function GrowthExperimentsPage() {
   const products = getAllProducts();
   const productNames = new Map(products.map((product) => [product.slug, product.name]));
   const pendingApproval = experiments.filter((item) => item.status === "proposed").length;
-  const activeCount = experiments.filter((item) => ["approved", "running", "paused"].includes(item.status)).length;
+  const activeCount = experiments.filter((item) =>
+    ["approved", "running", "paused"].includes(item.status),
+  ).length;
 
   return (
     <div className="mx-auto w-full max-w-6xl px-6 py-10">
@@ -119,10 +121,22 @@ export default async function GrowthExperimentsPage() {
       <section className="mt-8 rounded-xl border border-border bg-muted/30 p-5">
         <h2 className="font-semibold">Execution and measurement boundaries</h2>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-muted-foreground">
-          <li>Creating or approving a brief does not publish content, change prices or contact customers.</li>
-          <li>Recording “In progress” is an operational status only; experiment execution remains external and human-controlled.</li>
-          <li>Baseline, target, minimum detectable effect and sample size are recorded assumptions. NEXORA does not invent missing values or claim statistical significance.</li>
-          <li>Pricing experiments are limited to research and validation planning; no automated price changes are performed.</li>
+          <li>
+            Creating or approving a brief does not publish content, change prices or contact
+            customers.
+          </li>
+          <li>
+            Recording “In progress” is an operational status only; experiment execution remains
+            external and human-controlled.
+          </li>
+          <li>
+            Baseline, target, minimum detectable effect and sample size are recorded assumptions.
+            NEXORA does not invent missing values or claim statistical significance.
+          </li>
+          <li>
+            Pricing experiments are limited to research and validation planning; no automated price
+            changes are performed.
+          </li>
         </ul>
       </section>
 
@@ -135,117 +149,260 @@ export default async function GrowthExperimentsPage() {
           <div className="grid gap-4 md:grid-cols-2">
             <label className="grid gap-1 text-sm">
               Experiment name
-              <input name="name" required maxLength={180} className="rounded-lg border border-border bg-background px-3 py-2" placeholder="e.g. Validate onboarding checklist" />
+              <input
+                name="name"
+                required
+                maxLength={180}
+                className="rounded-lg border border-border bg-background px-3 py-2"
+                placeholder="e.g. Validate onboarding checklist"
+              />
             </label>
             <label className="grid gap-1 text-sm">
               Experiment type
-              <select name="experimentType" required defaultValue="discovery" className="rounded-lg border border-border bg-background px-3 py-2">
-                {Object.entries(typeLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              <select
+                name="experimentType"
+                required
+                defaultValue="discovery"
+                className="rounded-lg border border-border bg-background px-3 py-2"
+              >
+                {Object.entries(typeLabels).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
               </select>
             </label>
           </div>
           <label className="grid gap-1 text-sm">
             Hypothesis
-            <textarea name="hypothesis" required maxLength={2000} rows={2} className="rounded-lg border border-border bg-background px-3 py-2" placeholder="If we change X for segment Y, metric Z should move because..." />
+            <textarea
+              name="hypothesis"
+              required
+              maxLength={2000}
+              rows={2}
+              className="rounded-lg border border-border bg-background px-3 py-2"
+              placeholder="If we change X for segment Y, metric Z should move because..."
+            />
           </label>
           <div className="grid gap-4 md:grid-cols-3">
             <label className="grid gap-1 text-sm">
               Customer segment
-              <select name="segmentId" required defaultValue="" className="rounded-lg border border-border bg-background px-3 py-2">
-                <option value="" disabled>Select segment</option>
-                {options.segments.map((segment) => <option key={segment.id} value={segment.id}>{segment.name}</option>)}
+              <select
+                name="segmentId"
+                required
+                defaultValue=""
+                className="rounded-lg border border-border bg-background px-3 py-2"
+              >
+                <option value="" disabled>
+                  Select segment
+                </option>
+                {options.segments.map((segment) => (
+                  <option key={segment.id} value={segment.id}>
+                    {segment.name}
+                  </option>
+                ))}
               </select>
             </label>
             <label className="grid gap-1 text-sm">
               Product
-              <select name="productSlug" required defaultValue="" className="rounded-lg border border-border bg-background px-3 py-2">
-                <option value="" disabled>Select product</option>
-                {products.map((product) => <option key={product.slug} value={product.slug}>{product.name}</option>)}
+              <select
+                name="productSlug"
+                required
+                defaultValue=""
+                className="rounded-lg border border-border bg-background px-3 py-2"
+              >
+                <option value="" disabled>
+                  Select product
+                </option>
+                {products.map((product) => (
+                  <option key={product.slug} value={product.slug}>
+                    {product.name}
+                  </option>
+                ))}
               </select>
             </label>
             <label className="grid gap-1 text-sm">
               Accepted strategy recommendation (optional)
-              <select name="sourceRecommendationId" defaultValue="" className="rounded-lg border border-border bg-background px-3 py-2">
+              <select
+                name="sourceRecommendationId"
+                defaultValue=""
+                className="rounded-lg border border-border bg-background px-3 py-2"
+              >
                 <option value="">No linked recommendation</option>
-                {options.recommendations.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
+                {options.recommendations.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.title}
+                  </option>
+                ))}
               </select>
             </label>
           </div>
           <div className="grid gap-4 md:grid-cols-3">
             <label className="grid gap-1 text-sm">
               Primary metric
-              <input name="primaryMetric" required maxLength={160} className="rounded-lg border border-border bg-background px-3 py-2" placeholder="e.g. activation rate" />
+              <input
+                name="primaryMetric"
+                required
+                maxLength={160}
+                className="rounded-lg border border-border bg-background px-3 py-2"
+                placeholder="e.g. activation rate"
+              />
             </label>
             <label className="grid gap-1 text-sm">
               Baseline value (optional)
-              <input name="baselineValue" inputMode="decimal" className="rounded-lg border border-border bg-background px-3 py-2" placeholder="e.g. 12.5" />
+              <input
+                name="baselineValue"
+                inputMode="decimal"
+                className="rounded-lg border border-border bg-background px-3 py-2"
+                placeholder="e.g. 12.5"
+              />
             </label>
             <label className="grid gap-1 text-sm">
               Target value (optional)
-              <input name="targetValue" inputMode="decimal" className="rounded-lg border border-border bg-background px-3 py-2" placeholder="e.g. 15.0" />
+              <input
+                name="targetValue"
+                inputMode="decimal"
+                className="rounded-lg border border-border bg-background px-3 py-2"
+                placeholder="e.g. 15.0"
+              />
             </label>
           </div>
           <div className="grid gap-4 md:grid-cols-3">
             <label className="grid gap-1 text-sm">
               Minimum detectable effect (%)
-              <input name="minimumDetectableEffectPct" type="number" min="1" max="100" step="1" className="rounded-lg border border-border bg-background px-3 py-2" placeholder="Not calculated" />
+              <input
+                name="minimumDetectableEffectPct"
+                type="number"
+                min="1"
+                max="100"
+                step="1"
+                className="rounded-lg border border-border bg-background px-3 py-2"
+                placeholder="Not calculated"
+              />
             </label>
             <label className="grid gap-1 text-sm">
               Confidence level
-              <select name="confidenceLevel" defaultValue="95" className="rounded-lg border border-border bg-background px-3 py-2">
-                <option value="90">90%</option><option value="95">95%</option><option value="99">99%</option>
+              <select
+                name="confidenceLevel"
+                defaultValue="95"
+                className="rounded-lg border border-border bg-background px-3 py-2"
+              >
+                <option value="90">90%</option>
+                <option value="95">95%</option>
+                <option value="99">99%</option>
               </select>
             </label>
             <label className="grid gap-1 text-sm">
               Statistical power
-              <select name="statisticalPower" defaultValue="80" className="rounded-lg border border-border bg-background px-3 py-2">
-                <option value="80">80%</option><option value="90">90%</option>
+              <select
+                name="statisticalPower"
+                defaultValue="80"
+                className="rounded-lg border border-border bg-background px-3 py-2"
+              >
+                <option value="80">80%</option>
+                <option value="90">90%</option>
               </select>
             </label>
           </div>
           <div className="grid gap-4 md:grid-cols-3">
             <label className="grid gap-1 text-sm">
               Target sample size (optional)
-              <input name="sampleSizeTarget" type="number" min="1" step="1" className="rounded-lg border border-border bg-background px-3 py-2" placeholder="Leave blank if unknown" />
+              <input
+                name="sampleSizeTarget"
+                type="number"
+                min="1"
+                step="1"
+                className="rounded-lg border border-border bg-background px-3 py-2"
+                placeholder="Leave blank if unknown"
+              />
             </label>
             <label className="grid gap-1 text-sm">
               Owner
-              <input name="ownerId" maxLength={120} className="rounded-lg border border-border bg-background px-3 py-2" placeholder="Defaults to current user" />
+              <input
+                name="ownerId"
+                maxLength={120}
+                className="rounded-lg border border-border bg-background px-3 py-2"
+                placeholder="Defaults to current user"
+              />
             </label>
             <label className="grid gap-1 text-sm">
               Budget
               <div className="flex gap-2">
-                <input name="budget" type="number" min="0" step="0.01" className="min-w-0 flex-1 rounded-lg border border-border bg-background px-3 py-2" placeholder="Optional" />
-                <input name="currency" defaultValue="USD" maxLength={3} className="w-20 rounded-lg border border-border bg-background px-3 py-2 uppercase" aria-label="Currency code" />
+                <input
+                  name="budget"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  className="min-w-0 flex-1 rounded-lg border border-border bg-background px-3 py-2"
+                  placeholder="Optional"
+                />
+                <input
+                  name="currency"
+                  defaultValue="USD"
+                  maxLength={3}
+                  className="w-20 rounded-lg border border-border bg-background px-3 py-2 uppercase"
+                  aria-label="Currency code"
+                />
               </div>
             </label>
           </div>
           <label className="grid gap-1 text-sm">
             Guardrail metrics (one per line)
-            <textarea name="guardrailMetrics" rows={2} maxLength={2000} className="rounded-lg border border-border bg-background px-3 py-2" placeholder={"e.g. refund rate\nsupport tickets per account"} />
+            <textarea
+              name="guardrailMetrics"
+              rows={2}
+              maxLength={2000}
+              className="rounded-lg border border-border bg-background px-3 py-2"
+              placeholder={"e.g. refund rate\nsupport tickets per account"}
+            />
           </label>
           <div className="grid gap-4 md:grid-cols-2">
             <label className="grid gap-1 text-sm">
               Success criteria
-              <textarea name="successCriteria" required rows={3} maxLength={2000} className="rounded-lg border border-border bg-background px-3 py-2" placeholder="Define the threshold and evidence required to call this successful." />
+              <textarea
+                name="successCriteria"
+                required
+                rows={3}
+                maxLength={2000}
+                className="rounded-lg border border-border bg-background px-3 py-2"
+                placeholder="Define the threshold and evidence required to call this successful."
+              />
             </label>
             <label className="grid gap-1 text-sm">
               Stop criteria
-              <textarea name="stopCriteria" required rows={3} maxLength={2000} className="rounded-lg border border-border bg-background px-3 py-2" placeholder="Define safety, cost, quality or time conditions that stop the test." />
+              <textarea
+                name="stopCriteria"
+                required
+                rows={3}
+                maxLength={2000}
+                className="rounded-lg border border-border bg-background px-3 py-2"
+                placeholder="Define safety, cost, quality or time conditions that stop the test."
+              />
             </label>
           </div>
           <div className="grid gap-4 md:grid-cols-2">
             <label className="grid gap-1 text-sm">
               Planned start date
-              <input name="startsAt" type="date" className="rounded-lg border border-border bg-background px-3 py-2" />
+              <input
+                name="startsAt"
+                type="date"
+                className="rounded-lg border border-border bg-background px-3 py-2"
+              />
             </label>
             <label className="grid gap-1 text-sm">
               Planned end date
-              <input name="endsAt" type="date" className="rounded-lg border border-border bg-background px-3 py-2" />
+              <input
+                name="endsAt"
+                type="date"
+                className="rounded-lg border border-border bg-background px-3 py-2"
+              />
             </label>
           </div>
           <div>
-            <button type="submit" className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">
+            <button
+              type="submit"
+              className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+            >
               Save draft brief
             </button>
           </div>
@@ -256,7 +413,9 @@ export default async function GrowthExperimentsPage() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold">Experiment register</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Status changes are audited and follow an explicit approval lifecycle.</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Status changes are audited and follow an explicit approval lifecycle.
+            </p>
           </div>
           <span className="text-xs text-muted-foreground">{experiments.length} total</span>
         </div>
@@ -267,42 +426,112 @@ export default async function GrowthExperimentsPage() {
               return (
                 <article key={item.id} className="rounded-xl border border-border bg-card p-5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium">{statusLabels[item.status] ?? item.status}</span>
-                    <span className="rounded-full border border-border px-2.5 py-1 text-xs">{typeLabels[item.experimentType] ?? item.experimentType}</span>
+                    <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium">
+                      {statusLabels[item.status] ?? item.status}
+                    </span>
+                    <span className="rounded-full border border-border px-2.5 py-1 text-xs">
+                      {typeLabels[item.experimentType] ?? item.experimentType}
+                    </span>
                     <span className="text-xs text-muted-foreground">Owner: {item.ownerId}</span>
                   </div>
                   <h3 className="mt-3 text-base font-semibold">{item.name}</h3>
-                  <p className="mt-1 text-xs text-muted-foreground">{item.segmentName} · {productNames.get(item.productSlug) ?? item.productSlug}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {item.segmentName} · {productNames.get(item.productSlug) ?? item.productSlug}
+                  </p>
                   <p className="mt-4 text-sm leading-6">{item.hypothesis}</p>
                   <div className="mt-4 grid gap-3 rounded-lg bg-muted/40 p-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <div><p className="text-xs text-muted-foreground">Primary metric</p><p className="mt-1 text-sm font-medium">{item.primaryMetric}</p></div>
-                    <div><p className="text-xs text-muted-foreground">Baseline → target</p><p className="mt-1 text-sm font-medium">{item.baselineValue ?? "Unknown"} → {item.targetValue ?? "Unknown"}</p></div>
-                    <div><p className="text-xs text-muted-foreground">MDE / sample</p><p className="mt-1 text-sm font-medium">{item.minimumDetectableEffectPct === null ? "MDE unknown" : `${item.minimumDetectableEffectPct}%`} · {item.sampleSizeTarget === null ? "sample unknown" : item.sampleSizeTarget.toLocaleString("en-US")}</p></div>
-                    <div><p className="text-xs text-muted-foreground">Budget</p><p className="mt-1 text-sm font-medium">{formatBudget(item.budgetCents, item.currency)}</p></div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">Primary metric</p>
+                      <p className="mt-1 text-sm font-medium">{item.primaryMetric}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">Baseline → target</p>
+                      <p className="mt-1 text-sm font-medium">
+                        {item.baselineValue ?? "Unknown"} → {item.targetValue ?? "Unknown"}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">MDE / sample</p>
+                      <p className="mt-1 text-sm font-medium">
+                        {item.minimumDetectableEffectPct === null
+                          ? "MDE unknown"
+                          : `${item.minimumDetectableEffectPct}%`}{" "}
+                        ·{" "}
+                        {item.sampleSizeTarget === null
+                          ? "sample unknown"
+                          : item.sampleSizeTarget.toLocaleString("en-US")}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">Budget</p>
+                      <p className="mt-1 text-sm font-medium">
+                        {formatBudget(item.budgetCents, item.currency)}
+                      </p>
+                    </div>
                   </div>
                   <div className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
-                    <div><p className="text-xs font-medium text-muted-foreground">Success criteria</p><p className="mt-1">{item.successCriteria}</p></div>
-                    <div><p className="text-xs font-medium text-muted-foreground">Stop criteria</p><p className="mt-1">{item.stopCriteria}</p></div>
+                    <div>
+                      <p className="text-xs font-medium text-muted-foreground">Success criteria</p>
+                      <p className="mt-1">{item.successCriteria}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs font-medium text-muted-foreground">Stop criteria</p>
+                      <p className="mt-1">{item.stopCriteria}</p>
+                    </div>
                   </div>
-                  {item.guardrailMetrics.length ? <p className="mt-3 text-xs text-muted-foreground">Guardrails: {item.guardrailMetrics.join(" · ")}</p> : null}
-                  {item.outcomeSummary ? <div className="mt-3 rounded-lg border border-border p-3"><p className="text-xs font-medium">Outcome</p><p className="mt-1 text-sm">{item.outcomeSummary}</p></div> : null}
-                  {item.decisionNote ? <p className="mt-3 text-xs text-muted-foreground">Decision note: {item.decisionNote}</p> : null}
+                  {item.guardrailMetrics.length ? (
+                    <p className="mt-3 text-xs text-muted-foreground">
+                      Guardrails: {item.guardrailMetrics.join(" · ")}
+                    </p>
+                  ) : null}
+                  {item.outcomeSummary ? (
+                    <div className="mt-3 rounded-lg border border-border p-3">
+                      <p className="text-xs font-medium">Outcome</p>
+                      <p className="mt-1 text-sm">{item.outcomeSummary}</p>
+                    </div>
+                  ) : null}
+                  {item.decisionNote ? (
+                    <p className="mt-3 text-xs text-muted-foreground">
+                      Decision note: {item.decisionNote}
+                    </p>
+                  ) : null}
                   {actions.length ? (
-                    <form action={updateGrowthExperimentStatus} className="mt-4 grid gap-3 border-t border-border pt-4">
+                    <form
+                      action={updateGrowthExperimentStatus}
+                      className="mt-4 grid gap-3 border-t border-border pt-4"
+                    >
                       <input type="hidden" name="experimentId" value={item.id} />
                       <div className="grid gap-3 md:grid-cols-2">
                         <label className="grid gap-1 text-xs text-muted-foreground">
                           Outcome summary (required to complete)
-                          <textarea name="outcomeSummary" rows={2} maxLength={4000} defaultValue={item.outcomeSummary} className="rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground" />
+                          <textarea
+                            name="outcomeSummary"
+                            rows={2}
+                            maxLength={4000}
+                            defaultValue={item.outcomeSummary}
+                            className="rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
+                          />
                         </label>
                         <label className="grid gap-1 text-xs text-muted-foreground">
                           Decision note
-                          <textarea name="decisionNote" rows={2} maxLength={2000} defaultValue={item.decisionNote} className="rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground" />
+                          <textarea
+                            name="decisionNote"
+                            rows={2}
+                            maxLength={2000}
+                            defaultValue={item.decisionNote}
+                            className="rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
+                          />
                         </label>
                       </div>
                       <div className="flex flex-wrap gap-2">
                         {actions.map((action) => (
-                          <button key={action.value} type="submit" name="status" value={action.value} className="rounded-lg border border-border px-3 py-2 text-xs font-medium hover:bg-muted">
+                          <button
+                            key={action.value}
+                            type="submit"
+                            name="status"
+                            value={action.value}
+                            className="rounded-lg border border-border px-3 py-2 text-xs font-medium hover:bg-muted"
+                          >
                             {action.label}
                           </button>
                         ))}

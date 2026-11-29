@@ -79,7 +79,8 @@ const modules: GrowthModule[] = [
   },
   {
     name: "Experimentation",
-    description: "Design approval-gated experiments with measurable outcomes and explicit stop criteria.",
+    description:
+      "Design approval-gated experiments with measurable outcomes and explicit stop criteria.",
     status: "Available",
     href: "/growth/experiments",
   },
