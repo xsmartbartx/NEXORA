@@ -917,14 +917,10 @@ export const growthExperiments = pgTable(
     check(
       "growth_experiments_sample_size_chk",
       sql`${table.sampleSizeTarget} is null or ${table.sampleSizeTarget} > 0`,
-    ),
-      "growth_experiments_budget_chk",
-      sql`${table.budgetCents} is null or ${table.budgetCents} >= 0`,
-    ),
-      "growth_experiments_budget_chk",
-      sql`${table.budgetCents} is null or ${table.budgetCents} >= 0`,
-    ),
     check(
+      "growth_experiments_budget_chk",
+      sql`${table.budgetCents} is null or ${table.budgetCents} >= 0`,
+    ),
       "growth_experiments_dates_chk",
       sql`${table.endsAt} is null or ${table.startsAt} is null or ${table.endsAt} >= ${table.startsAt}`,
     ),
