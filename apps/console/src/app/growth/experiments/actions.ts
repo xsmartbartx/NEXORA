@@ -335,6 +335,9 @@ export async function updateGrowthExperimentStatus(formData: FormData): Promise<
   if (!ALLOWED_TRANSITIONS[current.status]?.includes(nextStatus)) {
     throw new Error(`Cannot move experiment from ${current.status} to ${nextStatus}`);
   }
+  if (nextStatus === "approved" && !decisionNote) {
+    throw new Error("An approval decision note is required");
+  }
   if (nextStatus === "completed" && !outcomeSummary) {
     throw new Error("An outcome summary is required to complete an experiment");
   }
