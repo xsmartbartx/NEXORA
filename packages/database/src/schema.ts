@@ -807,6 +807,7 @@ export const growthStrategyRecommendations = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
+    uniqueIndex("growth_strategy_recommendations_org_id_idx").on(table.orgId, table.id),
     uniqueIndex("growth_strategy_recommendations_org_fit_category_idx").on(
       table.orgId,
       table.sourceFitId,
@@ -938,7 +939,7 @@ export const growthExperiments = pgTable(
       columns: [table.orgId, table.sourceRecommendationId],
       foreignColumns: [growthStrategyRecommendations.orgId, growthStrategyRecommendations.id],
       name: "growth_experiment_recommendation_fk",
-    }).onDelete("set null"),
+    }),
   ],
 );
 
