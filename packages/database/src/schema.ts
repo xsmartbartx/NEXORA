@@ -936,6 +936,9 @@ export const growthExperiments = pgTable(
     check(
       "growth_experiments_baseline_chk",
       sql`${table.baselineValue} is null or ${table.baselineValue} ~ '^-?[0-9]+([.][0-9]{1,4})?
+    check(
+      "growth_experiments_baseline_chk",
+      sql`${table.baselineValue} is null or ${table.baselineValue} ~ '^-?[0-9]+([.][0-9]{1,4})?
     foreignKey({
       columns: [table.orgId, table.segmentId],
       foreignColumns: [growthCustomerSegments.orgId, growthCustomerSegments.id],
@@ -959,6 +962,9 @@ export type NewGrowthExperiment = typeof growthExperiments.$inferInsert;
     check(
       "growth_experiments_baseline_chk",
       sql`${table.baselineValue} is null or ${table.baselineValue} ~ '^-?[0-9]+([.][0-9]{1,4})?
+    check(
+      "growth_experiments_baseline_chk",
+      sql`${table.baselineValue} is null or ${table.baselineValue} ~ '^-?[0-9]+([.][0-9]{1,4})?
     foreignKey({
       columns: [table.orgId, table.segmentId],
       foreignColumns: [growthCustomerSegments.orgId, growthCustomerSegments.id],
@@ -976,6 +982,9 @@ export type GrowthExperiment = typeof growthExperiments.$inferSelect;
 export type NewGrowthExperiment = typeof growthExperiments.$inferInsert;
 `,
     ),
+    check(
+      "growth_experiments_baseline_chk",
+      sql`${table.baselineValue} is null or ${table.baselineValue} ~ '^-?[0-9]+([.][0-9]{1,4})?
     check(
       "growth_experiments_baseline_chk",
       sql`${table.baselineValue} is null or ${table.baselineValue} ~ '^-?[0-9]+([.][0-9]{1,4})?
