@@ -927,7 +927,6 @@ export const growthExperiments = pgTable(
       sql`${table.endsAt} is null or ${table.startsAt} is null or ${table.endsAt} >= ${table.startsAt}`,
     ),
     check(
-    check(
       "growth_experiments_guardrails_chk",
       sql`cardinality(${table.guardrailMetrics}) <= 20`,
     ),
