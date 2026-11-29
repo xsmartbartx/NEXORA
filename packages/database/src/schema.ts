@@ -920,6 +920,46 @@ export const growthExperiments = pgTable(
       sql`${table.endsAt} is null or ${table.startsAt} is null or ${table.endsAt} >= ${table.startsAt}`,
     ),
     check("growth_experiments_guardrails_chk", sql`cardinality(${table.guardrailMetrics}) <= 20`),
+    check(
+      "growth_experiments_baseline_chk",
+      sql`${table.baselineValue} is null or ${table.baselineValue} ~ '^-?[0-9]+([.][0-9]{1,4})?
+    foreignKey({
+      columns: [table.orgId, table.segmentId],
+      foreignColumns: [growthCustomerSegments.orgId, growthCustomerSegments.id],
+      name: "growth_experiment_segment_fk",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [table.orgId, table.sourceRecommendationId],
+      foreignColumns: [growthStrategyRecommendations.orgId, growthStrategyRecommendations.id],
+      name: "growth_experiment_recommendation_fk",
+    }),
+  ],
+);
+
+export type GrowthExperiment = typeof growthExperiments.$inferSelect;
+export type NewGrowthExperiment = typeof growthExperiments.$inferInsert;
+`,
+    ),
+    check(
+      "growth_experiments_target_chk",
+      sql`${table.targetValue} is null or ${table.targetValue} ~ '^-?[0-9]+([.][0-9]{1,4})?
+    foreignKey({
+      columns: [table.orgId, table.segmentId],
+      foreignColumns: [growthCustomerSegments.orgId, growthCustomerSegments.id],
+      name: "growth_experiment_segment_fk",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [table.orgId, table.sourceRecommendationId],
+      foreignColumns: [growthStrategyRecommendations.orgId, growthStrategyRecommendations.id],
+      name: "growth_experiment_recommendation_fk",
+    }),
+  ],
+);
+
+export type GrowthExperiment = typeof growthExperiments.$inferSelect;
+export type NewGrowthExperiment = typeof growthExperiments.$inferInsert;
+`,
+    ),
     foreignKey({
       columns: [table.orgId, table.segmentId],
       foreignColumns: [growthCustomerSegments.orgId, growthCustomerSegments.id],
