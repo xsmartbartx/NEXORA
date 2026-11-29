@@ -17,7 +17,7 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
-      - run: npx prettier --write packages/database/src/schema.ts packages/database/src/index.ts packages/database/drizzle/meta/_journal.json packages/database/drizzle/0017_growth_experiments.sql apps/console/src/app/growth/experiments/actions.ts apps/console/src/app/growth/experiments/page.tsx apps/console/src/app/growth/page.tsx docs/growth/experimentation-engine.md
+      - run: npx prettier --write packages/database/src/schema.ts packages/database/src/index.ts packages/database/drizzle/meta/_journal.json apps/console/src/app/growth/experiments/actions.ts apps/console/src/app/growth/experiments/page.tsx apps/console/src/app/growth/page.tsx docs/growth/experimentation-engine.md
       - name: Remove temporary formatter
         run: rm .github/workflows/temporary-growth-experiment-format.yml
       - name: Commit formatting
