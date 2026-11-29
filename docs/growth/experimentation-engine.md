@@ -32,7 +32,7 @@ The status lifecycle is explicit:
 - `paused` → `running`, `completed` or `cancelled`;
 - `completed` and `cancelled` are terminal.
 
-Only an accepted strategy recommendation can be linked as a source. Approval requires a recorded decision note. A completed experiment requires an outcome summary. Every creation and status change is audited.
+Only an accepted strategy recommendation can be linked as a source. Approval requires a recorded decision note that captures the review rationale and any prerequisites. A completed experiment requires an outcome summary. Every creation and status change is audited.
 
 Recording `approved` or `running` changes the NEXORA register only. It does not execute an experiment, publish content, send messages, change prices, spend budget or alter a product. Those activities require separate systems and explicit human action.
 
