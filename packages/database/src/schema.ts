@@ -854,6 +854,11 @@ export type NewGrowthSegmentProductFit = typeof growthSegmentProductFits.$inferI
  * Human-governed growth experiment briefs. Status changes update the register only;
  * they never publish content, contact customers or spend budget.
  */
+
+/**
+ * Human-governed growth experiment briefs. This is a planning and evidence
+ * register only: changing a status never publishes content or contacts users.
+ */
 export const growthExperiments = pgTable(
   "growth_experiments",
   {
@@ -892,74 +897,18 @@ export const growthExperiments = pgTable(
     uniqueIndex("growth_experiments_org_id_idx").on(table.orgId, table.id),
     index("growth_experiments_org_status_idx").on(table.orgId, table.status),
     index("growth_experiments_org_updated_idx").on(table.orgId, table.updatedAt),
-    check("growth_experiments_name_chk", sql`length(trim(${table.name})) between 1 and 180`),
-    check(
-      "growth_experiments_type_chk",
-      sql`${table.experimentType} in ('discovery', 'landing_page', 'messaging', 'content', 'channel', 'onboarding', 'pricing_research', 'other')`,
-    ),
-    check(
-      "growth_experiments_status_chk",
-      sql`${table.status} in ('draft', 'proposed', 'approved', 'running', 'paused', 'completed', 'cancelled')`,
-    ),
-    check("growth_experiments_confidence_chk", sql`${table.confidenceLevel} in (90, 95, 99)`),
-    check("growth_experiments_power_chk", sql`${table.statisticalPower} in (80, 90)`),
-    check(
-      "growth_experiments_mde_chk",
-      sql`${table.minimumDetectableEffectPct} is null or ${table.minimumDetectableEffectPct} between 1 and 100`,
-    ),
-    check(
-      "growth_experiments_sample_size_chk",
-      sql`${table.sampleSizeTarget} is null or ${table.sampleSizeTarget} > 0`,
-    ),
-    check(
-      "growth_experiments_budget_chk",
-      sql`${table.budgetCents} is null or ${table.budgetCents} >= 0`,
-    ),
-    check(
-      "growth_experiments_dates_chk",
-      sql`${table.endsAt} is null or ${table.startsAt} is null or ${table.endsAt} >= ${table.startsAt}`,
-    ),
-    check("growth_experiments_guardrails_chk", sql`cardinality(${table.guardrailMetrics}) <= 20`),
-    check(
-      "growth_experiments_baseline_chk",
-      sql`${table.baselineValue} is null or ${table.baselineValue} ~ '^-?[0-9]+([.][0-9]{1,4})?
-    foreignKey({
-      columns: [table.orgId, table.segmentId],
-      foreignColumns: [growthCustomerSegments.orgId, growthCustomerSegments.id],
-      name: "growth_experiment_segment_fk",
-    }).onDelete("cascade"),
-    foreignKey({
-      columns: [table.orgId, table.sourceRecommendationId],
-      foreignColumns: [growthStrategyRecommendations.orgId, growthStrategyRecommendations.id],
-      name: "growth_experiment_recommendation_fk",
-    }),
-  ],
-);
-
-export type GrowthExperiment = typeof growthExperiments.$inferSelect;
-export type NewGrowthExperiment = typeof growthExperiments.$inferInsert;
-`,
-    ),
-    check(
-      "growth_experiments_target_chk",
-      sql`${table.targetValue} is null or ${table.targetValue} ~ '^-?[0-9]+([.][0-9]{1,4})?
-    foreignKey({
-      columns: [table.orgId, table.segmentId],
-      foreignColumns: [growthCustomerSegments.orgId, growthCustomerSegments.id],
-      name: "growth_experiment_segment_fk",
-    }).onDelete("cascade"),
-    foreignKey({
-      columns: [table.orgId, table.sourceRecommendationId],
-      foreignColumns: [growthStrategyRecommendations.orgId, growthStrategyRecommendations.id],
-      name: "growth_experiment_recommendation_fk",
-    }),
-  ],
-);
-
-export type GrowthExperiment = typeof growthExperiments.$inferSelect;
-export type NewGrowthExperiment = typeof growthExperiments.$inferInsert;
-`,
-    ),
+    check("growth_experiments_name_chk", sql.raw("length(trim(name)) between 1 and 180")),
+    check("growth_experiments_type_chk", sql.raw("experiment_type in ('discovery', 'landing_page', 'messaging', 'content', 'channel', 'onboarding', 'pricing_research', 'other')")),
+    check("growth_experiments_status_chk", sql.raw("status in ('draft', 'proposed', 'approved', 'running', 'paused', 'completed', 'cancelled')")),
+    check("growth_experiments_confidence_chk", sql.raw("confidence_level in (90, 95, 99)")),
+    check("growth_experiments_power_chk", sql.raw("statistical_power in (80, 90)")),
+    check("growth_experiments_mde_chk", sql.raw("minimum_detectable_effect_pct is null or minimum_detectable_effect_pct between 1 and 100")),
+    check("growth_experiments_sample_size_chk", sql.raw("sample_size_target is null or sample_size_target > 0")),
+    check("growth_experiments_budget_chk", sql.raw("budget_cents is null or budget_cents >= 0")),
+    check("growth_experiments_dates_chk", sql.raw("ends_at is null or starts_at is null or ends_at >= starts_at")),
+    check("growth_experiments_guardrails_chk", sql.raw("cardinality(guardrail_metrics) <= 20")),
+    check("growth_experiments_baseline_chk", sql.raw("baseline_value is null or baseline_value ~ '^-?[0-9]+([.][0-9]{1,4})?$'")),
+    check("growth_experiments_target_chk", sql.raw("target_value is null or target_value ~ '^-?[0-9]+([.][0-9]{1,4})?$'")),
     foreignKey({
       columns: [table.orgId, table.segmentId],
       foreignColumns: [growthCustomerSegments.orgId, growthCustomerSegments.id],
