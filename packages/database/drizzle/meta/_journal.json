@@ -127,6 +127,13 @@
       "when": 1795803600000,
       "tag": "0017_growth_experiments",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796061600000,
+      "tag": "0018_growth_report_snapshots",
+      "breakpoints": true
     }
   ]
 }
