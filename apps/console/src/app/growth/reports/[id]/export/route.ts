@@ -27,7 +27,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   const url = new URL(request.url);
   const format = url.searchParams.get("format") ?? "json";
   if (format !== "json" && format !== "csv") {
-    return Response.json({ error: "Unsupported export format" }, { status: 400 });
+    return new Response(JSON.stringify({ error: "Unsupported export format" }), { status: 400 });
   }
 
   const [report] = await db
@@ -45,7 +45,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     .where(and(eq(growthReportSnapshots.id, id), eq(growthReportSnapshots.orgId, orgId)))
     .limit(1);
 
-  if (!report) return Response.json({ error: "Report not found" }, { status: 404 });
+  if (!report) return new Response(JSON.stringify({ error: "Report not found" }), { status: 404 });
 
   const filename = `nexora-growth-report-${report.id}`;
   if (format === "json") {
