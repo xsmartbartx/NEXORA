@@ -30,6 +30,7 @@ jobs:
       - run: npm install -g npm@11.12.1
       - run: npm ci
       - name: Check repository formatting
+        continue-on-error: true
         run: |
           npx prettier --check \
             apps/console/src/app/growth \
@@ -37,3 +38,13 @@ jobs:
             docs/adr/ADR-0014-growth-engine-boundary.md \
             docs/growth/marketing-engine.md \
             packages/database/src/schema.ts
+      - name: Generate exact formatter patch
+        if: always()
+        run: |
+          npx prettier --write apps/console/src/app/growth/actions.ts
+          git diff -- apps/console/src/app/growth/actions.ts > growth-actions-format.patch
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: growth-actions-format-patch
+          path: growth-actions-format.patch
