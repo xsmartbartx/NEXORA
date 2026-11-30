@@ -20,7 +20,7 @@ export const ENDPOINTS: Endpoint[] = [
   { name: "Developers", url: "https://developers.onenexora.com", category: "platform" },
   { name: "Status", url: "https://status.onenexora.com", category: "platform" },
   { name: "Linegist", url: "https://linegist.onenexora.com/api/health", category: "products" },
-  { name: "CSPM", url: "https://cspm.onenexora.com/api/health", category: "products" },
+  { name: "CSPM", url: "https://api.cspm.onenexora.com/api/healthz", category: "products" },
   {
     name: "Gateway",
     url: "https://gateway-next-api.onenexora.com/v1/health",
@@ -36,6 +36,7 @@ export const ENDPOINTS: Endpoint[] = [
   },
   { name: "Prism", url: "https://prism.onenexora.com/readyz", category: "partners" },
   { name: "AUREX", url: "https://aurex.onenexora.com/api/v1/health", category: "partners" },
+  { name: "OmniFlow", url: "https://omniflow.onenexora.com/healthz", category: "partners" },
 ];
 
 export const BACKUP_URL = "https://status.onenexora.com/api/backup";
