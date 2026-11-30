@@ -331,32 +331,182 @@ export async function reviewGrowthApproval(
 
 export async function listGrowthContentItems() {
   const { orgId } = await requireOrg();
-  const rows = await db
-    .select({
-      id: growthContentItems.id,
-      title: growthContentItems.title,
-      contentType: growthContentItems.contentType,
-      channel: growthContentItems.channel,
-      status: growthContentItems.status,
-      updatedAt: growthContentItems.updatedAt,
-      version: growthContentVersions.version,
-      versionId: growthContentVersions.id,
-    })
-    .from(growthContentItems)
-    .leftJoin(
-      growthContentVersions,
-      and(
-        eq(growthContentVersions.contentItemId, growthContentItems.id),
-        eq(growthContentVersions.orgId, orgId),
-      ),
-    )
-    .where(eq(growthContentItems.orgId, orgId))
-    .orderBy(desc(growthContentItems.updatedAt));
+  const [items, versionRows] = await Promise.all([
+    db
+      .select({
+        id: growthContentItems.id,
+        title: growthContentItems.title,
+        contentType: growthContentItems.contentType,
+        channel: growthContentItems.channel,
+        status: growthContentItems.status,
+        updatedAt: growthContentItems.updatedAt,
+      })
+      .from(growthContentItems)
+      .where(eq(growthContentItems.orgId, orgId))
+      .orderBy(desc(growthContentItems.updatedAt)),
+    db
+      .select({
+        id: growthContentVersions.id,
+        contentItemId: growthContentVersions.contentItemId,
+        version: growthContentVersions.version,
+        body: growthContentVersions.body,
+        createdAt: growthContentVersions.createdAt,
+      })
+      .from(growthContentVersions)
+      .where(eq(growthContentVersions.orgId, orgId))
+      .orderBy(desc(growthContentVersions.version)),
+  ]);
 
-  return rows.map((row) => ({
-    ...row,
-    updatedAt: row.updatedAt.toISOString(),
-  }));
+  const versionsByItem = new Map<
+    string,
+    { id: string; version: number; createdAt: string }[]
+  >();
+  const latestBodyByItem = new Map<string, string>();
+
+  for (const row of versionRows) {
+    const versions = versionsByItem.get(row.contentItemId) ?? [];
+    versions.push({
+      id: row.id,
+      version: row.version,
+      createdAt: row.createdAt.toISOString(),
+    });
+    versionsByItem.set(row.contentItemId, versions);
+    if (!latestBodyByItem.has(row.contentItemId)) {
+      latestBodyByItem.set(row.contentItemId, row.body);
+    }
+  }
+
+  return items.map((item) => {
+    const versions = versionsByItem.get(item.id) ?? [];
+    return {
+      ...item,
+      updatedAt: item.updatedAt.toISOString(),
+      version: versions[0]?.version ?? null,
+      versionId: versions[0]?.id ?? null,
+      latestBody: latestBodyByItem.get(item.id) ?? "",
+      versions,
+    };
+  });
+}
+
+export async function createGrowthContentRevision(contentItemId: string, body: string) {
+  const { orgId, userId } = await requireOrg();
+  if (!isUuid(contentItemId)) throw new Error("Content item id is invalid");
+  if (typeof body !== "string") throw new Error("Content body must be text");
+  const nextBody = body.trim();
+  if (!nextBody) throw new Error("Content body is required");
+  if (nextBody.length > 50_000) throw new Error("Content body is too long");
+
+  const now = new Date();
+  const created = await db.transaction(async (tx) => {
+    // Serialise version allocation for this organisation/content item.
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtext(${orgId}), hashtext(${contentItemId}))`,
+    );
+
+    const [item] = await tx
+      .select({ id: growthContentItems.id, status: growthContentItems.status })
+      .from(growthContentItems)
+      .where(
+        and(
+          eq(growthContentItems.id, contentItemId),
+          eq(growthContentItems.orgId, orgId),
+        ),
+      )
+      .limit(1);
+
+    if (!item) throw new Error("Content item not found in this organisation");
+    if (item.status === "archived") throw new Error("Archived content cannot be revised");
+
+    const [latest] = await tx
+      .select({
+        id: growthContentVersions.id,
+        version: growthContentVersions.version,
+      })
+      .from(growthContentVersions)
+      .where(
+        and(
+          eq(growthContentVersions.contentItemId, contentItemId),
+          eq(growthContentVersions.orgId, orgId),
+        ),
+      )
+      .orderBy(desc(growthContentVersions.version))
+      .limit(1);
+
+    if (!latest) throw new Error("The content item has no version to revise");
+
+    const [version] = await tx
+      .insert(growthContentVersions)
+      .values({
+        orgId,
+        contentItemId,
+        version: latest.version + 1,
+        body: nextBody,
+        sourceRefs: [],
+        createdBy: userId,
+      })
+      .returning({
+        id: growthContentVersions.id,
+        version: growthContentVersions.version,
+      });
+
+    if (!version) throw new Error("Content revision could not be created");
+
+    // A previous approval never carries forward to a changed version.
+    await tx
+      .update(growthApprovals)
+      .set({
+        status: "withdrawn",
+        reviewedBy: userId,
+        reviewNote: "Withdrawn because a newer content version was created.",
+        reviewedAt: now,
+      })
+      .where(
+        and(
+          eq(growthApprovals.orgId, orgId),
+          eq(growthApprovals.status, "pending"),
+          sql`${growthApprovals.contentVersionId} in (
+            select ${growthContentVersions.id}
+            from ${growthContentVersions}
+            where ${growthContentVersions.contentItemId} = ${contentItemId}
+              and ${growthContentVersions.orgId} = ${orgId}
+              and ${growthContentVersions.id} <> ${version.id}
+          )`,
+        ),
+      );
+
+    await tx
+      .update(growthContentItems)
+      .set({ status: "draft", updatedAt: now })
+      .where(
+        and(
+          eq(growthContentItems.id, contentItemId),
+          eq(growthContentItems.orgId, orgId),
+        ),
+      );
+
+    return { itemId: contentItemId, versionId: version.id, version: version.version };
+  });
+
+  await logEvent({
+    orgId,
+    actorId: userId,
+    action: "console.growth.content.revision_created",
+    resourceType: "growth_content_item",
+    resourceId: created.itemId,
+    metadata: { versionId: created.versionId, version: created.version },
+  });
+
+  revalidatePath("/growth");
+  revalidatePath("/growth/content");
+  revalidatePath("/growth/approvals");
+  return created;
+}
+
+export async function createGrowthContentRevisionFromForm(formData: FormData): Promise<void> {
+  const contentItemId = requiredText(formData.get("contentItemId"), "Content item id", 64);
+  const body = requiredText(formData.get("body"), "Content body", 50_000);
+  await createGrowthContentRevision(contentItemId, body);
 }
 
 export async function listPendingGrowthApprovals() {
