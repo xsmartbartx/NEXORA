@@ -7,7 +7,7 @@ import {
 
 describe("Growth Intelligence Strategy Agent", () => {
   it("parses a JSON object returned inside a fenced block", () => {
-    expect(parseStrategyAgentJson(' ```json\n{"recommendations":[]}\n``` ')).toEqual({
+    expect(parseStrategyAgentJson(' ```json\n{"recommendations":,[]}\n``` ')).toEqual({
       recommendations: [],
     });
   });
