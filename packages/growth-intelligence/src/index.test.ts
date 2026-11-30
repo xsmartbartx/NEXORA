@@ -7,13 +7,13 @@ import {
 
 describe("Growth Intelligence Strategy Agent", () => {
   it("parses a JSON object returned inside a fenced block", () => {
-    expect(parseStrategyAgentJson(' ```json\n{"recommendations":,[]}\n``` ')).toEqual({
+    expect(parseStrategyAgentJson(' \u0060\u0060\u0060json\n{"recommendations":[]}\n\u0060\u0060\u0060 ')).toEqual({
       recommendations: [],
     });
   });
 
   it("rejects malformed JSON", () => {
-    expect(() => parseStrategyAgentJson('{"recommendations":')).toThrow(
+    expect(() => parseStrategyAgentJson('{"recommendations":,}')).toThrow(
       "Strategy Agent returned malformed JSON",
     );
   });
