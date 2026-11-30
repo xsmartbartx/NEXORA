@@ -14,6 +14,61 @@ export const metadata: Metadata = {
   title: "Growth Content Studio",
 };
 
+type ContentDiffLine = {
+  kind: "same" | "added" | "removed";
+  text: string;
+};
+
+function buildContentDiff(previous: string, current: string): ContentDiffLine[] | null {
+  const oldLines = previous.split("\n");
+  const newLines = current.split("\n");
+  const maxLines = 400;
+
+  if (oldLines.length > maxLines || newLines.length > maxLines) return null;
+
+  const rows = oldLines.length + 1;
+  const columns = newLines.length + 1;
+  const lcs = Array.from({ length: rows }, () => new Uint16Array(columns));
+
+  for (let i = oldLines.length - 1; i >= 0; i -= 1) {
+    for (let j = newLines.length - 1; j >= 0; j -= 1) {
+      lcs[i][j] =
+        oldLines[i] === newLines[j]
+          ? lcs[i + 1][j + 1] + 1
+          : Math.max(lcs[i + 1][j], lcs[i][j + 1]);
+    }
+  }
+
+  const diff: ContentDiffLine[] = [];
+  let i = 0;
+  let j = 0;
+
+  while (i < oldLines.length && j < newLines.length) {
+    if (oldLines[i] === newLines[j]) {
+      diff.push({ kind: "same", text: oldLines[i] });
+      i += 1;
+      j += 1;
+    } else if (lcs[i + 1][j] >= lcs[i][j + 1]) {
+      diff.push({ kind: "removed", text: oldLines[i] });
+      i += 1;
+    } else {
+      diff.push({ kind: "added", text: newLines[j] });
+      j += 1;
+    }
+  }
+
+  while (i < oldLines.length) {
+    diff.push({ kind: "removed", text: oldLines[i] });
+    i += 1;
+  }
+  while (j < newLines.length) {
+    diff.push({ kind: "added", text: newLines[j] });
+    j += 1;
+  }
+
+  return diff;
+}
+
 export default async function GrowthContentPage() {
   await requireOrg();
   const [campaigns, items] = await Promise.all([listGrowthCampaigns(), listGrowthContentItems()]);
@@ -269,6 +324,45 @@ export default async function GrowthContentPage() {
                     ) : null}
                   </div>
                 </div>
+                {item.previousVersion !== null && item.previousBody !== null ? (
+                  <details className="mt-3 rounded-lg border border-border p-4">
+                    <summary className="cursor-pointer text-sm font-medium">
+                      Compare v{item.previousVersion} with v{item.version}
+                    </summary>
+                    {(() => {
+                      const diff = buildContentDiff(item.previousBody, item.latestBody);
+                      return diff ? (
+                        <div className="mt-3 overflow-x-auto rounded-lg bg-muted/40 p-3">
+                          <p className="mb-2 text-xs text-muted-foreground">
+                            Removed lines are marked with − and additions with +.
+                          </p>
+                          <pre className="text-xs leading-5">
+                            {diff.map((line, index) => (
+                              <div
+                                key={index}
+                                className={
+                                  line.kind === "added"
+                                    ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                                    : line.kind === "removed"
+                                      ? "bg-red-500/10 text-red-700 dark:text-red-300"
+                                      : "text-muted-foreground"
+                                }
+                              >
+                                {line.kind === "added" ? "+" : line.kind === "removed" ? "−" : " "}
+                                {line.text || " "}
+                              </div>
+                            ))}
+                          </pre>
+                        </div>
+                      ) : (
+                        <p className="mt-3 text-xs text-muted-foreground">
+                          This comparison exceeds the 400-line preview limit. Open the version
+                          history to review the saved versions.
+                        </p>
+                      );
+                    })()}
+                  </details>
+                ) : null}
                 {item.versionId ? (
                   <details className="mt-4 rounded-lg border border-border p-4">
                     <summary className="cursor-pointer text-sm font-medium">
