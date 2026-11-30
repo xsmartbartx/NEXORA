@@ -41,13 +41,14 @@ export async function createGrowthReportFromForm(formData: FormData): Promise<vo
   const reportType = String(formData.get("reportType") ?? "custom");
   const periodStart = parseDate(formData.get("periodStart"), "Start date");
   const periodEnd = parseDate(formData.get("periodEnd"), "End date");
+  const periodEndExclusive = new Date(periodEnd.getTime() + 24 * 60 * 60 * 1000);
 
   if (!title || title.length > 180) throw new Error("Report title must contain 1–180 characters");
   if (!(REPORT_TYPES as readonly string[]).includes(reportType)) {
     throw new Error("Unsupported report type");
   }
-  if (periodEnd <= periodStart) throw new Error("End date must be after start date");
-  if (periodEnd.getTime() - periodStart.getTime() > 366 * 24 * 60 * 60 * 1000) {
+  if (periodEnd < periodStart) throw new Error("End date must be on or after the start date");
+  if (periodEndExclusive.getTime() - periodStart.getTime() > 366 * 24 * 60 * 60 * 1000) {
     throw new Error("Report period cannot exceed 366 days");
   }
 
@@ -59,7 +60,7 @@ export async function createGrowthReportFromForm(formData: FormData): Promise<vo
         and(
           eq(growthCampaigns.orgId, orgId),
           gte(growthCampaigns.createdAt, periodStart),
-          lt(growthCampaigns.createdAt, periodEnd),
+          lt(growthCampaigns.createdAt, periodEndExclusive),
         ),
       )
       .groupBy(growthCampaigns.status),
@@ -70,7 +71,7 @@ export async function createGrowthReportFromForm(formData: FormData): Promise<vo
         and(
           eq(growthContentItems.orgId, orgId),
           gte(growthContentItems.createdAt, periodStart),
-          lt(growthContentItems.createdAt, periodEnd),
+          lt(growthContentItems.createdAt, periodEndExclusive),
         ),
       )
       .groupBy(growthContentItems.status),
@@ -81,7 +82,7 @@ export async function createGrowthReportFromForm(formData: FormData): Promise<vo
         and(
           eq(growthApprovals.orgId, orgId),
           gte(growthApprovals.requestedAt, periodStart),
-          lt(growthApprovals.requestedAt, periodEnd),
+          lt(growthApprovals.requestedAt, periodEndExclusive),
         ),
       )
       .groupBy(growthApprovals.status),
@@ -92,7 +93,7 @@ export async function createGrowthReportFromForm(formData: FormData): Promise<vo
         and(
           eq(growthLeads.orgId, orgId),
           gte(growthLeads.createdAt, periodStart),
-          lt(growthLeads.createdAt, periodEnd),
+          lt(growthLeads.createdAt, periodEndExclusive),
         ),
       )
       .groupBy(growthLeads.stage),
@@ -103,7 +104,7 @@ export async function createGrowthReportFromForm(formData: FormData): Promise<vo
         and(
           eq(growthExperiments.orgId, orgId),
           gte(growthExperiments.createdAt, periodStart),
-          lt(growthExperiments.createdAt, periodEnd),
+          lt(growthExperiments.createdAt, periodEndExclusive),
         ),
       )
       .groupBy(growthExperiments.status),
@@ -115,7 +116,7 @@ export async function createGrowthReportFromForm(formData: FormData): Promise<vo
           eq(auditEvents.orgId, orgId),
           eq(auditEvents.action, "console.growth.content.ai_draft_generated"),
           gte(auditEvents.createdAt, periodStart),
-          lt(auditEvents.createdAt, periodEnd),
+          lt(auditEvents.createdAt, periodEndExclusive),
         ),
       ),
   ]);
