@@ -101,12 +101,12 @@ export default function ApiReferencePage() {
     {
       "id": "prod_sentinel",
       "slug": "sentinel",
-      "name": "AI Cloud Log Sentinel",
-      "tagline": "AI-assisted log monitoring for cloud environments.",
+      "name": "Linegist",
+      "tagline": "Paste a log sample, find the ten lines worth reading.",
       "category": "security",
       "platform_pillar": "security",
-      "lifecycle": "concept",
-      "url": "https://sentinel.onenexora.com"
+      "lifecycle": "beta",
+      "url": "https://linegist.onenexora.com"
     }
   ]
 }`}</code>
@@ -121,13 +121,13 @@ export default function ApiReferencePage() {
   "data": {
     "id": "prod_sentinel",
     "slug": "sentinel",
-    "name": "AI Cloud Log Sentinel",
-    "tagline": "AI-assisted log monitoring for cloud environments.",
-    "description": "Sentinel watches cloud telemetry ...",
+    "name": "Linegist",
+    "tagline": "Paste a log sample, find the ten lines worth reading.",
+    "description": "Linegist (formerly Sentinel) flags the log lines that don't fit the pattern ...",
     "category": "security",
     "platform_pillar": "security",
-    "lifecycle": "concept",
-    "url": "https://sentinel.onenexora.com"
+    "lifecycle": "beta",
+    "url": "https://linegist.onenexora.com"
   }
 }`}</code>
       </pre>
