@@ -469,10 +469,36 @@ export async function generateAiGrowthStrategyRecommendations(): Promise<void> {
       })),
   }));
 
+  const startedAt = Date.now();
   let result: Awaited<ReturnType<typeof generateStrategyCandidates>>;
   try {
     result = await generateStrategyCandidates(evidence);
+    await logEvent({
+      orgId,
+      actorId: userId,
+      action: "gateway.proxy.completed",
+      resourceType: "chat_request",
+      outcome: "success",
+      metadata: {
+        status: 200,
+        latencyMs: Date.now() - startedAt,
+        feature: "growth.strategy",
+        model: result.model,
+      },
+    });
   } catch {
+    await logEvent({
+      orgId,
+      actorId: userId,
+      action: "gateway.proxy.completed",
+      resourceType: "chat_request",
+      outcome: "failure",
+      metadata: {
+        status: 502,
+        latencyMs: Date.now() - startedAt,
+        feature: "growth.strategy",
+      },
+    });
     await logEvent({
       orgId,
       actorId: userId,
