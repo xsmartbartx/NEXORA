@@ -3,6 +3,7 @@ import { requireOrg } from "@nexora/auth/server";
 import { getAllProducts } from "@nexora/registry";
 import {
   createGrowthContentDraftFromForm,
+  createGrowthContentRevisionFromForm,
   generateGrowthContentDraftFromForm,
   listGrowthCampaigns,
   listGrowthContentItems,
