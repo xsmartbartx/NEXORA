@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getAllProducts } from "@nexora/registry";
+import { GROWTH_AGENT_CATALOG } from "@nexora/growth-intelligence";
 import {
   decideGrowthStrategyRecommendation,
+  generateAiGrowthStrategyRecommendations,
   generateGrowthStrategyRecommendations,
   listGrowthStrategyRecommendations,
 } from "./actions";
@@ -79,6 +81,31 @@ export default async function GrowthStrategyPage() {
         </p>
       </div>
 
+      <section className="mt-8">
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold">Agent workspace</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Governed specialist agents. Only Strategy and Orchestrator are active in this release.
+            </p>
+          </div>
+          <span className="text-xs text-muted-foreground">G12 · Autonomous Growth Intelligence</span>
+        </div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {GROWTH_AGENT_CATALOG.map((agent) => (
+            <article key={agent.key} className="rounded-xl border border-border bg-card p-4">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-medium">{agent.name}</h3>
+                <span className="rounded-full border border-border px-2 py-1 text-[11px] text-muted-foreground">
+                  {agent.status === "active" ? "Active" : "Planned"}
+                </span>
+              </div>
+              <p className="mt-2 text-sm leading-5 text-muted-foreground">{agent.responsibility}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
       <section className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card p-5">
         <div>
           <h2 className="font-semibold">Generate strategy candidates</h2>
@@ -87,14 +114,24 @@ export default async function GrowthStrategyPage() {
             decisions are preserved when a candidate is refreshed.
           </p>
         </div>
-        <form action={generateGrowthStrategyRecommendations}>
-          <button
-            type="submit"
-            className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
-          >
-            Generate recommendations
-          </button>
-        </form>
+        <div className="flex flex-wrap gap-2">
+          <form action={generateGrowthStrategyRecommendations}>
+            <button
+              type="submit"
+              className="rounded-lg border border-border px-4 py-2 text-sm font-medium hover:bg-muted"
+            >
+              Generate rule-based
+            </button>
+          </form>
+          <form action={generateAiGrowthStrategyRecommendations}>
+            <button
+              type="submit"
+              className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+            >
+              Run AI Strategy Agent
+            </button>
+          </form>
+        </div>
       </section>
 
       <section className="mt-8">
