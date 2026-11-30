@@ -1,15 +1,20 @@
 "use server";
 
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { checkRateLimit } from "@nexora/api-kit";
+import { checkEntitlement } from "@nexora/entitlements";
 import { requireOrg } from "@nexora/auth/server";
 import {
   db,
+  growthCustomerPersonas,
   growthCustomerSegments,
+  growthProductProfiles,
   growthSegmentProductFits,
   growthStrategyRecommendations,
 } from "@nexora/database";
 import { getProductBySlug } from "@nexora/registry";
+import { generateStrategyCandidates } from "@nexora/growth-intelligence";
 import { logEvent } from "@nexora/telemetry";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -306,6 +311,277 @@ export async function decideGrowthStrategyRecommendation(formData: FormData): Pr
     resourceType: "growth_strategy_recommendation",
     resourceId: updated.id,
     metadata: { status, hasDecisionNote: Boolean(decisionNote) },
+  });
+  revalidatePath("/growth/strategy");
+  revalidatePath("/growth");
+}
+
+
+/**
+ * G12 Strategy Agent: analyse at most eight organisation-owned fit records.
+ * AI output is persisted only as a draft recommendation. Existing human
+ * decisions are immutable to this generator.
+ */
+export async function generateAiGrowthStrategyRecommendations(): Promise<void> {
+  const { orgId, userId } = await requireOrg();
+  const entitlement = await checkEntitlement(orgId, "gateway.proxy");
+  if (!entitlement.allowed) {
+    throw new Error(entitlement.reason ?? "Your organisation is not entitled to use AI Gateway.");
+  }
+
+  const rate = await checkRateLimit(orgId, "growth-ai-strategy");
+  if (rate.limited) {
+    await logEvent({
+      orgId,
+      actorId: userId,
+      action: "console.growth.strategy_agent.rate_limited",
+      resourceType: "growth_strategy_agent",
+      outcome: "failure",
+      metadata: { resetAt: rate.resetAt },
+    });
+    throw new Error("Strategy Agent rate limit reached. Try again shortly.");
+  }
+
+  const fits = await db
+    .select({
+      fitId: growthSegmentProductFits.id,
+      segmentId: growthSegmentProductFits.segmentId,
+      segmentName: growthCustomerSegments.name,
+      segmentDescription: growthCustomerSegments.description,
+      industry: growthCustomerSegments.industry,
+      companySize: growthCustomerSegments.companySize,
+      market: growthCustomerSegments.market,
+      buyingTriggers: growthCustomerSegments.buyingTriggers,
+      productSlug: growthSegmentProductFits.productSlug,
+      fitStatus: growthSegmentProductFits.status,
+      needAlignment: growthSegmentProductFits.needAlignmentScore,
+      capabilityCoverage: growthSegmentProductFits.capabilityCoverageScore,
+      urgency: growthSegmentProductFits.urgencyScore,
+      budgetReadiness: growthSegmentProductFits.budgetReadinessScore,
+      buyingCommitteeFit: growthSegmentProductFits.buyingCommitteeFitScore,
+      fitRationale: growthSegmentProductFits.rationale,
+      fitEvidenceNotes: growthSegmentProductFits.evidenceNotes,
+    })
+    .from(growthSegmentProductFits)
+    .innerJoin(
+      growthCustomerSegments,
+      and(
+        eq(growthCustomerSegments.id, growthSegmentProductFits.segmentId),
+        eq(growthCustomerSegments.orgId, orgId),
+      ),
+    )
+    .where(eq(growthSegmentProductFits.orgId, orgId))
+    .orderBy(desc(growthSegmentProductFits.updatedAt))
+    .limit(8);
+
+  if (fits.length === 0) {
+    throw new Error("Create at least one product–segment fit assessment before using the Strategy Agent.");
+  }
+
+  const productSlugs = [...new Set(fits.map((fit) => fit.productSlug))];
+  const segmentIds = [...new Set(fits.map((fit) => fit.segmentId))];
+  const [profiles, personas] = await Promise.all([
+    db
+      .select({
+        productSlug: growthProductProfiles.productSlug,
+        idealCustomerProfile: growthProductProfiles.idealCustomerProfile,
+        positioning: growthProductProfiles.positioning,
+        valueProposition: growthProductProfiles.valueProposition,
+        differentiators: growthProductProfiles.differentiators,
+        targetRoles: growthProductProfiles.targetRoles,
+        useCases: growthProductProfiles.useCases,
+        approvedClaims: growthProductProfiles.approvedClaims,
+      })
+      .from(growthProductProfiles)
+      .where(
+        and(
+          eq(growthProductProfiles.orgId, orgId),
+          inArray(growthProductProfiles.productSlug, productSlugs),
+        ),
+      ),
+    db
+      .select({
+        segmentId: growthCustomerPersonas.segmentId,
+        name: growthCustomerPersonas.name,
+        role: growthCustomerPersonas.role,
+        goals: growthCustomerPersonas.goals,
+        painPoints: growthCustomerPersonas.painPoints,
+        jobsToBeDone: growthCustomerPersonas.jobsToBeDone,
+        objections: growthCustomerPersonas.objections,
+        evidenceNotes: growthCustomerPersonas.evidenceNotes,
+        confidence: growthCustomerPersonas.confidence,
+        status: growthCustomerPersonas.status,
+      })
+      .from(growthCustomerPersonas)
+      .where(
+        and(
+          eq(growthCustomerPersonas.orgId, orgId),
+          inArray(growthCustomerPersonas.segmentId, segmentIds),
+        ),
+      )
+      .limit(80),
+  ]);
+
+  const profileBySlug = new Map(profiles.map((profile) => [profile.productSlug, profile]));
+  const personasBySegment = new Map<string, typeof personas>();
+  for (const persona of personas) {
+    const current = personasBySegment.get(persona.segmentId) ?? [];
+    current.push(persona);
+    personasBySegment.set(persona.segmentId, current);
+  }
+
+  const evidence = fits.map((fit) => ({
+    fitId: fit.fitId,
+    segmentId: fit.segmentId,
+    segmentName: fit.segmentName,
+    segmentDescription: fit.segmentDescription,
+    industry: fit.industry,
+    companySize: fit.companySize,
+    market: fit.market,
+    buyingTriggers: fit.buyingTriggers,
+    productSlug: fit.productSlug,
+    fitStatus: fit.fitStatus,
+    scores: {
+      needAlignment: fit.needAlignment,
+      capabilityCoverage: fit.capabilityCoverage,
+      urgency: fit.urgency,
+      budgetReadiness: fit.budgetReadiness,
+      buyingCommitteeFit: fit.buyingCommitteeFit,
+    },
+    fitRationale: fit.fitRationale,
+    fitEvidenceNotes: fit.fitEvidenceNotes,
+    productProfile: profileBySlug.get(fit.productSlug) ?? null,
+    personas: personasBySegment.get(fit.segmentId) ?? [],
+  }));
+
+  let result;
+  try {
+    result = await generateStrategyCandidates(evidence);
+  } catch {
+    await logEvent({
+      orgId,
+      actorId: userId,
+      action: "console.growth.strategy_agent.failed",
+      resourceType: "growth_strategy_agent",
+      outcome: "failure",
+      metadata: { fitAssessmentsReviewed: fits.length },
+    });
+    throw new Error("Strategy Agent could not generate valid recommendations. Check AI Gateway configuration and try again.");
+  }
+
+  const fitById = new Map(fits.map((fit) => [fit.fitId, fit]));
+  let created = 0;
+  let refreshed = 0;
+  let preserved = 0;
+
+  for (const candidate of result.candidates) {
+    const fit = fitById.get(candidate.sourceFitId);
+    if (!fit || !getProductBySlug(fit.productSlug)) continue;
+
+    const sourceEvidence = evidence.find((item) => item.fitId === fit.fitId);
+    if (!sourceEvidence) continue;
+    const evidenceSnapshot = {
+      agent: "strategy",
+      agentVersion: "g12.1",
+      model: result.model,
+      generatedAt: result.generatedAt,
+      source: {
+        fitAssessmentId: fit.fitId,
+        fitStatus: fit.fitStatus,
+        scores: sourceEvidence.scores,
+        rationale: fit.fitRationale,
+        evidenceNotes: fit.fitEvidenceNotes,
+      },
+      productProfile: sourceEvidence.productProfile,
+      personaEvidence: sourceEvidence.personas.map((persona) => ({
+        name: persona.name,
+        role: persona.role,
+        confidence: persona.confidence,
+        status: persona.status,
+      })),
+    };
+
+    const outcome = await db.transaction(async (tx) => {
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtext(${orgId}), hashtext(${fit.fitId}))`,
+      );
+      const [existing] = await tx
+        .select({
+          id: growthStrategyRecommendations.id,
+          status: growthStrategyRecommendations.status,
+        })
+        .from(growthStrategyRecommendations)
+        .where(
+          and(
+            eq(growthStrategyRecommendations.orgId, orgId),
+            eq(growthStrategyRecommendations.sourceFitId, fit.fitId),
+            eq(growthStrategyRecommendations.category, candidate.category),
+          ),
+        )
+        .limit(1);
+
+      if (existing && existing.status !== "draft" && existing.status !== "superseded") {
+        return "preserved" as const;
+      }
+
+      if (existing) {
+        await tx
+          .update(growthStrategyRecommendations)
+          .set({
+            title: candidate.title,
+            recommendation: candidate.recommendation,
+            rationale: candidate.rationale,
+            evidenceSnapshot,
+            confidence: candidate.confidence,
+            status: "draft",
+            updatedBy: userId,
+            updatedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(growthStrategyRecommendations.id, existing.id),
+              eq(growthStrategyRecommendations.orgId, orgId),
+            ),
+          );
+        return "refreshed" as const;
+      }
+
+      await tx.insert(growthStrategyRecommendations).values({
+        orgId,
+        sourceFitId: fit.fitId,
+        segmentId: fit.segmentId,
+        productSlug: fit.productSlug,
+        category: candidate.category,
+        title: candidate.title,
+        recommendation: candidate.recommendation,
+        rationale: candidate.rationale,
+        evidenceSnapshot,
+        confidence: candidate.confidence,
+        status: "draft",
+        createdBy: userId,
+        updatedBy: userId,
+      });
+      return "created" as const;
+    });
+
+    if (outcome === "created") created += 1;
+    else if (outcome === "refreshed") refreshed += 1;
+    else preserved += 1;
+  }
+
+  await logEvent({
+    orgId,
+    actorId: userId,
+    action: "console.growth.strategy_agent.completed",
+    resourceType: "growth_strategy_agent",
+    metadata: {
+      fitAssessmentsReviewed: fits.length,
+      candidatesReturned: result.candidates.length,
+      recommendationsCreated: created,
+      recommendationsRefreshed: refreshed,
+      humanDecisionsPreserved: preserved,
+      model: result.model,
+    },
   });
   revalidatePath("/growth/strategy");
   revalidatePath("/growth");
