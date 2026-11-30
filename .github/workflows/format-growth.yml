@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - "apps/console/src/app/growth/**"
+      - "packages/growth-intelligence/**"
+      - "docs/growth/autonomous-intelligence.md"
       - "packages/database/src/index.ts"
       - "packages/database/src/schema.ts"
       - "packages/growth-intelligence/**"
@@ -41,8 +43,17 @@ jobs:
             apps/console/src/app/growth/content/page.tsx \
             apps/console/src/app/growth/page.tsx \
             apps/console/src/app/growth/leads/page.tsx \
+            apps/console/src/app/growth/strategy/actions.ts \
+            apps/console/src/app/growth/strategy/page.tsx \
+            apps/console/src/app/growth/automation/actions.ts \
+            apps/console/src/app/growth/automation/page.tsx \
+            apps/console/src/app/growth/integrations/actions.ts \
+            apps/console/src/app/growth/integrations/page.tsx \
+            apps/console/src/app/growth/reports/actions.ts \
+            apps/console/src/app/growth/reports/page.tsx \
             packages/database/src/index.ts \
+            packages/database/src/schema.ts \
+            packages/growth-intelligence \
             docs/adr/ADR-0014-growth-engine-boundary.md \
             docs/growth/marketing-engine.md \
-            packages/database/src/schema.ts \\
-            packages/growth-intelligence
+            docs/growth/autonomous-intelligence.md
