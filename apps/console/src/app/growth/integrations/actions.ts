@@ -114,5 +114,5 @@ export async function requestGrowthIntegrationSetup(formData: FormData) {
 
   revalidatePath("/growth");
   revalidatePath("/growth/integrations");
-  return integrationId;
+  return;
 }
