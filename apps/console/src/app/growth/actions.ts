@@ -218,7 +218,9 @@ export async function requestGrowthApproval(contentVersionId: string) {
       .limit(1);
 
     if (!item) throw new Error("Content item not found in this organisation");
-    if (item.status === "archived") throw new Error("Archived content cannot be submitted for approval");
+    if (item.status === "archived") {
+      throw new Error("Archived content cannot be submitted for approval");
+    }
 
     const [latestVersion] = await tx
       .select({ id: growthContentVersions.id })
