@@ -21,6 +21,9 @@ function flatten(value: unknown, prefix = "", rows: [string, unknown][] = []): [
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   const { orgId } = await requireOrg();
   const { id } = await context.params;
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+    return Response.json({ error: "Report not found" }, { status: 404 });
+  }
   const url = new URL(request.url);
   const format = url.searchParams.get("format") ?? "json";
   if (format !== "json" && format !== "csv") {
