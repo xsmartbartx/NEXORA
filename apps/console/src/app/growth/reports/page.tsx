@@ -60,20 +60,20 @@ export default async function GrowthReportsPage() {
           <label className="grid gap-1.5 text-sm">
             <span className="font-medium">Period start</span>
             <input
-              type="datetime-local"
+              type="date"
               name="periodStart"
               required
-              defaultValue={defaultStart.toISOString().slice(0, 16)}
+              defaultValue={defaultStart.toISOString().slice(0, 10)}
               className="rounded-lg border border-border bg-background px-3 py-2"
             />
           </label>
           <label className="grid gap-1.5 text-sm">
             <span className="font-medium">Period end</span>
             <input
-              type="datetime-local"
+              type="date"
               name="periodEnd"
               required
-              defaultValue={defaultEnd.toISOString().slice(0, 16)}
+              defaultValue={defaultEnd.toISOString().slice(0, 10)}
               className="rounded-lg border border-border bg-background px-3 py-2"
             />
           </label>
