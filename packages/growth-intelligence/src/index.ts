@@ -120,7 +120,22 @@ function boundedText(value: unknown, max = MAX_TEXT): string {
 }
 
 export function parseStrategyAgentJson(raw: string): unknown {
-  const cleaned = raw.trim().replace(/^\u0060{3}(?:json)?\s*/i, "").replace(/\s*\u0060{3}$/, "");
+  let cleaned = raw.trim();
+  const fence = String.fromCharCode(96).repeat(3);
+  if (cleaned.startsWith(fence)) {
+    cleaned = cleaned.slice(fence.length).trimStart();
+    if (
+      cleaned.slice(0, 4).toLowerCase() === "json" &&
+      (cleaned[4] === "\n" || cleaned[4] === "\r")
+    ) {
+      cleaned = cleaned.slice(4);
+      if (cleaned.startsWith("\r\n")) cleaned = cleaned.slice(2);
+      else if (cleaned.startsWith("\n") || cleaned.startsWith("\r")) {
+        cleaned = cleaned.slice(1);
+      }
+    }
+  }
+  if (cleaned.endsWith(fence)) cleaned = cleaned.slice(0, -fence.length).trimEnd();
   const start = cleaned.indexOf("{");
   const end = cleaned.lastIndexOf("}");
   if (start < 0 || end <= start) throw new Error("Strategy Agent returned an invalid response");
