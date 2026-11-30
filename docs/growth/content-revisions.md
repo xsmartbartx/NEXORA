@@ -20,7 +20,7 @@ parallel content store or migration is introduced.
 - Creating a new version returns the item to `draft`.
 - Pending approvals for older versions are withdrawn. Previously completed approval
   decisions remain historical records and do not transfer to the new version.
-- Approval requests are accepted only for the latest version; the check and revision use the same transaction-scoped lock to prevent stale-version approval races.
+- Approval requests and review decisions are accepted only for the latest version; request, review and revision operations use the same transaction-scoped lock to prevent stale-version races.
 - The new version must be submitted for approval independently.
 - All reads and writes are scoped to the active organisation and audited.
 

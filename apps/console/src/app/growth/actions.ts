@@ -282,49 +282,63 @@ export async function reviewGrowthApproval(
   }
   if (typeof reviewNote !== "string") throw new Error("Review note must be text");
   if (!isUuid(approvalId)) throw new Error("Approval id is invalid");
-  const [approval] = await db
-    .select({
-      id: growthApprovals.id,
-      contentVersionId: growthApprovals.contentVersionId,
-    })
-    .from(growthApprovals)
-    .where(
-      and(
-        eq(growthApprovals.id, approvalId),
-        eq(growthApprovals.orgId, orgId),
-        eq(growthApprovals.status, "pending"),
-      ),
-    )
-    .limit(1);
 
-  if (!approval) throw new Error("Pending approval not found in this organisation");
+  const reviewed = await db.transaction(async (tx) => {
+    const [approvalRef] = await tx
+      .select({
+        id: growthApprovals.id,
+        contentVersionId: growthApprovals.contentVersionId,
+      })
+      .from(growthApprovals)
+      .where(
+        and(
+          eq(growthApprovals.id, approvalId),
+          eq(growthApprovals.orgId, orgId),
+          eq(growthApprovals.status, "pending"),
+        ),
+      )
+      .limit(1);
 
-  const [version] = await db
-    .select({ contentItemId: growthContentVersions.contentItemId })
-    .from(growthContentVersions)
-    .where(
-      and(
-        eq(growthContentVersions.id, approval.contentVersionId),
-        eq(growthContentVersions.orgId, orgId),
-      ),
-    )
-    .limit(1);
+    if (!approvalRef) throw new Error("Pending approval not found in this organisation");
 
-  if (!version) throw new Error("Approved content version no longer exists");
+    const [versionRef] = await tx
+      .select({
+        id: growthContentVersions.id,
+        contentItemId: growthContentVersions.contentItemId,
+      })
+      .from(growthContentVersions)
+      .where(
+        and(
+          eq(growthContentVersions.id, approvalRef.contentVersionId),
+          eq(growthContentVersions.orgId, orgId),
+        ),
+      )
+      .limit(1);
 
-  const [latestVersion] = await db
-    .select({ id: growthContentVersions.id })
-    .from(growthContentVersions)
-    .where(
-      and(
-        eq(growthContentVersions.contentItemId, version.contentItemId),
-        eq(growthContentVersions.orgId, orgId),
-      ),
-    )
-    .orderBy(desc(growthContentVersions.version))
-    .limit(1);
+    if (!versionRef) throw new Error("Approved content version no longer exists");
 
-  await db.transaction(async (tx) => {
+    // Revisions and approval requests use the same lock, so the latest-version
+    // decision cannot race with a concurrent edit.
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtext(${orgId}), hashtext(${versionRef.contentItemId}))`,
+    );
+
+    const [latestVersion] = await tx
+      .select({ id: growthContentVersions.id })
+      .from(growthContentVersions)
+      .where(
+        and(
+          eq(growthContentVersions.contentItemId, versionRef.contentItemId),
+          eq(growthContentVersions.orgId, orgId),
+        ),
+      )
+      .orderBy(desc(growthContentVersions.version))
+      .limit(1);
+
+    if (latestVersion?.id !== approvalRef.contentVersionId) {
+      throw new Error("This approval belongs to a superseded content version");
+    }
+
     const [updated] = await tx
       .update(growthApprovals)
       .set({
@@ -335,7 +349,7 @@ export async function reviewGrowthApproval(
       })
       .where(
         and(
-          eq(growthApprovals.id, approval.id),
+          eq(growthApprovals.id, approvalRef.id),
           eq(growthApprovals.orgId, orgId),
           eq(growthApprovals.status, "pending"),
         ),
@@ -344,17 +358,20 @@ export async function reviewGrowthApproval(
 
     if (!updated) throw new Error("Approval was already reviewed");
 
-    if (latestVersion?.id === approval.contentVersionId) {
-      await tx
-        .update(growthContentItems)
-        .set({ status: decision === "approved" ? "approved" : "draft", updatedAt: new Date() })
-        .where(
-          and(
-            eq(growthContentItems.id, version.contentItemId),
-            eq(growthContentItems.orgId, orgId),
-          ),
-        );
-    }
+    await tx
+      .update(growthContentItems)
+      .set({ status: decision === "approved" ? "approved" : "draft", updatedAt: new Date() })
+      .where(
+        and(
+          eq(growthContentItems.id, versionRef.contentItemId),
+          eq(growthContentItems.orgId, orgId),
+        ),
+      );
+
+    return {
+      approvalId: updated.id,
+      contentVersionId: approvalRef.contentVersionId,
+    };
   });
 
   await logEvent({
@@ -362,8 +379,8 @@ export async function reviewGrowthApproval(
     actorId: userId,
     action: `console.growth.approval.${decision}`,
     resourceType: "growth_approval",
-    resourceId: approval.id,
-    metadata: { contentVersionId: approval.contentVersionId },
+    resourceId: reviewed.approvalId,
+    metadata: { contentVersionId: reviewed.contentVersionId },
   });
 
   revalidatePath("/growth");
