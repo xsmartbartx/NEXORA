@@ -502,6 +502,10 @@ export const growthWorkflowRuns = pgTable(
     resourceType: text("resource_type"),
     resourceId: text("resource_id"),
     externalRunId: text("external_run_id"),
+    claimedBy: text("claimed_by"),
+    leaseToken: uuid("lease_token"),
+    leaseExpiresAt: timestamp("lease_expires_at", { withTimezone: true }),
+    lastHeartbeatAt: timestamp("last_heartbeat_at", { withTimezone: true }),
     attemptCount: integer("attempt_count").notNull().default(0),
     maxAttempts: integer("max_attempts").notNull().default(5),
     availableAt: timestamp("available_at", { withTimezone: true }).notNull().defaultNow(),
@@ -520,6 +524,9 @@ export const growthWorkflowRuns = pgTable(
       table.availableAt,
     ),
     index("growth_workflow_runs_integration_created_idx").on(table.integrationId, table.createdAt),
+    index("growth_workflow_runs_expired_lease_idx")
+      .on(table.leaseExpiresAt)
+      .where(sql`${table.status} = 'running'`),
     check(
       "growth_workflow_runs_status_chk",
       sql`${table.status} in ('queued', 'running', 'succeeded', 'failed', 'cancelled', 'dead_letter')`,
@@ -535,6 +542,10 @@ export const growthWorkflowRuns = pgTable(
     check(
       "growth_workflow_runs_approval_chk",
       sql`not ${table.requiresApproval} or (${table.approvalId} is not null and ${table.contentVersionId} is not null)`,
+    ),
+    check(
+      "growth_workflow_runs_lease_state_chk",
+      sql`(${table.status} = 'running' and ${table.claimedBy} is not null and ${table.leaseToken} is not null and ${table.leaseExpiresAt} is not null) or (${table.status} <> 'running' and ${table.claimedBy} is null and ${table.leaseToken} is null and ${table.leaseExpiresAt} is null)` ,
     ),
     foreignKey({
       columns: [table.integrationId],
