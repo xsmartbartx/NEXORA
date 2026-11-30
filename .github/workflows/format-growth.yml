@@ -7,6 +7,8 @@ on:
       - "apps/console/src/app/growth/**"
       - "packages/database/src/index.ts"
       - "packages/database/src/schema.ts"
+      - "packages/growth-intelligence/**"
+      - "docs/growth/autonomous-intelligence.md"
       - "docs/adr/ADR-0014-growth-engine-boundary.md"
       - "docs/growth/marketing-engine.md"
       - ".github/workflows/format-growth.yml"
@@ -42,4 +44,5 @@ jobs:
             packages/database/src/index.ts \
             docs/adr/ADR-0014-growth-engine-boundary.md \
             docs/growth/marketing-engine.md \
-            packages/database/src/schema.ts
+            packages/database/src/schema.ts \\
+            packages/growth-intelligence
