@@ -278,7 +278,8 @@ export default async function GrowthContentPage() {
                       <ol className="grid gap-2 text-xs text-muted-foreground">
                         {item.versions.map((version) => (
                           <li key={version.id}>
-                            Version {version.version} · {new Date(version.createdAt).toLocaleString()}
+                            Version {version.version} ·{" "}
+                            {new Date(version.createdAt).toLocaleString()}
                           </li>
                         ))}
                       </ol>
