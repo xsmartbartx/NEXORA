@@ -9,8 +9,6 @@ on:
       - "docs/growth/autonomous-intelligence.md"
       - "packages/database/src/index.ts"
       - "packages/database/src/schema.ts"
-      - "packages/growth-intelligence/**"
-      - "docs/growth/autonomous-intelligence.md"
       - "docs/adr/ADR-0014-growth-engine-boundary.md"
       - "docs/growth/marketing-engine.md"
       - ".github/workflows/format-growth.yml"
