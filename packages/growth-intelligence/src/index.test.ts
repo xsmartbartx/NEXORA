@@ -73,6 +73,7 @@ describe("Growth Intelligence Strategy Agent", () => {
 
   it("limits the active agent surface to governed capabilities", () => {
     expect(GROWTH_AGENT_CATALOG.filter((agent) => agent.status === "active").map((agent) => agent.key))
-      .toEqual(["orchestrator", "strategy"]);
+      .toEqual(["strategy"]);
+    expect(GROWTH_AGENT_CATALOG.find((agent) => agent.key === "orchestrator")?.status).toBe("foundation");
   });
 });
