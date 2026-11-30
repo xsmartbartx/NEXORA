@@ -192,7 +192,9 @@ export async function requestGrowthApproval(contentVersionId: string) {
     const [versionRef] = await tx
       .select({ contentItemId: growthContentVersions.contentItemId })
       .from(growthContentVersions)
-      .where(and(eq(growthContentVersions.id, contentVersionId), eq(growthContentVersions.orgId, orgId)))
+      .where(
+        and(eq(growthContentVersions.id, contentVersionId), eq(growthContentVersions.orgId, orgId)),
+      )
       .limit(1);
 
     if (!versionRef) throw new Error("Content version not found in this organisation");
