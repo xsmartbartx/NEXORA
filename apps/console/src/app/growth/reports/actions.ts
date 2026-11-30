@@ -51,34 +51,61 @@ export async function createGrowthReportFromForm(formData: FormData): Promise<vo
     throw new Error("Report period cannot exceed 366 days");
   }
 
-  const withinPeriod = (column: typeof growthCampaigns.createdAt) =>
-    and(gte(column, periodStart), lt(column, periodEnd));
-
   const [campaigns, content, approvals, leads, experiments, aiDrafts] = await Promise.all([
     db
       .select({ status: growthCampaigns.status, total: count() })
       .from(growthCampaigns)
-      .where(and(eq(growthCampaigns.orgId, orgId), withinPeriod(growthCampaigns.createdAt)))
+      .where(
+        and(
+          eq(growthCampaigns.orgId, orgId),
+          gte(growthCampaigns.createdAt, periodStart),
+          lt(growthCampaigns.createdAt, periodEnd),
+        ),
+      )
       .groupBy(growthCampaigns.status),
     db
       .select({ status: growthContentItems.status, total: count() })
       .from(growthContentItems)
-      .where(and(eq(growthContentItems.orgId, orgId), withinPeriod(growthContentItems.createdAt)))
+      .where(
+        and(
+          eq(growthContentItems.orgId, orgId),
+          gte(growthContentItems.createdAt, periodStart),
+          lt(growthContentItems.createdAt, periodEnd),
+        ),
+      )
       .groupBy(growthContentItems.status),
     db
       .select({ status: growthApprovals.status, total: count() })
       .from(growthApprovals)
-      .where(and(eq(growthApprovals.orgId, orgId), withinPeriod(growthApprovals.requestedAt)))
+      .where(
+        and(
+          eq(growthApprovals.orgId, orgId),
+          gte(growthApprovals.requestedAt, periodStart),
+          lt(growthApprovals.requestedAt, periodEnd),
+        ),
+      )
       .groupBy(growthApprovals.status),
     db
       .select({ stage: growthLeads.stage, total: count() })
       .from(growthLeads)
-      .where(and(eq(growthLeads.orgId, orgId), withinPeriod(growthLeads.createdAt)))
+      .where(
+        and(
+          eq(growthLeads.orgId, orgId),
+          gte(growthLeads.createdAt, periodStart),
+          lt(growthLeads.createdAt, periodEnd),
+        ),
+      )
       .groupBy(growthLeads.stage),
     db
       .select({ status: growthExperiments.status, total: count() })
       .from(growthExperiments)
-      .where(and(eq(growthExperiments.orgId, orgId), withinPeriod(growthExperiments.createdAt)))
+      .where(
+        and(
+          eq(growthExperiments.orgId, orgId),
+          gte(growthExperiments.createdAt, periodStart),
+          lt(growthExperiments.createdAt, periodEnd),
+        ),
+      )
       .groupBy(growthExperiments.status),
     db
       .select({ total: count() })
