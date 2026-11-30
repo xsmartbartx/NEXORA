@@ -454,7 +454,7 @@ export async function generateAiGrowthStrategyRecommendations(): Promise<void> {
     personas: personasBySegment.get(fit.segmentId) ?? [],
   }));
 
-  let result;
+  let result: Awaited<ReturnType<typeof generateStrategyCandidates>>;
   try {
     result = await generateStrategyCandidates(evidence);
   } catch {
