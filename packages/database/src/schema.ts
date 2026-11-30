@@ -545,7 +545,7 @@ export const growthWorkflowRuns = pgTable(
     ),
     check(
       "growth_workflow_runs_lease_state_chk",
-      sql`(${table.status} = 'running' and ${table.claimedBy} is not null and ${table.leaseToken} is not null and ${table.leaseExpiresAt} is not null) or (${table.status} <> 'running' and ${table.claimedBy} is null and ${table.leaseToken} is null and ${table.leaseExpiresAt} is null)` ,
+      sql`(${table.status} = 'running' and ${table.claimedBy} is not null and ${table.leaseToken} is not null and ${table.leaseExpiresAt} is not null) or (${table.status} <> 'running' and ${table.claimedBy} is null and ${table.leaseToken} is null and ${table.leaseExpiresAt} is null)`,
     ),
     foreignKey({
       columns: [table.integrationId],
