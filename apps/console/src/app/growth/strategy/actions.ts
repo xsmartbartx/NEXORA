@@ -258,6 +258,7 @@ export async function generateGrowthStrategyRecommendations(): Promise<void> {
             growthStrategyRecommendations.sourceFitId,
             growthStrategyRecommendations.category,
           ],
+          setWhere: inArray(growthStrategyRecommendations.status, ["draft", "superseded"]),
           set: {
             title: candidate.title,
             recommendation: candidate.recommendation,
