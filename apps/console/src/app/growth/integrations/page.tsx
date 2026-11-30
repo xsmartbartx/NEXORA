@@ -44,8 +44,14 @@ export default async function GrowthIntegrationsPage() {
       <section className="mt-8 grid gap-3 sm:grid-cols-3">
         {[
           ["Available providers", String(definitions.length)],
-          ["Setup requests", String(connections.filter((item) => item.status === "pending").length)],
-          ["Connected providers", String(connections.filter((item) => item.status === "connected").length)],
+          [
+            "Setup requests",
+            String(connections.filter((item) => item.status === "pending").length),
+          ],
+          [
+            "Connected providers",
+            String(connections.filter((item) => item.status === "connected").length),
+          ],
         ].map(([label, value]) => (
           <div key={label} className="rounded-xl border border-border bg-card p-5">
             <p className="text-sm text-muted-foreground">{label}</p>
@@ -144,7 +150,10 @@ export default async function GrowthIntegrationsPage() {
           <li>Only the current organisation’s integration metadata is queried.</li>
           <li>Credential references and secret values are never selected for this UI.</li>
           <li>Setup requests do not start OAuth, validate credentials or call provider APIs.</li>
-          <li>Webhook ingestion and workflow execution remain disabled until their runtime controls ship.</li>
+          <li>
+            Webhook ingestion and workflow execution remain disabled until their runtime controls
+            ship.
+          </li>
         </ul>
       </section>
     </main>
