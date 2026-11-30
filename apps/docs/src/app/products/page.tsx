@@ -19,7 +19,6 @@ function productLinks(product: Product): { label: string; href: string }[] {
   if (product.docs_url && !isThisPage(product.docs_url)) {
     links.push({ label: "Documentation", href: product.docs_url });
   }
-  if (product.api_url) links.push({ label: "API", href: product.api_url });
   if (product.pricing_url) links.push({ label: "Pricing", href: product.pricing_url });
   return links;
 }
@@ -80,6 +79,12 @@ export default function ProductsDocsPage() {
                 {link.label}: <a href={link.href}>{link.href}</a>
               </li>
             ))}
+            {/* A base URL for requests, not a page: its root has nothing to show. */}
+            {product.api_url ? (
+              <li>
+                API base URL: <code>{product.api_url}</code>
+              </li>
+            ) : null}
           </ul>
           <p>{product.description}</p>
           {quickstarts[product.slug]?.(product)}
