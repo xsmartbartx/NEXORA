@@ -406,6 +406,7 @@ export async function listGrowthContentItems() {
     { id: string; version: number; createdAt: string }[]
   >();
   const latestBodyByItem = new Map<string, string>();
+  const previousBodyByItem = new Map<string, { version: number; body: string }>();
 
   for (const row of versionRows) {
     const versions = versionsByItem.get(row.contentItemId) ?? [];
@@ -417,6 +418,11 @@ export async function listGrowthContentItems() {
     versionsByItem.set(row.contentItemId, versions);
     if (!latestBodyByItem.has(row.contentItemId)) {
       latestBodyByItem.set(row.contentItemId, row.body);
+    } else if (!previousBodyByItem.has(row.contentItemId)) {
+      previousBodyByItem.set(row.contentItemId, {
+        version: row.version,
+        body: row.body,
+      });
     }
   }
 
@@ -428,6 +434,8 @@ export async function listGrowthContentItems() {
       version: versions[0]?.version ?? null,
       versionId: versions[0]?.id ?? null,
       latestBody: latestBodyByItem.get(item.id) ?? "",
+      previousVersion: previousBodyByItem.get(item.id)?.version ?? null,
+      previousBody: previousBodyByItem.get(item.id)?.body ?? null,
       versions,
     };
   });
