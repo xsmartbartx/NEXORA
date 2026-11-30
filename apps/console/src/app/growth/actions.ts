@@ -187,46 +187,88 @@ export async function createGrowthContentDraft(formData: FormData) {
 export async function requestGrowthApproval(contentVersionId: string) {
   const { orgId, userId } = await requireOrg();
   if (!isUuid(contentVersionId)) throw new Error("Content version id is invalid");
-  const [version] = await db
-    .select({
-      id: growthContentVersions.id,
-      contentItemId: growthContentVersions.contentItemId,
-    })
-    .from(growthContentVersions)
-    .where(
-      and(eq(growthContentVersions.id, contentVersionId), eq(growthContentVersions.orgId, orgId)),
-    )
-    .limit(1);
 
-  if (!version) throw new Error("Content version not found in this organisation");
+  const result = await db.transaction(async (tx) => {
+    const [versionRef] = await tx
+      .select({ contentItemId: growthContentVersions.contentItemId })
+      .from(growthContentVersions)
+      .where(
+        and(
+          eq(growthContentVersions.id, contentVersionId),
+          eq(growthContentVersions.orgId, orgId),
+        ),
+      )
+      .limit(1);
 
-  const [approval] = await db
-    .insert(growthApprovals)
-    .values({ orgId, contentVersionId: version.id, requestedBy: userId })
-    .returning({ id: growthApprovals.id });
+    if (!versionRef) throw new Error("Content version not found in this organisation");
 
-  if (!approval) throw new Error("Approval request could not be created");
-
-  await db
-    .update(growthContentItems)
-    .set({ status: "in_review", updatedAt: new Date() })
-    .where(
-      and(eq(growthContentItems.id, version.contentItemId), eq(growthContentItems.orgId, orgId)),
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtext(${orgId}), hashtext(${versionRef.contentItemId}))`,
     );
+
+    const [item] = await tx
+      .select({ id: growthContentItems.id, status: growthContentItems.status })
+      .from(growthContentItems)
+      .where(
+        and(
+          eq(growthContentItems.id, versionRef.contentItemId),
+          eq(growthContentItems.orgId, orgId),
+        ),
+      )
+      .limit(1);
+
+    if (!item) throw new Error("Content item not found in this organisation");
+    if (item.status === "archived") throw new Error("Archived content cannot be submitted for approval");
+
+    const [latestVersion] = await tx
+      .select({ id: growthContentVersions.id })
+      .from(growthContentVersions)
+      .where(
+        and(
+          eq(growthContentVersions.contentItemId, versionRef.contentItemId),
+          eq(growthContentVersions.orgId, orgId),
+        ),
+      )
+      .orderBy(desc(growthContentVersions.version))
+      .limit(1);
+
+    if (latestVersion?.id !== contentVersionId) {
+      throw new Error("Only the latest content version can be submitted for approval");
+    }
+
+    const [approval] = await tx
+      .insert(growthApprovals)
+      .values({ orgId, contentVersionId, requestedBy: userId })
+      .returning({ id: growthApprovals.id });
+
+    if (!approval) throw new Error("Approval request could not be created");
+
+    await tx
+      .update(growthContentItems)
+      .set({ status: "in_review", updatedAt: new Date() })
+      .where(
+        and(
+          eq(growthContentItems.id, versionRef.contentItemId),
+          eq(growthContentItems.orgId, orgId),
+        ),
+      );
+
+    return { approvalId: approval.id, contentVersionId };
+  });
 
   await logEvent({
     orgId,
     actorId: userId,
     action: "console.growth.approval.requested",
     resourceType: "growth_approval",
-    resourceId: approval.id,
-    metadata: { contentVersionId: version.id },
+    resourceId: result.approvalId,
+    metadata: { contentVersionId: result.contentVersionId },
   });
 
   revalidatePath("/growth");
   revalidatePath("/growth/approvals");
   revalidatePath("/growth/content");
-  return approval.id;
+  return result.approvalId;
 }
 
 export async function reviewGrowthApproval(
