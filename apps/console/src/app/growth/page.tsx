@@ -78,16 +78,10 @@ const modules: GrowthModule[] = [
     href: "/growth/experiments",
   },
   {
-    name: "Experimentation",
-    description:
-      "Design approval-gated experiments with measurable outcomes and explicit stop criteria.",
-    status: "Available",
-    href: "/growth/experiments",
-  },
-  {
     name: "Reports",
-    description: "Generate reproducible weekly and monthly growth snapshots.",
-    status: "Next",
+    description: "Generate immutable weekly, monthly and custom-period growth snapshots.",
+    status: "Available",
+    href: "/growth/reports",
   },
 ];
 
