@@ -192,12 +192,7 @@ export async function requestGrowthApproval(contentVersionId: string) {
     const [versionRef] = await tx
       .select({ contentItemId: growthContentVersions.contentItemId })
       .from(growthContentVersions)
-      .where(
-        and(
-          eq(growthContentVersions.id, contentVersionId),
-          eq(growthContentVersions.orgId, orgId),
-        ),
-      )
+      .where(and(eq(growthContentVersions.id, contentVersionId), eq(growthContentVersions.orgId, orgId)))
       .limit(1);
 
     if (!versionRef) throw new Error("Content version not found in this organisation");
@@ -401,10 +396,7 @@ export async function listGrowthContentItems() {
       .orderBy(desc(growthContentVersions.version)),
   ]);
 
-  const versionsByItem = new Map<
-    string,
-    { id: string; version: number; createdAt: string }[]
-  >();
+  const versionsByItem = new Map<string, { id: string; version: number; createdAt: string }[]>();
   const latestBodyByItem = new Map<string, string>();
 
   for (const row of versionRows) {
@@ -451,12 +443,7 @@ export async function createGrowthContentRevision(contentItemId: string, body: s
     const [item] = await tx
       .select({ id: growthContentItems.id, status: growthContentItems.status })
       .from(growthContentItems)
-      .where(
-        and(
-          eq(growthContentItems.id, contentItemId),
-          eq(growthContentItems.orgId, orgId),
-        ),
-      )
+      .where(and(eq(growthContentItems.id, contentItemId), eq(growthContentItems.orgId, orgId)))
       .limit(1);
 
     if (!item) throw new Error("Content item not found in this organisation");
@@ -522,12 +509,7 @@ export async function createGrowthContentRevision(contentItemId: string, body: s
     await tx
       .update(growthContentItems)
       .set({ status: "draft", updatedAt: now })
-      .where(
-        and(
-          eq(growthContentItems.id, contentItemId),
-          eq(growthContentItems.orgId, orgId),
-        ),
-      );
+      .where(and(eq(growthContentItems.id, contentItemId), eq(growthContentItems.orgId, orgId)));
 
     return { itemId: contentItemId, versionId: version.id, version: version.version };
   });
