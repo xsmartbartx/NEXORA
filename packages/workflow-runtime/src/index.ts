@@ -136,10 +136,7 @@ export async function enqueueWorkflowRun(
         growthContentVersions,
         eq(growthContentVersions.id, growthApprovals.contentVersionId),
       )
-      .innerJoin(
-        growthContentItems,
-        eq(growthContentItems.id, growthContentVersions.contentItemId),
-      )
+      .innerJoin(growthContentItems, eq(growthContentItems.id, growthContentVersions.contentItemId))
       .where(
         and(
           eq(growthApprovals.id, input.approvalId),
@@ -306,12 +303,7 @@ export async function claimNextWorkflowRun(
         updatedAt: now,
         errorCode: null,
       })
-      .where(
-        and(
-          eq(growthWorkflowRuns.id, candidate.id),
-          eq(growthWorkflowRuns.status, "queued"),
-        ),
-      )
+      .where(and(eq(growthWorkflowRuns.id, candidate.id), eq(growthWorkflowRuns.status, "queued")))
       .returning();
 
     return claimed ?? null;
@@ -445,10 +437,7 @@ export async function requeueExpiredWorkflowLeases(limit = 100): Promise<{
       })
       .from(growthWorkflowRuns)
       .where(
-        and(
-          eq(growthWorkflowRuns.status, "running"),
-          lte(growthWorkflowRuns.leaseExpiresAt, now),
-        ),
+        and(eq(growthWorkflowRuns.status, "running"), lte(growthWorkflowRuns.leaseExpiresAt, now)),
       )
       .orderBy(asc(growthWorkflowRuns.leaseExpiresAt))
       .limit(limit)
@@ -471,12 +460,7 @@ export async function requeueExpiredWorkflowLeases(limit = 100): Promise<{
           lastHeartbeatAt: null,
           updatedAt: now,
         })
-        .where(
-          and(
-            eq(growthWorkflowRuns.id, run.id),
-            eq(growthWorkflowRuns.status, "running"),
-          ),
-        );
+        .where(and(eq(growthWorkflowRuns.id, run.id), eq(growthWorkflowRuns.status, "running")));
       if (dead) deadLettered += 1;
       else requeued += 1;
     }
