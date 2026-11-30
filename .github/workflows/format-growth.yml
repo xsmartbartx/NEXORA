@@ -31,10 +31,9 @@ jobs:
       - run: npm ci
       - name: Check repository formatting
         run: |
-          npx prettier --write \
+          npx prettier --check \
             apps/console/src/app/growth \
             packages/database/src/index.ts \
             docs/adr/ADR-0014-growth-engine-boundary.md \
             docs/growth/marketing-engine.md \
             packages/database/src/schema.ts
-          git diff -- apps/console/src/app/growth/integrations/page.tsx apps/console/src/app/growth/reports/actions.ts apps/console/src/app/growth/reports/page.tsx packages/database/src/schema.ts
