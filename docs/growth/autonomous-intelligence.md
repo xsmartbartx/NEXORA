@@ -32,7 +32,7 @@ G12 introduces a governed agent layer for Growth Engine decision support. The fi
 
 | Agent | State | Boundary |
 |---|---|---|
-| Growth Orchestrator | Active | Catalog and routing boundary only |
+| Growth Orchestrator | Foundation | Catalog and governance boundary; no task routing runtime yet |
 | Strategy Agent | Active | Fit evidence to draft recommendations |
 | Research Agent | Planned | Requires source-backed market and competitor research |
 | Content Agent | Planned | Requires approved claims and content workflow integration |
