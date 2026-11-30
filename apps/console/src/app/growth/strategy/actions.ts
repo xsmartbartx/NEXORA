@@ -316,7 +316,6 @@ export async function decideGrowthStrategyRecommendation(formData: FormData): Pr
   revalidatePath("/growth");
 }
 
-
 /**
  * G12 Strategy Agent: analyse at most eight organisation-owned fit records.
  * AI output is persisted only as a draft recommendation. Existing human
@@ -375,7 +374,9 @@ export async function generateAiGrowthStrategyRecommendations(): Promise<void> {
     .limit(8);
 
   if (fits.length === 0) {
-    throw new Error("Create at least one product–segment fit assessment before using the Strategy Agent.");
+    throw new Error(
+      "Create at least one product–segment fit assessment before using the Strategy Agent.",
+    );
   }
 
   const productSlugs = [...new Set(fits.map((fit) => fit.productSlug))];
@@ -466,7 +467,9 @@ export async function generateAiGrowthStrategyRecommendations(): Promise<void> {
       outcome: "failure",
       metadata: { fitAssessmentsReviewed: fits.length },
     });
-    throw new Error("Strategy Agent could not generate valid recommendations. Check AI Gateway configuration and try again.");
+    throw new Error(
+      "Strategy Agent could not generate valid recommendations. Check AI Gateway configuration and try again.",
+    );
   }
 
   const fitById = new Map(fits.map((fit) => [fit.fitId, fit]));
