@@ -268,6 +268,49 @@ export default async function GrowthContentPage() {
                     ) : null}
                   </div>
                 </div>
+                {item.versionId ? (
+                  <details className="mt-4 rounded-lg border border-border p-4">
+                    <summary className="cursor-pointer text-sm font-medium">
+                      Version history · {item.versions.length} versions
+                    </summary>
+                    <div className="mt-4 grid gap-4">
+                      <ol className="grid gap-2 text-xs text-muted-foreground">
+                        {item.versions.map((version) => (
+                          <li key={version.id}>
+                            Version {version.version} · {new Date(version.createdAt).toLocaleString()}
+                          </li>
+                        ))}
+                      </ol>
+                      <form action={createGrowthContentRevisionFromForm} className="grid gap-3">
+                        <input type="hidden" name="contentItemId" value={item.id} />
+                        <label className="grid gap-1.5 text-sm">
+                          <span className="font-medium">Create a new immutable version</span>
+                          <textarea
+                            name="body"
+                            required
+                            maxLength={50000}
+                            rows={8}
+                            defaultValue={item.latestBody}
+                            className="rounded-lg border border-border bg-background px-3 py-2"
+                          />
+                        </label>
+                        <p className="text-xs leading-5 text-muted-foreground">
+                          Saving creates version {(item.version ?? 0) + 1}. Pending approvals for
+                          older versions are withdrawn; previous versions and decisions remain in
+                          the audit history. The new version is not approved or published.
+                        </p>
+                        <div>
+                          <button
+                            type="submit"
+                            className="rounded-lg border border-border px-3 py-2 text-xs font-medium"
+                          >
+                            Save new version
+                          </button>
+                        </div>
+                      </form>
+                    </div>
+                  </details>
+                ) : null}
               </article>
             ))}
           </div>
