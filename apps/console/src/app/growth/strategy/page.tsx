@@ -86,7 +86,7 @@ export default async function GrowthStrategyPage() {
           <div>
             <h2 className="text-lg font-semibold">Agent workspace</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Governed specialist agents. Only Strategy and Orchestrator are active in this release.
+              Governed specialist agents. Strategy Agent is active; the Orchestrator currently provides a catalog and governance foundation.
             </p>
           </div>
           <span className="text-xs text-muted-foreground">G12 · Autonomous Growth Intelligence</span>
@@ -97,7 +97,7 @@ export default async function GrowthStrategyPage() {
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-medium">{agent.name}</h3>
                 <span className="rounded-full border border-border px-2 py-1 text-[11px] text-muted-foreground">
-                  {agent.status === "active" ? "Active" : "Planned"}
+                  {agent.status === "active" ? "Active" : agent.status === "foundation" ? "Foundation" : "Planned"}
                 </span>
               </div>
               <p className="mt-2 text-sm leading-5 text-muted-foreground">{agent.responsibility}</p>
