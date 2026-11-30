@@ -67,7 +67,8 @@ const modules: GrowthModule[] = [
   },
   {
     name: "Strategy Intelligence",
-    description: "Generate explainable strategy hypotheses with an AI agent, evidence snapshots and human review.",
+    description:
+      "Generate explainable strategy hypotheses with an AI agent, evidence snapshots and human review.",
     status: "Available",
     href: "/growth/strategy",
   },
