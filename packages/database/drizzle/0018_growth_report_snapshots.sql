@@ -27,3 +27,17 @@ CREATE INDEX "growth_report_snapshots_org_created_idx"
 --> statement-breakpoint
 CREATE INDEX "growth_report_snapshots_org_type_period_idx"
   ON "growth_report_snapshots" USING btree ("org_id", "report_type", "period_start", "period_end");
+--> statement-breakpoint
+CREATE FUNCTION prevent_growth_report_snapshot_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  RAISE EXCEPTION 'Growth report snapshots are immutable';
+END;
+$$;
+--> statement-breakpoint
+CREATE TRIGGER growth_report_snapshots_immutable
+  BEFORE UPDATE OR DELETE ON "growth_report_snapshots"
+  FOR EACH ROW
+  EXECUTE FUNCTION prevent_growth_report_snapshot_mutation();
