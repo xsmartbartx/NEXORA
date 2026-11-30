@@ -528,7 +528,7 @@ export async function generateAiGrowthStrategyRecommendations(): Promise<void> {
       }
 
       if (existing) {
-        await tx
+        const [refreshedRow] = await tx
           .update(growthStrategyRecommendations)
           .set({
             title: candidate.title,
@@ -544,9 +544,11 @@ export async function generateAiGrowthStrategyRecommendations(): Promise<void> {
             and(
               eq(growthStrategyRecommendations.id, existing.id),
               eq(growthStrategyRecommendations.orgId, orgId),
+              inArray(growthStrategyRecommendations.status, ["draft", "superseded"]),
             ),
-          );
-        return "refreshed" as const;
+          )
+          .returning({ id: growthStrategyRecommendations.id });
+        return refreshedRow ? ("refreshed" as const) : ("preserved" as const);
       }
 
       await tx.insert(growthStrategyRecommendations).values({
