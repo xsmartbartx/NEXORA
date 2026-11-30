@@ -1,4 +1,5 @@
 import { readdirSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { getAllProducts } from "./queries";
@@ -27,12 +28,18 @@ const RESERVED_PATHS = [
   "_next",
 ];
 
-/** Directory names that become a URL segment: route groups `(x)`, private `_x` folders and dynamic `[x]` segments do not. */
-function websiteRouteSegments(): string[] {
-  return readdirSync(websiteAppDir, { withFileTypes: true })
+/**
+ * Directory names that become a top-level URL segment. A route group `(x)` adds
+ * no segment, so its children are top-level segments too (groups can nest).
+ * Private `_x` folders, parallel `@x` slots and dynamic `[x]` segments add none.
+ */
+function websiteRouteSegments(dir: string = websiteAppDir): string[] {
+  return readdirSync(dir, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
-    .map((entry) => entry.name)
-    .filter((name) => !/^[([_@]/.test(name));
+    .flatMap((entry) => {
+      if (entry.name.startsWith("(")) return websiteRouteSegments(join(dir, entry.name));
+      return /^[[_@]/.test(entry.name) ? [] : [entry.name];
+    });
 }
 
 const URL_SAFE_PATH = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
