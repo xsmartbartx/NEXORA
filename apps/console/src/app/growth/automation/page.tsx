@@ -109,7 +109,10 @@ export default async function GrowthAutomationPage() {
           ) : (
             <div className="divide-y divide-border">
               {runs.map((run) => (
-                <article key={run.id} className="flex flex-wrap items-center justify-between gap-4 p-4">
+                <article
+                  key={run.id}
+                  className="flex flex-wrap items-center justify-between gap-4 p-4"
+                >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-medium">{run.workflowKey}</h3>
@@ -118,7 +121,8 @@ export default async function GrowthAutomationPage() {
                       </span>
                     </div>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      {run.triggerType} · {run.id.slice(0, 8)} · attempt {run.attemptCount}/{run.maxAttempts}
+                      {run.triggerType} · {run.id.slice(0, 8)} · attempt {run.attemptCount}/
+                      {run.maxAttempts}
                     </p>
                     <p className="mt-1 text-xs text-muted-foreground">
                       Created {formatDate(run.createdAt)}
@@ -126,7 +130,9 @@ export default async function GrowthAutomationPage() {
                       {run.leaseExpiresAt ? ` · Lease until ${formatDate(run.leaseExpiresAt)}` : ""}
                     </p>
                     {run.errorCode ? (
-                      <p className="mt-1 text-xs text-muted-foreground">Error code: {run.errorCode}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Error code: {run.errorCode}
+                      </p>
                     ) : null}
                   </div>
                   <div className="text-right text-xs text-muted-foreground">
@@ -147,7 +153,10 @@ export default async function GrowthAutomationPage() {
           <li>Heartbeat, completion and failure require the current lease token.</li>
           <li>Retries use bounded exponential backoff; exhausted jobs enter dead-letter state.</li>
           <li>Expired leases are recoverable; delivery is at-least-once, not exactly-once.</li>
-          <li>External publishing, email and CRM writes are intentionally not claimable in this release.</li>
+          <li>
+            External publishing, email and CRM writes are intentionally not claimable in this
+            release.
+          </li>
         </ul>
       </section>
     </main>
