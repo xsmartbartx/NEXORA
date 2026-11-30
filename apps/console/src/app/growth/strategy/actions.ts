@@ -404,6 +404,7 @@ export async function generateAiGrowthStrategyRecommendations(): Promise<void> {
     db
       .select({
         segmentId: growthCustomerPersonas.segmentId,
+        productSlug: growthCustomerPersonas.productSlug,
         name: growthCustomerPersonas.name,
         role: growthCustomerPersonas.role,
         goals: growthCustomerPersonas.goals,
@@ -453,7 +454,9 @@ export async function generateAiGrowthStrategyRecommendations(): Promise<void> {
     fitRationale: fit.fitRationale,
     fitEvidenceNotes: fit.fitEvidenceNotes,
     productProfile: profileBySlug.get(fit.productSlug) ?? null,
-    personas: personasBySegment.get(fit.segmentId) ?? [],
+    personas: (personasBySegment.get(fit.segmentId) ?? [])
+      .filter((persona) => !persona.productSlug || persona.productSlug === fit.productSlug)
+      .map(({ segmentId: _segmentId, productSlug: _productSlug, ...persona }) => persona),
   }));
 
   let result: Awaited<ReturnType<typeof generateStrategyCandidates>>;
