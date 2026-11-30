@@ -23,7 +23,8 @@ export const GROWTH_AGENT_CATALOG = [
     key: "content",
     name: "Content Agent",
     status: "planned",
-    responsibility: "Prepare content briefs aligned to approved product claims and audience context.",
+    responsibility:
+      "Prepare content briefs aligned to approved product claims and audience context.",
   },
   {
     key: "seo",
@@ -39,11 +40,7 @@ export const GROWTH_AGENT_CATALOG = [
   },
 ] as const;
 
-export type StrategyCategory =
-  | "segment_priority"
-  | "product_gap"
-  | "evidence_gap"
-  | "positioning";
+export type StrategyCategory = "segment_priority" | "product_gap" | "evidence_gap" | "positioning";
 
 export type Confidence = "low" | "medium" | "high";
 
@@ -155,7 +152,11 @@ export function validateStrategyAgentPayload(
     throw new Error("Strategy Agent response is missing recommendations");
   }
   const recommendations = (payload as { recommendations: unknown }).recommendations;
-  if (!Array.isArray(recommendations) || recommendations.length === 0 || recommendations.length > MAX_FITS * MAX_CANDIDATES) {
+  if (
+    !Array.isArray(recommendations) ||
+    recommendations.length === 0 ||
+    recommendations.length > MAX_FITS * MAX_CANDIDATES
+  ) {
     throw new Error("Strategy Agent returned an unsupported recommendation count");
   }
 
@@ -170,14 +171,16 @@ export function validateStrategyAgentPayload(
     const title = boundedText(row.title, 180);
     const recommendation = boundedText(row.recommendation);
     const rationale = boundedText(row.rationale);
-    if (!allowed.has(sourceFitId) || !CATEGORIES.has(category) || !CONFIDENCE.has(confidence)) continue;
+    if (!allowed.has(sourceFitId) || !CATEGORIES.has(category) || !CONFIDENCE.has(confidence))
+      continue;
     if (!title || !recommendation || !rationale) continue;
     const key = sourceFitId + ":" + category;
     if (seen.has(key)) continue;
     seen.add(key);
     result.push({ sourceFitId, category, title, recommendation, rationale, confidence });
   }
-  if (result.length === 0) throw new Error("Strategy Agent did not return any valid recommendations");
+  if (result.length === 0)
+    throw new Error("Strategy Agent did not return any valid recommendations");
   return result;
 }
 
@@ -210,9 +213,15 @@ export async function generateStrategyCandidates(
           positioning: boundedText(fit.productProfile.positioning, 1_200),
           valueProposition: boundedText(fit.productProfile.valueProposition, 1_200),
           differentiators: boundedText(fit.productProfile.differentiators, 1_200),
-          targetRoles: fit.productProfile.targetRoles.slice(0, 10).map((value) => boundedText(value, 120)),
-          useCases: fit.productProfile.useCases.slice(0, 10).map((value) => boundedText(value, 200)),
-          approvedClaims: fit.productProfile.approvedClaims.slice(0, 12).map((value) => boundedText(value, 200)),
+          targetRoles: fit.productProfile.targetRoles
+            .slice(0, 10)
+            .map((value) => boundedText(value, 120)),
+          useCases: fit.productProfile.useCases
+            .slice(0, 10)
+            .map((value) => boundedText(value, 200)),
+          approvedClaims: fit.productProfile.approvedClaims
+            .slice(0, 12)
+            .map((value) => boundedText(value, 200)),
         }
       : null,
     personas: fit.personas.slice(0, 5).map((persona) => ({
@@ -262,7 +271,9 @@ export async function generateStrategyCandidates(
 
   return {
     model,
-    candidates: validateStrategyAgentPayload(parseStrategyAgentJson(response.text), [...allowedFitIds]),
+    candidates: validateStrategyAgentPayload(parseStrategyAgentJson(response.text), [
+      ...allowedFitIds,
+    ]),
     generatedAt: new Date().toISOString(),
   };
 }
