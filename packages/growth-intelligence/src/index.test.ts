@@ -7,7 +7,11 @@ import {
 
 describe("Growth Intelligence Strategy Agent", () => {
   it("parses a JSON object returned inside a fenced block", () => {
-    expect(parseStrategyAgentJson(' \u0060\u0060\u0060json\n{"recommendations":[]}\n\u0060\u0060\u0060 ')).toEqual({
+    expect(
+      parseStrategyAgentJson(
+        ' \u0060\u0060\u0060json\n{"recommendations":[]}\n\u0060\u0060\u0060 ',
+      ),
+    ).toEqual({
       recommendations: [],
     });
   });
@@ -72,8 +76,11 @@ describe("Growth Intelligence Strategy Agent", () => {
   });
 
   it("limits the active agent surface to governed capabilities", () => {
-    expect(GROWTH_AGENT_CATALOG.filter((agent) => agent.status === "active").map((agent) => agent.key))
-      .toEqual(["strategy"]);
-    expect(GROWTH_AGENT_CATALOG.find((agent) => agent.key === "orchestrator")?.status).toBe("foundation");
+    expect(
+      GROWTH_AGENT_CATALOG.filter((agent) => agent.status === "active").map((agent) => agent.key),
+    ).toEqual(["strategy"]);
+    expect(GROWTH_AGENT_CATALOG.find((agent) => agent.key === "orchestrator")?.status).toBe(
+      "foundation",
+    );
   });
 });
