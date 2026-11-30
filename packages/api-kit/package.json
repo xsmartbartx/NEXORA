@@ -12,10 +12,10 @@
   },
   "dependencies": {
     "@nexora/database": "*",
-    "ioredis": "^6"
+    "ioredis": "^6.1.0"
   },
   "devDependencies": {
-    "@types/node": "^22",
+    "@types/node": "^22.20.7",
     "typescript": "^6"
   },
   "peerDependencies": {
