@@ -456,7 +456,17 @@ export async function generateAiGrowthStrategyRecommendations(): Promise<void> {
     productProfile: profileBySlug.get(fit.productSlug) ?? null,
     personas: (personasBySegment.get(fit.segmentId) ?? [])
       .filter((persona) => !persona.productSlug || persona.productSlug === fit.productSlug)
-      .map(({ segmentId: _segmentId, productSlug: _productSlug, ...persona }) => persona),
+      .map((persona) => ({
+        name: persona.name,
+        role: persona.role,
+        goals: persona.goals,
+        painPoints: persona.painPoints,
+        jobsToBeDone: persona.jobsToBeDone,
+        objections: persona.objections,
+        evidenceNotes: persona.evidenceNotes,
+        confidence: persona.confidence,
+        status: persona.status,
+      })),
   }));
 
   let result: Awaited<ReturnType<typeof generateStrategyCandidates>>;
