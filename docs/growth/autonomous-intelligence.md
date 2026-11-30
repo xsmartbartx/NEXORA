@@ -30,14 +30,14 @@ G12 introduces a governed agent layer for Growth Engine decision support. The fi
 
 ## Current agent registry
 
-| Agent | State | Boundary |
-|---|---|---|
+| Agent               | State      | Boundary                                                     |
+| ------------------- | ---------- | ------------------------------------------------------------ |
 | Growth Orchestrator | Foundation | Catalog and governance boundary; no task routing runtime yet |
-| Strategy Agent | Active | Fit evidence to draft recommendations |
-| Research Agent | Planned | Requires source-backed market and competitor research |
-| Content Agent | Planned | Requires approved claims and content workflow integration |
-| SEO Agent | Planned | Requires keyword and search-performance sources |
-| Analytics Agent | Planned | Requires trusted event and experiment measurements |
+| Strategy Agent      | Active     | Fit evidence to draft recommendations                        |
+| Research Agent      | Planned    | Requires source-backed market and competitor research        |
+| Content Agent       | Planned    | Requires approved claims and content workflow integration    |
+| SEO Agent           | Planned    | Requires keyword and search-performance sources              |
+| Analytics Agent     | Planned    | Requires trusted event and experiment measurements           |
 
 ## Evaluation and rollout
 
