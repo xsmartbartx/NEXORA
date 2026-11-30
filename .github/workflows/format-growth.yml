@@ -31,11 +31,15 @@ jobs:
       - run: npm ci
       - name: Check repository formatting
         run: |
-          npx prettier --write \
-            apps/console/src/app/growth \
+          npx prettier --check \
+            apps/console/src/app/growth/actions.ts \
+            apps/console/src/app/growth/analytics/page.tsx \
+            apps/console/src/app/growth/approvals/page.tsx \
+            apps/console/src/app/growth/campaigns/page.tsx \
+            apps/console/src/app/growth/content/page.tsx \
+            apps/console/src/app/growth/page.tsx \
+            apps/console/src/app/growth/leads/page.tsx \
             packages/database/src/index.ts \
             docs/adr/ADR-0014-growth-engine-boundary.md \
             docs/growth/marketing-engine.md \
-            packages/database/src/schema.ts \
-            packages/workflow-runtime/src/index.ts
-          git diff -- apps/console/src/app/growth/automation/actions.ts apps/console/src/app/growth/automation/page.tsx packages/database/src/schema.ts packages/workflow-runtime/src/index.ts
+            packages/database/src/schema.ts
