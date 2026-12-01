@@ -136,18 +136,18 @@ async function recordPaidInvoice(event: StripeEvent): Promise<void> {
     .where(eq(subscriptions.stripeSubscriptionId, subscriptionId))
     .limit(1);
 
-  let orgId: string | null = null;
-  if (subscription) {
-    if (subscription.stripeCustomerId !== customerId) return;
-    if (validOrgId(metadataOrgId) && metadataOrgId !== subscription.orgId) return;
-    orgId = subscription.orgId;
-  } else if (validOrgId(metadataOrgId)) {
-    // Stripe's signed invoice contains a snapshot of subscription metadata.
-    // This covers out-of-order delivery without trusting client-supplied org IDs.
-    orgId = metadataOrgId;
+  if (!subscription) {
+    // Stripe does not guarantee event ordering. Retry an invoice carrying our
+    // signed org marker until the subscription webhook establishes ownership.
+    // Do not write from metadata alone: a purged organisation must not be revived.
+    if (validOrgId(metadataOrgId)) {
+      throw new Error("Stripe subscription mapping is not available yet");
+    }
+    return;
   }
-
-  if (!orgId) return;
+  if (subscription.stripeCustomerId !== customerId) return;
+  if (validOrgId(metadataOrgId) && metadataOrgId !== subscription.orgId) return;
+  const orgId = subscription.orgId;
 
   const paidAtSeconds =
     typeof paidAt === "number" && Number.isSafeInteger(paidAt) && paidAt > 0
