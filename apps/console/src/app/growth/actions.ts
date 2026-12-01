@@ -1226,7 +1226,6 @@ export async function getGrowthAcquisitionQualityReport() {
   };
 }
 
-
 /**
  * Gross paid invoice totals, grouped by currency. This is not net revenue:
  * refunds, credits, disputes and taxes are not reconciled in this release.
@@ -1252,10 +1251,7 @@ export async function getGrowthRevenueOverview() {
       .select(aggregate)
       .from(growthRevenueEvents)
       .where(
-        and(
-          eq(growthRevenueEvents.orgId, orgId),
-          gte(growthRevenueEvents.paidAt, periodStart),
-        ),
+        and(eq(growthRevenueEvents.orgId, orgId), gte(growthRevenueEvents.paidAt, periodStart)),
       )
       .groupBy(growthRevenueEvents.currency)
       .orderBy(growthRevenueEvents.currency),
