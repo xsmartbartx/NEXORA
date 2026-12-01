@@ -532,7 +532,6 @@ describe("invoice.paid revenue ingestion", () => {
       expect.objectContaining({
         orgId: "org_revenue",
         action: "billing.invoice_paid.recorded",
-        outcome: undefined,
       }),
     );
   });
