@@ -1238,7 +1238,7 @@ export async function getGrowthRevenueOverview() {
   const aggregate = {
     currency: growthRevenueEvents.currency,
     invoices: count(),
-    amountPaidCents: sql<string>`COALESCE(SUM(${growthRevenueEvents.amountPaidCents}), 0)::text`,
+    amountPaidMinor: sql<string>`COALESCE(SUM(${growthRevenueEvents.amountPaidMinor}), 0)::text`,
   };
 
   const [lifetime, last30Days, recentInvoices] = await Promise.all([
@@ -1262,7 +1262,7 @@ export async function getGrowthRevenueOverview() {
     db
       .select({
         id: growthRevenueEvents.id,
-        amountPaidCents: growthRevenueEvents.amountPaidCents,
+        amountPaidMinor: growthRevenueEvents.amountPaidMinor,
         currency: growthRevenueEvents.currency,
         billingReason: growthRevenueEvents.billingReason,
         paidAt: growthRevenueEvents.paidAt,
@@ -1278,12 +1278,12 @@ export async function getGrowthRevenueOverview() {
     lifetime: lifetime.map((row) => ({
       currency: row.currency,
       invoices: row.invoices,
-      amountPaidCents: Number(row.amountPaidCents),
+      amountPaidMinor: Number(row.amountPaidMinor),
     })),
     last30Days: last30Days.map((row) => ({
       currency: row.currency,
       invoices: row.invoices,
-      amountPaidCents: Number(row.amountPaidCents),
+      amountPaidMinor: Number(row.amountPaidMinor),
     })),
     totalInvoices: lifetime.reduce((total, row) => total + row.invoices, 0),
     recentInvoices: recentInvoices.map((row) => ({
