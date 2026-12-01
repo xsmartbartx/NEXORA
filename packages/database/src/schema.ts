@@ -1019,7 +1019,7 @@ export const growthRevenueEvents = pgTable(
     stripeInvoiceId: text("stripe_invoice_id").notNull(),
     stripeSubscriptionId: text("stripe_subscription_id").notNull(),
     stripeCustomerId: text("stripe_customer_id").notNull(),
-    amountPaidCents: integer("amount_paid_cents").notNull(),
+    amountPaidMinor: integer("amount_paid_minor").notNull(),
     currency: text("currency").notNull(),
     billingReason: text("billing_reason"),
     invoiceCreatedAt: timestamp("invoice_created_at", { withTimezone: true }).notNull(),
@@ -1035,7 +1035,7 @@ export const growthRevenueEvents = pgTable(
       table.currency,
       table.paidAt,
     ),
-    check("growth_revenue_events_amount_chk", sql`${table.amountPaidCents} >= 0`),
+    check("growth_revenue_events_amount_chk", sql`${table.amountPaidMinor} >= 0`),
     check("growth_revenue_events_currency_chk", sql`${table.currency} ~ '^[a-z]{3}$'`),
   ],
 );
