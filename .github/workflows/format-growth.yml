@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "apps/console/src/app/growth/**"
+      - "apps/api/src/app/v1/webhooks/stripe/route.ts"
       - "packages/growth-intelligence/**"
       - "packages/billing/src/webhook.ts"
       - "packages/billing/src/webhook.test.ts"
@@ -55,6 +56,7 @@ jobs:
             apps/console/src/app/growth/reports/actions.ts \
             apps/console/src/app/growth/reports/page.tsx \
             apps/console/src/app/growth/revenue/page.tsx \
+            apps/api/src/app/v1/webhooks/stripe/route.ts \
             packages/database/src/index.ts \
             packages/database/src/schema.ts \
             packages/growth-intelligence \
