@@ -499,6 +499,13 @@ function fakeInvoicePaidEvent(input: {
 }
 
 describe("invoice.paid revenue ingestion", () => {
+  beforeEach(() => {
+    revenueInserted.length = 0;
+    revenueConflict = false;
+    existingRows = [];
+    logEvent.mockClear();
+  });
+
   it("records verified invoice facts against the owning organisation", async () => {
     existingRows = [
       {
