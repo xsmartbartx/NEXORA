@@ -544,6 +544,14 @@ describe("invoice.paid revenue ingestion", () => {
   });
 
   it("supports the nested subscription reference used by newer Stripe invoice payloads", async () => {
+    existingRows = [
+      {
+        orgId: "org_nested",
+        product: "sentinel",
+        stripeSubscriptionId: "sub_test123",
+        stripeCustomerId: "cus_test123",
+      },
+    ];
     const event = fakeInvoicePaidEvent({ orgId: "org_nested" });
     const invoice = event.data.object as unknown as Record<string, unknown>;
     invoice.subscription = null;
