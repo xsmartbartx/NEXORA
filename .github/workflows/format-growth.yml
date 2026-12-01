@@ -6,6 +6,11 @@ on:
     paths:
       - "apps/console/src/app/growth/**"
       - "packages/growth-intelligence/**"
+      - "packages/billing/src/webhook.ts"
+      - "packages/billing/src/webhook.test.ts"
+      - "packages/billing/src/account-deletion.ts"
+      - "packages/billing/src/index.ts"
+      - "docs/growth/revenue-intelligence.md"
       - "docs/growth/autonomous-intelligence.md"
       - "packages/database/src/index.ts"
       - "packages/database/src/schema.ts"
@@ -49,9 +54,15 @@ jobs:
             apps/console/src/app/growth/integrations/page.tsx \
             apps/console/src/app/growth/reports/actions.ts \
             apps/console/src/app/growth/reports/page.tsx \
+            apps/console/src/app/growth/revenue/page.tsx \
             packages/database/src/index.ts \
             packages/database/src/schema.ts \
             packages/growth-intelligence \
+            packages/billing/src/webhook.ts \
+            packages/billing/src/webhook.test.ts \
+            packages/billing/src/account-deletion.ts \
+            packages/billing/src/index.ts \
             docs/adr/ADR-0014-growth-engine-boundary.md \
             docs/growth/marketing-engine.md \
-            docs/growth/autonomous-intelligence.md
+            docs/growth/autonomous-intelligence.md \
+            docs/growth/revenue-intelligence.md
