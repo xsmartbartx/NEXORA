@@ -472,7 +472,6 @@ describe("applySubscriptionEvent", () => {
   });
 });
 
-
 function fakeInvoicePaidEvent(input: {
   orgId?: string;
   customerId?: string;
@@ -493,9 +492,7 @@ function fakeInvoicePaidEvent(input: {
         billing_reason: "subscription_cycle",
         created: 1_700_000_000,
         status_transitions: { paid_at: 1_700_000_100 },
-        parent: input.orgId
-          ? { subscription_details: { metadata: { orgId: input.orgId } } }
-          : null,
+        parent: input.orgId ? { subscription_details: { metadata: { orgId: input.orgId } } } : null,
       },
     },
   } as unknown as Parameters<typeof applySubscriptionEvent>[0];
