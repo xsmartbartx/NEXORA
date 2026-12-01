@@ -164,7 +164,7 @@ async function recordPaidInvoice(event: StripeEvent): Promise<void> {
       stripeInvoiceId: invoiceId,
       stripeSubscriptionId: subscriptionId,
       stripeCustomerId: customerId,
-      amountPaidCents: amountPaid as number,
+      amountPaidMinor: amountPaid as number,
       currency,
       billingReason,
       invoiceCreatedAt: new Date((invoiceCreated as number) * 1000),
@@ -181,7 +181,7 @@ async function recordPaidInvoice(event: StripeEvent): Promise<void> {
       resourceType: "growth_revenue_event",
       resourceId: recorded.id,
       metadata: {
-        amountPaidCents: amountPaid,
+        amountPaidMinor: amountPaid,
         currency,
         billingReason,
       },
