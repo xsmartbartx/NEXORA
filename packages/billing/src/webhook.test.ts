@@ -542,6 +542,21 @@ describe("invoice.paid revenue ingestion", () => {
     expect(revenueInserted[0]).toMatchObject({ orgId: "org_early" });
   });
 
+  it("supports the nested subscription reference used by newer Stripe invoice payloads", async () => {
+    const event = fakeInvoicePaidEvent({ orgId: "org_nested" });
+    const invoice = event.data.object as unknown as Record<string, unknown>;
+    invoice.subscription = null;
+    invoice.parent = {
+      subscription_details: {
+        subscription: { id: "sub_test123" },
+        metadata: { orgId: "org_nested" },
+      },
+    };
+    await applySubscriptionEvent(event);
+    expect(revenueInserted).toHaveLength(1);
+    expect(revenueInserted[0]).toMatchObject({ orgId: "org_nested" });
+  });
+
   it("ignores an invoice when the Stripe customer does not match the stored subscription", async () => {
     existingRows = [
       {
