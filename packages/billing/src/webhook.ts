@@ -1,6 +1,6 @@
 import Stripe from "stripe";
 import { and, eq } from "drizzle-orm";
-import { db, subscriptions } from "@nexora/database";
+import { db, growthRevenueEvents, subscriptions } from "@nexora/database";
 import { logEvent } from "@nexora/telemetry";
 import { PLANS, type ProductId } from "./plans";
 import {
@@ -73,7 +73,127 @@ function planForStripePrice(stripePriceId: string | undefined): (typeof PLANS)[n
  * Checkout Session creation, see checkout.ts) — Stripe has no concept of it
  * on its own.
  */
+type StripeRecord = Record<string, unknown>;
+
+function asRecord(value: unknown): StripeRecord | null {
+  return typeof value === "object" && value !== null ? (value as StripeRecord) : null;
+}
+
+function stripeObjectId(value: unknown): string | null {
+  if (typeof value === "string" && value.length > 0) return value;
+  const object = asRecord(value);
+  return typeof object?.id === "string" && object.id.length > 0 ? object.id : null;
+}
+
+function validOrgId(value: unknown): value is string {
+  return typeof value === "string" && /^org_[A-Za-z0-9]{1,120}$/.test(value);
+}
+
+/**
+ * Store only verified invoice-paid facts. The signed Stripe event is the
+ * source of truth; org ownership is resolved from the known subscription
+ * row or its signed subscription-details metadata when webhook delivery
+ * arrives before the subscription.created event.
+ */
+async function recordPaidInvoice(event: StripeEvent): Promise<void> {
+  const invoice = asRecord(event.data.object);
+  if (!invoice) return;
+
+  const invoiceId = typeof invoice.id === "string" ? invoice.id : null;
+  const customerId = stripeObjectId(invoice.customer);
+  const parent = asRecord(invoice.parent);
+  const subscriptionDetails = asRecord(parent?.subscription_details);
+  const subscriptionId =
+    stripeObjectId(invoice.subscription) ?? stripeObjectId(subscriptionDetails?.subscription);
+  const amountPaid = invoice.amount_paid;
+  const currency =
+    typeof invoice.currency === "string" ? invoice.currency.toLowerCase() : "";
+  const invoiceCreated = invoice.created;
+  const statusTransitions = asRecord(invoice.status_transitions);
+  const paidAt = statusTransitions?.paid_at;
+  const metadata = asRecord(subscriptionDetails?.metadata);
+  const metadataOrgId = metadata?.orgId;
+
+  if (
+    !invoiceId ||
+    !customerId ||
+    !subscriptionId ||
+    !Number.isSafeInteger(amountPaid) ||
+    (amountPaid as number) < 0 ||
+    !/^[a-z]{3}$/.test(currency) ||
+    !Number.isSafeInteger(invoiceCreated) ||
+    typeof event.id !== "string"
+  ) {
+    return;
+  }
+
+  const [subscription] = await db
+    .select({
+      orgId: subscriptions.orgId,
+      stripeCustomerId: subscriptions.stripeCustomerId,
+    })
+    .from(subscriptions)
+    .where(eq(subscriptions.stripeSubscriptionId, subscriptionId))
+    .limit(1);
+
+  let orgId: string | null = null;
+  if (subscription) {
+    if (subscription.stripeCustomerId !== customerId) return;
+    if (validOrgId(metadataOrgId) && metadataOrgId !== subscription.orgId) return;
+    orgId = subscription.orgId;
+  } else if (validOrgId(metadataOrgId)) {
+    // Stripe's signed invoice contains a snapshot of subscription metadata.
+    // This covers out-of-order delivery without trusting client-supplied org IDs.
+    orgId = metadataOrgId;
+  }
+
+  if (!orgId) return;
+
+  const paidAtSeconds =
+    typeof paidAt === "number" && Number.isSafeInteger(paidAt) && paidAt > 0
+      ? paidAt
+      : event.created;
+  const billingReason =
+    typeof invoice.billing_reason === "string" ? invoice.billing_reason : null;
+
+  const [recorded] = await db
+    .insert(growthRevenueEvents)
+    .values({
+      orgId,
+      stripeEventId: event.id,
+      stripeInvoiceId: invoiceId,
+      stripeSubscriptionId: subscriptionId,
+      stripeCustomerId: customerId,
+      amountPaidCents: amountPaid as number,
+      currency,
+      billingReason,
+      invoiceCreatedAt: new Date((invoiceCreated as number) * 1000),
+      paidAt: new Date(paidAtSeconds * 1000),
+    })
+    .onConflictDoNothing()
+    .returning({ id: growthRevenueEvents.id });
+
+  if (recorded) {
+    await logEvent({
+      orgId,
+      actorId: "stripe-webhook",
+      action: "billing.invoice_paid.recorded",
+      resourceType: "growth_revenue_event",
+      resourceId: recorded.id,
+      metadata: {
+        amountPaidCents: amountPaid,
+        currency,
+        billingReason,
+      },
+    }).catch(() => {});
+  }
+}
+
 export async function applySubscriptionEvent(event: StripeEvent): Promise<void> {
+  if (event.type === "invoice.paid") {
+    await recordPaidInvoice(event);
+    return;
+  }
   if (!event.type.startsWith("customer.subscription.")) return;
 
   const subscription = event.data.object as Stripe.Subscription;
