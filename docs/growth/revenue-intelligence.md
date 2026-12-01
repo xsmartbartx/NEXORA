@@ -39,7 +39,7 @@ Organisation deletion purges the NEXORA revenue ledger in the same database tran
 
 ## Migration and rollout
 
-Migration `0020_growth_revenue_events.sql` creates the ledger and indexes. It must be applied through the normal database migration process before invoice events can be stored. No production migration is executed by this pull request.
+Migration `0020_growth_revenue_events.sql` creates the ledger and indexes. It must be applied through the normal database migration process before invoice events can be stored. The Stripe webhook endpoint must also be subscribed to the `invoice.paid` event in the Stripe dashboard. No production migration or Stripe endpoint configuration is executed by this pull request.
 
 ## Next slices
 
