@@ -14,19 +14,16 @@ function formatMoney(amountPaidMinor: number | string, currency: string): string
         style: "currency",
         currency: code,
       }).resolvedOptions().maximumFractionDigits ?? 2;
-    const divisor = 10n ** BigInt(fractionDigits);
-    const minor = BigInt(amountPaidMinor);
-    const whole = minor / divisor;
-    const fraction = minor % divisor;
-    const wholeLabel = new Intl.NumberFormat("en-US").format(whole);
-    const fractionLabel =
-      fractionDigits > 0 ? `.${fraction.toString().padStart(fractionDigits, "0")}` : "";
-    return `${code} ${wholeLabel}${fractionLabel}`;
+    const minor = Number(amountPaidMinor);
+    if (!Number.isSafeInteger(minor)) return `${amountPaidMinor} ${code} minor units`;
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: code,
+    }).format(minor / 10 ** fractionDigits);
   } catch {
     return `${amountPaidMinor} ${currency.toUpperCase()} minor units`;
   }
-}
-function Metric({ label, value, detail }: { label: string; value: string; detail: string }) {
+}function Metric({ label, value, detail }: { label: string; value: string; detail: string }) {
   return (
     <section className="rounded-xl border border-border bg-card p-5">
       <p className="text-sm text-muted-foreground">{label}</p>
