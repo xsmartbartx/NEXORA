@@ -39,5 +39,32 @@ jobs:
       - run: npm ci
       - name: Check repository formatting
         run: |
-          npx prettier --write apps/console/src/app/growth/revenue/page.tsx
-          git diff -- apps/console/src/app/growth/revenue/page.tsx
+          npx prettier --check \
+            apps/console/src/app/growth/actions.ts \
+            apps/console/src/app/growth/analytics/page.tsx \
+            apps/console/src/app/growth/approvals/page.tsx \
+            apps/console/src/app/growth/campaigns/page.tsx \
+            apps/console/src/app/growth/content/page.tsx \
+            apps/console/src/app/growth/page.tsx \
+            apps/console/src/app/growth/leads/page.tsx \
+            apps/console/src/app/growth/strategy/actions.ts \
+            apps/console/src/app/growth/strategy/page.tsx \
+            apps/console/src/app/growth/automation/actions.ts \
+            apps/console/src/app/growth/automation/page.tsx \
+            apps/console/src/app/growth/integrations/actions.ts \
+            apps/console/src/app/growth/integrations/page.tsx \
+            apps/console/src/app/growth/reports/actions.ts \
+            apps/console/src/app/growth/reports/page.tsx \
+            apps/console/src/app/growth/revenue/page.tsx \
+            apps/api/src/app/v1/webhooks/stripe/route.ts \
+            packages/database/src/index.ts \
+            packages/database/src/schema.ts \
+            packages/growth-intelligence \
+            packages/billing/src/webhook.ts \
+            packages/billing/src/webhook.test.ts \
+            packages/billing/src/account-deletion.ts \
+            packages/billing/src/index.ts \
+            docs/adr/ADR-0014-growth-engine-boundary.md \
+            docs/growth/marketing-engine.md \
+            docs/growth/autonomous-intelligence.md \
+            docs/growth/revenue-intelligence.md
