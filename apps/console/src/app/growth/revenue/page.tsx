@@ -9,10 +9,11 @@ export const metadata: Metadata = {
 function formatMoney(amountPaidMinor: number | string, currency: string): string {
   try {
     const code = currency.toUpperCase();
-    const fractionDigits = new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: code,
-    }).resolvedOptions().maximumFractionDigits ?? 2;
+    const fractionDigits =
+      new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: code,
+      }).resolvedOptions().maximumFractionDigits ?? 2;
     const divisor = 10n ** BigInt(fractionDigits);
     const minor = BigInt(amountPaidMinor);
     const whole = minor / divisor;
