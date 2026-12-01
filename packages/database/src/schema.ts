@@ -1003,7 +1003,6 @@ export const growthReportSnapshots = pgTable(
 export type GrowthReportSnapshot = typeof growthReportSnapshots.$inferSelect;
 export type NewGrowthReportSnapshot = typeof growthReportSnapshots.$inferInsert;
 
-
 /**
  * Immutable Stripe invoice-paid ledger for Growth Revenue Intelligence.
  * Amounts are gross paid invoice amounts in the invoice currency; refunds,
