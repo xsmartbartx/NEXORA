@@ -106,8 +106,7 @@ async function recordPaidInvoice(event: StripeEvent): Promise<void> {
   const subscriptionId =
     stripeObjectId(invoice.subscription) ?? stripeObjectId(subscriptionDetails?.subscription);
   const amountPaid = invoice.amount_paid;
-  const currency =
-    typeof invoice.currency === "string" ? invoice.currency.toLowerCase() : "";
+  const currency = typeof invoice.currency === "string" ? invoice.currency.toLowerCase() : "";
   const invoiceCreated = invoice.created;
   const statusTransitions = asRecord(invoice.status_transitions);
   const paidAt = statusTransitions?.paid_at;
@@ -153,8 +152,7 @@ async function recordPaidInvoice(event: StripeEvent): Promise<void> {
     typeof paidAt === "number" && Number.isSafeInteger(paidAt) && paidAt > 0
       ? paidAt
       : event.created;
-  const billingReason =
-    typeof invoice.billing_reason === "string" ? invoice.billing_reason : null;
+  const billingReason = typeof invoice.billing_reason === "string" ? invoice.billing_reason : null;
 
   const [recorded] = await db
     .insert(growthRevenueEvents)
