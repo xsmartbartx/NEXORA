@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   title: "Revenue intelligence",
 };
 
-function formatMoney(amountPaidMinor: number, currency: string): string {
+function formatMoney(amountPaidMinor: number | string, currency: string): string {
   try {
     const code = currency.toUpperCase();
     const fractionDigits = new Intl.NumberFormat("en-US", {
