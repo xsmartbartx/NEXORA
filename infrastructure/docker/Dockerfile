@@ -68,13 +68,14 @@ ENV PORT=${APP_PORT}
 # container, where the request arrives from outside it.
 ENV HOSTNAME=0.0.0.0
 
-RUN addgroup --system --gid 1001 nodejs \
+# Keep the runtime's OpenSSL libraries on the latest patched Alpine revision.
+# The shared Node base image can lag behind Alpine security fixes between rebuilds.
+RUN apk upgrade --no-cache libcrypto3 libssl3 \
+  && addgroup --system --gid 1001 nodejs \
   && adduser --system --uid 1001 nextjs
 
-# The app starts with `node`, never npm. The npm that ships in the Node image carries its own
-# bundled dependencies (brace-expansion, pacote, sigstore, ...), which is where every HIGH
-# finding Trivy reports in these images lives. Removing it clears them and drops a package
-# manager from the runtime image.
+# The app starts with `node`, never npm. Remove the package manager and its bundled
+# dependency tree from the runtime image to reduce attack surface and image size.
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 # `next.config.ts`'s `output: "standalone"` + `outputFileTracingRoot`
