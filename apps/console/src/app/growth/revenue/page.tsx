@@ -6,17 +6,25 @@ export const metadata: Metadata = {
   title: "Revenue intelligence",
 };
 
-function formatMoney(amountCents: number, currency: string): string {
+function formatMoney(amountPaidMinor: number, currency: string): string {
   try {
-    return new Intl.NumberFormat("en-US", {
+    const code = currency.toUpperCase();
+    const fractionDigits = new Intl.NumberFormat("en-US", {
       style: "currency",
-      currency: currency.toUpperCase(),
-    }).format(amountCents / 100);
+      currency: code,
+    }).resolvedOptions().maximumFractionDigits;
+    const divisor = 10n ** BigInt(fractionDigits);
+    const minor = BigInt(amountPaidMinor);
+    const whole = minor / divisor;
+    const fraction = minor % divisor;
+    const wholeLabel = new Intl.NumberFormat("en-US").format(whole);
+    const fractionLabel =
+      fractionDigits > 0 ? `.${fraction.toString().padStart(fractionDigits, "0")}` : "";
+    return `${code} ${wholeLabel}${fractionLabel}`;
   } catch {
-    return `${(amountCents / 100).toFixed(2)} ${currency.toUpperCase()}`;
+    return `${amountPaidMinor} ${currency.toUpperCase()} minor units`;
   }
 }
-
 function Metric({
   label,
   value,
@@ -61,7 +69,7 @@ export default async function GrowthRevenuePage() {
               <Metric
                 key={row.currency}
                 label={row.currency.toUpperCase()}
-                value={formatMoney(row.amountPaidCents, row.currency)}
+                value={formatMoney(row.amountPaidMinor, row.currency)}
                 detail={`${row.invoices} paid invoices · lifetime`}
               />
             ))}
@@ -84,7 +92,7 @@ export default async function GrowthRevenuePage() {
               <Metric
                 key={row.currency}
                 label={row.currency.toUpperCase()}
-                value={formatMoney(row.amountPaidCents, row.currency)}
+                value={formatMoney(row.amountPaidMinor, row.currency)}
                 detail={`${row.invoices} paid invoices · 30 days`}
               />
             ))}
@@ -115,7 +123,7 @@ export default async function GrowthRevenuePage() {
                   </p>
                 </div>
                 <p className="text-sm font-semibold tabular-nums">
-                  {formatMoney(invoice.amountPaidCents, invoice.currency)}
+                  {formatMoney(invoice.amountPaidMinor, invoice.currency)}
                 </p>
               </div>
             ))}
