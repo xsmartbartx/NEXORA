@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireOrg } from "@nexora/auth/server";
 import { getAllProducts } from "@nexora/registry";
-import { getGrowthAnalytics } from "./actions";
+import { getGrowthAnalytics, getGrowthRevenueOverview } from "./actions";
 
 export const metadata: Metadata = {
   title: "Growth",
@@ -46,6 +46,13 @@ const modules: GrowthModule[] = [
       "Operational campaign, content and approval metrics; business attribution remains pending.",
     status: "Available",
     href: "/growth/analytics",
+  },
+  {
+    name: "Revenue Intelligence",
+    description:
+      "Inspect verified Stripe invoice-paid records and gross paid totals, grouped by currency.",
+    status: "Available",
+    href: "/growth/revenue",
   },
   {
     name: "Acquisition & Leads",
@@ -111,7 +118,10 @@ function MetricCard({ label, value, note }: { label: string; value: string; note
 export default async function GrowthPage() {
   await requireOrg();
   const products = getAllProducts();
-  const analytics = await getGrowthAnalytics();
+  const [analytics, revenue] = await Promise.all([
+    getGrowthAnalytics(),
+    getGrowthRevenueOverview(),
+  ]);
   const activeCampaigns =
     analytics.campaigns.byStatus.find((row) => row.status === "active")?.count ?? 0;
 
@@ -149,9 +159,9 @@ export default async function GrowthPage() {
           note="Awaiting review"
         />
         <MetricCard
-          label="Attributed revenue"
-          value="—"
-          note="Billing and attribution sources not connected"
+          label="Paid invoices"
+          value={String(revenue.totalInvoices)}
+          note="Gross Stripe invoice ledger · currencies separate"
         />
       </div>
 
