@@ -536,10 +536,11 @@ describe("invoice.paid revenue ingestion", () => {
     );
   });
 
-  it("uses signed subscription metadata when invoice delivery precedes subscription sync", async () => {
-    await applySubscriptionEvent(fakeInvoicePaidEvent({ orgId: "org_early" }));
-    expect(revenueInserted).toHaveLength(1);
-    expect(revenueInserted[0]).toMatchObject({ orgId: "org_early" });
+  it("retries when invoice delivery precedes the subscription ownership record", async () => {
+    await expect(
+      applySubscriptionEvent(fakeInvoicePaidEvent({ orgId: "org_early" })),
+    ).rejects.toThrow("Stripe subscription mapping is not available yet");
+    expect(revenueInserted).toHaveLength(0);
   });
 
   it("supports the nested subscription reference used by newer Stripe invoice payloads", async () => {
