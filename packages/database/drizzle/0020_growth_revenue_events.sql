@@ -5,13 +5,13 @@ CREATE TABLE "growth_revenue_events" (
   "stripe_invoice_id" text NOT NULL,
   "stripe_subscription_id" text NOT NULL,
   "stripe_customer_id" text NOT NULL,
-  "amount_paid_cents" integer NOT NULL,
+  "amount_paid_minor" integer NOT NULL,
   "currency" text NOT NULL,
   "billing_reason" text,
   "invoice_created_at" timestamp with time zone NOT NULL,
   "paid_at" timestamp with time zone NOT NULL,
   "created_at" timestamp with time zone DEFAULT now() NOT NULL,
-  CONSTRAINT "growth_revenue_events_amount_chk" CHECK ("growth_revenue_events"."amount_paid_cents" >= 0),
+  CONSTRAINT "growth_revenue_events_amount_chk" CHECK ("growth_revenue_events"."amount_paid_minor" >= 0),
   CONSTRAINT "growth_revenue_events_currency_chk" CHECK ("growth_revenue_events"."currency" ~ '^[a-z]{3}$')
 );
 --> statement-breakpoint
