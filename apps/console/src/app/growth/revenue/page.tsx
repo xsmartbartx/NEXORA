@@ -23,7 +23,9 @@ function formatMoney(amountPaidMinor: number | string, currency: string): string
   } catch {
     return `${amountPaidMinor} ${currency.toUpperCase()} minor units`;
   }
-}function Metric({ label, value, detail }: { label: string; value: string; detail: string }) {
+}
+
+function Metric({ label, value, detail }: { label: string; value: string; detail: string }) {
   return (
     <section className="rounded-xl border border-border bg-card p-5">
       <p className="text-sm text-muted-foreground">{label}</p>
