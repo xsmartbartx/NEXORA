@@ -1,0 +1,49 @@
+# G13.1 — Revenue Intelligence: verified paid invoice ledger
+
+## Purpose
+
+Record organisation-owned Stripe invoice-paid facts in NEXORA and expose gross paid invoice aggregates in Growth Console. This is the first slice of Revenue Intelligence, not a complete accounting, profitability or attribution system.
+
+## Data flow
+
+1. Stripe sends `invoice.paid` to the existing webhook endpoint.
+2. The endpoint verifies the Stripe signature before dispatching the event.
+3. Billing resolves the invoice subscription to an organisation using the existing subscription read model. If webhook delivery is out of order, it may use the signed invoice's subscription-details metadata snapshot.
+4. The stored Stripe customer ID must match the known subscription row when that row exists.
+5. The ledger inserts one immutable row per Stripe invoice. Unique event and invoice IDs make redelivery idempotent.
+6. Console queries aggregate invoice counts and gross paid amounts by currency, scoped to the active organisation.
+
+## Stored fields
+
+- Organisation ID
+- Stripe event, invoice, subscription and customer identifiers
+- Amount paid in integer minor currency units
+- Lowercase ISO-style currency code
+- Billing reason
+- Invoice creation timestamp and paid timestamp
+
+No customer email, name, address, payment method or raw Stripe payload is persisted.
+
+## Reporting semantics
+
+- The dashboard reports **gross paid invoice amounts**, not net revenue or recognised accounting revenue.
+- Values are never summed across different currencies.
+- Refunds, credit notes, disputes, chargebacks and tax reconciliation are not included yet.
+- A zero-value paid invoice remains a paid invoice record and is counted.
+- No CAC, LTV, conversion-to-revenue, campaign ROI or profitability is inferred.
+- Existing subscriptions are an entitlement read model and are not used to invent historical revenue.
+
+## Privacy and lifecycle
+
+Organisation deletion purges the NEXORA revenue ledger in the same database transaction as subscription and audit data. Stripe retains its own invoices under Stripe's applicable retention and legal obligations.
+
+## Migration and rollout
+
+Migration `0020_growth_revenue_events.sql` creates the ledger and indexes. It must be applied through the normal database migration process before invoice events can be stored. No production migration is executed by this pull request.
+
+## Next slices
+
+- G13.2: refund, credit-note and dispute adjustments with an append-only adjustment ledger.
+- G13.3: explicit organisation-reviewed mapping between paid customers, CRM leads and campaigns.
+- G13.4: currency-aware cost ledger and CAC/ROI reporting only when cost data is sufficiently complete.
+- G13.5: cohort-based retention and LTV after reliable customer identity and refund history exist.
