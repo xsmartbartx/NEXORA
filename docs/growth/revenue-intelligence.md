@@ -17,7 +17,7 @@ Record organisation-owned Stripe invoice-paid facts in NEXORA and expose gross p
 
 - Organisation ID
 - Stripe event, invoice, subscription and customer identifiers
-- Amount paid in integer minor currency units
+- Amount paid in Stripe's integer minor currency units (currency-specific exponent)
 - Lowercase ISO-style currency code
 - Billing reason
 - Invoice creation timestamp and paid timestamp
