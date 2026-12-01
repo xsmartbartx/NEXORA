@@ -16,6 +16,7 @@ import {
   growthLeads,
   growthLeadTouchpoints,
   growthProductProfiles,
+  growthRevenueEvents,
 } from "@nexora/database";
 import { logEvent } from "@nexora/telemetry";
 import { getProductBySlug } from "@nexora/registry";
@@ -1222,5 +1223,72 @@ export async function getGrowthAcquisitionQualityReport() {
     missingMedium: Number(totals?.missingMedium ?? 0),
     missingCampaign: Number(totals?.missingCampaign ?? 0),
     duplicateEmailGroups: duplicateGroups.length,
+  };
+}
+
+
+/**
+ * Gross paid invoice totals, grouped by currency. This is not net revenue:
+ * refunds, credits, disputes and taxes are not reconciled in this release.
+ */
+export async function getGrowthRevenueOverview() {
+  const { orgId } = await requireOrg();
+  const periodStart = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+
+  const aggregate = {
+    currency: growthRevenueEvents.currency,
+    invoices: count(),
+    amountPaidCents: sql<string>`COALESCE(SUM(${growthRevenueEvents.amountPaidCents}), 0)::text`,
+  };
+
+  const [lifetime, last30Days, recentInvoices] = await Promise.all([
+    db
+      .select(aggregate)
+      .from(growthRevenueEvents)
+      .where(eq(growthRevenueEvents.orgId, orgId))
+      .groupBy(growthRevenueEvents.currency)
+      .orderBy(growthRevenueEvents.currency),
+    db
+      .select(aggregate)
+      .from(growthRevenueEvents)
+      .where(
+        and(
+          eq(growthRevenueEvents.orgId, orgId),
+          gte(growthRevenueEvents.paidAt, periodStart),
+        ),
+      )
+      .groupBy(growthRevenueEvents.currency)
+      .orderBy(growthRevenueEvents.currency),
+    db
+      .select({
+        id: growthRevenueEvents.id,
+        amountPaidCents: growthRevenueEvents.amountPaidCents,
+        currency: growthRevenueEvents.currency,
+        billingReason: growthRevenueEvents.billingReason,
+        paidAt: growthRevenueEvents.paidAt,
+      })
+      .from(growthRevenueEvents)
+      .where(eq(growthRevenueEvents.orgId, orgId))
+      .orderBy(desc(growthRevenueEvents.paidAt))
+      .limit(10),
+  ]);
+
+  return {
+    periodStart: periodStart.toISOString(),
+    lifetime: lifetime.map((row) => ({
+      currency: row.currency,
+      invoices: row.invoices,
+      amountPaidCents: Number(row.amountPaidCents),
+    })),
+    last30Days: last30Days.map((row) => ({
+      currency: row.currency,
+      invoices: row.invoices,
+      amountPaidCents: Number(row.amountPaidCents),
+    })),
+    totalInvoices: lifetime.reduce((total, row) => total + row.invoices, 0),
+    recentInvoices: recentInvoices.map((row) => ({
+      ...row,
+      paidAt: row.paidAt.toISOString(),
+    })),
   };
 }
