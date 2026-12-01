@@ -521,7 +521,7 @@ describe("invoice.paid revenue ingestion", () => {
         stripeInvoiceId: "in_paid_123",
         stripeSubscriptionId: "sub_test123",
         stripeCustomerId: "cus_test123",
-        amountPaidCents: 4990,
+        amountPaidMinor: 4990,
         currency: "usd",
         billingReason: "subscription_cycle",
         invoiceCreatedAt: new Date(1_700_000_000_000),
