@@ -54,7 +54,7 @@ function planForStripePrice(stripePriceId: string | undefined): (typeof PLANS)[n
 }
 
 /**
- * The one writer to `subscriptions` (§4.1: Billing feeds Entitlements, it
+ * Billing webhook ingestion. Subscription events feed `subscriptions` (§4.1: Billing feeds Entitlements, it
  * doesn't decide access itself — this function is where that feed lands).
  * One row per (organisation, product): a resubscribe after cancellation
  * updates the same row rather than creating a second one, keyed by
