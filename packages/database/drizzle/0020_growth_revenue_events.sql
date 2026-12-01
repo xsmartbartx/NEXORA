@@ -22,3 +22,13 @@ CREATE UNIQUE INDEX "growth_revenue_events_stripe_invoice_idx" ON "growth_revenu
 CREATE INDEX "growth_revenue_events_org_paid_idx" ON "growth_revenue_events" USING btree ("org_id", "paid_at");
 --> statement-breakpoint
 CREATE INDEX "growth_revenue_events_org_currency_paid_idx" ON "growth_revenue_events" USING btree ("org_id", "currency", "paid_at");
+--> statement-breakpoint
+CREATE FUNCTION prevent_growth_revenue_event_update() RETURNS trigger AS $$
+BEGIN
+  RAISE EXCEPTION 'growth_revenue_events is append-only';
+END;
+$$ LANGUAGE plpgsql;
+--> statement-breakpoint
+CREATE TRIGGER growth_revenue_events_no_update
+  BEFORE UPDATE ON growth_revenue_events
+  FOR EACH ROW EXECUTE FUNCTION prevent_growth_revenue_event_update();
