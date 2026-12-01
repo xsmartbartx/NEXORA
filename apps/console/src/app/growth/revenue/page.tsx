@@ -25,15 +25,7 @@ function formatMoney(amountPaidMinor: number | string, currency: string): string
     return `${amountPaidMinor} ${currency.toUpperCase()} minor units`;
   }
 }
-function Metric({
-  label,
-  value,
-  detail,
-}: {
-  label: string;
-  value: string;
-  detail: string;
-}) {
+function Metric({ label, value, detail }: { label: string; value: string; detail: string }) {
   return (
     <section className="rounded-xl border border-border bg-card p-5">
       <p className="text-sm text-muted-foreground">{label}</p>
@@ -81,7 +73,10 @@ export default async function GrowthRevenuePage() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <h2 className="font-semibold">Last 30 days</h2>
           <span className="text-xs text-muted-foreground">
-            Since {new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(new Date(revenue.periodStart))}
+            Since{" "}
+            {new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(
+              new Date(revenue.periodStart),
+            )}
           </span>
         </div>
         {revenue.last30Days.length === 0 ? (
@@ -134,10 +129,18 @@ export default async function GrowthRevenuePage() {
       <section className="mt-8 rounded-xl border border-border bg-muted/30 p-5">
         <h2 className="text-sm font-semibold">Accounting boundaries</h2>
         <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-muted-foreground">
-          <li>Amounts are gross paid invoice values, not net revenue or recognised accounting revenue.</li>
+          <li>
+            Amounts are gross paid invoice values, not net revenue or recognised accounting revenue.
+          </li>
           <li>Refunds, credit notes, disputes, tax and chargebacks are not yet reconciled.</li>
-          <li>Invoices are grouped by their original currency; no foreign-exchange conversion is applied.</li>
-          <li>CAC, LTV, campaign attribution and profitability are not calculated without trusted cost and customer-linkage data.</li>
+          <li>
+            Invoices are grouped by their original currency; no foreign-exchange conversion is
+            applied.
+          </li>
+          <li>
+            CAC, LTV, campaign attribution and profitability are not calculated without trusted cost
+            and customer-linkage data.
+          </li>
         </ul>
       </section>
     </div>
