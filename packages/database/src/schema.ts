@@ -1002,3 +1002,43 @@ export const growthReportSnapshots = pgTable(
 
 export type GrowthReportSnapshot = typeof growthReportSnapshots.$inferSelect;
 export type NewGrowthReportSnapshot = typeof growthReportSnapshots.$inferInsert;
+
+
+/**
+ * Immutable Stripe invoice-paid ledger for Growth Revenue Intelligence.
+ * Amounts are gross paid invoice amounts in the invoice currency; refunds,
+ * credits and disputes are intentionally not netted in this first release.
+ * Customer identifiers are pseudonymous Stripe IDs, never contact details.
+ */
+export const growthRevenueEvents = pgTable(
+  "growth_revenue_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: text("org_id").notNull(),
+    stripeEventId: text("stripe_event_id").notNull(),
+    stripeInvoiceId: text("stripe_invoice_id").notNull(),
+    stripeSubscriptionId: text("stripe_subscription_id").notNull(),
+    stripeCustomerId: text("stripe_customer_id").notNull(),
+    amountPaidCents: integer("amount_paid_cents").notNull(),
+    currency: text("currency").notNull(),
+    billingReason: text("billing_reason"),
+    invoiceCreatedAt: timestamp("invoice_created_at", { withTimezone: true }).notNull(),
+    paidAt: timestamp("paid_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("growth_revenue_events_stripe_event_idx").on(table.stripeEventId),
+    uniqueIndex("growth_revenue_events_stripe_invoice_idx").on(table.stripeInvoiceId),
+    index("growth_revenue_events_org_paid_idx").on(table.orgId, table.paidAt),
+    index("growth_revenue_events_org_currency_paid_idx").on(
+      table.orgId,
+      table.currency,
+      table.paidAt,
+    ),
+    check("growth_revenue_events_amount_chk", sql`${table.amountPaidCents} >= 0`),
+    check("growth_revenue_events_currency_chk", sql`${table.currency} ~ '^[a-z]{3}$'`),
+  ],
+);
+
+export type GrowthRevenueEvent = typeof growthRevenueEvents.$inferSelect;
+export type NewGrowthRevenueEvent = typeof growthRevenueEvents.$inferInsert;
