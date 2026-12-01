@@ -1278,12 +1278,12 @@ export async function getGrowthRevenueOverview() {
     lifetime: lifetime.map((row) => ({
       currency: row.currency,
       invoices: row.invoices,
-      amountPaidMinor: Number(row.amountPaidMinor),
+      amountPaidMinor: row.amountPaidMinor,
     })),
     last30Days: last30Days.map((row) => ({
       currency: row.currency,
       invoices: row.invoices,
-      amountPaidMinor: Number(row.amountPaidMinor),
+      amountPaidMinor: row.amountPaidMinor,
     })),
     totalInvoices: lifetime.reduce((total, row) => total + row.invoices, 0),
     recentInvoices: recentInvoices.map((row) => ({
