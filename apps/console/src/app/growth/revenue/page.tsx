@@ -12,7 +12,7 @@ function formatMoney(amountPaidMinor: number | string, currency: string): string
     const fractionDigits = new Intl.NumberFormat("en-US", {
       style: "currency",
       currency: code,
-    }).resolvedOptions().maximumFractionDigits;
+    }).resolvedOptions().maximumFractionDigits ?? 2;
     const divisor = 10n ** BigInt(fractionDigits);
     const minor = BigInt(amountPaidMinor);
     const whole = minor / divisor;
