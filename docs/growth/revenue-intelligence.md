@@ -9,7 +9,7 @@ Record organisation-owned Stripe invoice-paid facts in NEXORA and expose gross p
 1. Stripe sends `invoice.paid` to the existing webhook endpoint.
 2. The endpoint verifies the Stripe signature before dispatching the event.
 3. Billing resolves the invoice subscription to an organisation using the existing subscription read model. If webhook delivery is out of order, it may use the signed invoice's subscription-details metadata snapshot.
-4. The stored Stripe customer ID must match the known subscription row when that row exists.
+4. The stored Stripe customer ID must match the known subscription row. If a signed invoice identifies a NEXORA organisation but its subscription mapping has not arrived yet, processing returns a retryable error; it never creates revenue records from metadata alone.
 5. The ledger inserts one immutable row per Stripe invoice. Unique event and invoice IDs make redelivery idempotent. Database triggers prevent updates; organisation deletion is the only supported removal path.
 6. Console queries aggregate invoice counts and gross paid amounts by currency, scoped to the active organisation.
 
