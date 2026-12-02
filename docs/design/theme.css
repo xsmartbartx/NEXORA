@@ -1,0 +1,347 @@
+/**
+ * NEXORA theme layer for Tailwind v4 apps.
+ *
+ * Import order in an app's globals.css (replaces today's copy-pasted
+ * `@theme inline` block and the dark-default @nexora/ui tokens):
+ *
+ *   @import "tailwindcss";
+ *   @import "@nexora/ui/tokens.css";   // docs/design/tokens.css once adopted
+ *   @import "@nexora/ui/theme.css";    // this file
+ *   @source "../../../../packages/ui/src";
+ *
+ * Three parts:
+ *   1. @theme inline: Tailwind names for every token. `inline` makes each
+ *      utility carry `hsl(var(--nx-...))` itself, so it resolves inside the
+ *      nearest data-nx-surface scope (a `bg-nx-bg` inside a dark band is dark).
+ *   2. Aliases for the existing @nexora/ui variable names (--background,
+ *      --primary, ...) and Clerk's --clerk-color-* variables, redeclared on
+ *      every surface scope for the same reason.
+ *   3. A small base layer: fonts, body colours, focus, selection, scrolling.
+ *
+ * Non-Tailwind products (CSPM and Prism on Vite + plain CSS, NeuraWall's
+ * static site, OmniFlow) import tokens.css and use part 2 and 3 as plain CSS;
+ * part 1 is ignored outside Tailwind. Linegist (Tailwind 3.4) maps the same
+ * names in tailwind.config `theme.extend.colors` as `hsl(var(--nx-...) / <alpha-value>)`.
+ */
+
+/* ------------------------------------------------------------------------- */
+/* 1. Tailwind names                                                          */
+/* ------------------------------------------------------------------------- */
+@theme inline {
+  /* NEXORA names: bg-nx-bg, text-nx-fg-muted, border-nx-control-border, ... */
+  --color-nx-bg: hsl(var(--nx-bg));
+  --color-nx-bg-subtle: hsl(var(--nx-bg-subtle));
+  --color-nx-bg-raised: hsl(var(--nx-bg-raised));
+  --color-nx-bg-hover: hsl(var(--nx-bg-hover));
+  --color-nx-bg-selected: hsl(var(--nx-bg-selected));
+  --color-nx-fill-secondary: hsl(var(--nx-fill-secondary));
+  --color-nx-fill-secondary-hover: hsl(var(--nx-fill-secondary-hover));
+
+  --color-nx-fg: hsl(var(--nx-fg));
+  --color-nx-fg-muted: hsl(var(--nx-fg-muted));
+  --color-nx-fg-disabled: hsl(var(--nx-fg-disabled));
+  --color-nx-hairline: hsl(var(--nx-hairline));
+  --color-nx-control-border: hsl(var(--nx-control-border));
+
+  --color-nx-accent: hsl(var(--nx-accent));
+  --color-nx-accent-hover: hsl(var(--nx-accent-hover));
+  --color-nx-accent-fg: hsl(var(--nx-accent-fg));
+  --color-nx-accent-tint: hsl(var(--nx-accent-tint));
+  --color-nx-link: hsl(var(--nx-link));
+  --color-nx-link-hover: hsl(var(--nx-link-hover));
+  --color-nx-focus: hsl(var(--nx-focus));
+
+  --color-nx-success: hsl(var(--nx-success));
+  --color-nx-success-tint: hsl(var(--nx-success-tint));
+  --color-nx-warning: hsl(var(--nx-warning));
+  --color-nx-warning-tint: hsl(var(--nx-warning-tint));
+  --color-nx-danger: hsl(var(--nx-danger));
+  --color-nx-danger-tint: hsl(var(--nx-danger-tint));
+  --color-nx-danger-fill: hsl(var(--nx-danger-fill));
+  --color-nx-danger-fill-hover: hsl(var(--nx-danger-fill-hover));
+  --color-nx-danger-fill-fg: hsl(var(--nx-danger-fill-fg));
+  --color-nx-danger-on: hsl(var(--nx-danger-on));
+
+  --color-nx-sev-critical: hsl(var(--nx-sev-critical));
+  --color-nx-sev-critical-tint: hsl(var(--nx-sev-critical-tint));
+  --color-nx-sev-high: hsl(var(--nx-sev-high));
+  --color-nx-sev-high-tint: hsl(var(--nx-sev-high-tint));
+  --color-nx-sev-medium: hsl(var(--nx-sev-medium));
+  --color-nx-sev-medium-tint: hsl(var(--nx-sev-medium-tint));
+  --color-nx-sev-low: hsl(var(--nx-sev-low));
+  --color-nx-sev-low-tint: hsl(var(--nx-sev-low-tint));
+  --color-nx-sev-info: hsl(var(--nx-sev-info));
+  --color-nx-sev-info-tint: hsl(var(--nx-sev-info-tint));
+
+  --color-nx-chart-1: hsl(var(--nx-chart-1));
+  --color-nx-chart-2: hsl(var(--nx-chart-2));
+  --color-nx-chart-3: hsl(var(--nx-chart-3));
+  --color-nx-chart-4: hsl(var(--nx-chart-4));
+  --color-nx-chart-5: hsl(var(--nx-chart-5));
+  --color-nx-chart-6: hsl(var(--nx-chart-6));
+
+  --color-nx-tooltip-bg: hsl(var(--nx-tooltip-bg));
+  --color-nx-tooltip-fg: hsl(var(--nx-tooltip-fg));
+
+  /* Decorative product art hues: illustrations and visuals only. */
+  --color-nx-art-vigilo: hsl(var(--nx-art-vigilo));
+  --color-nx-art-neurawall: hsl(var(--nx-art-neurawall));
+  --color-nx-art-linegist: hsl(var(--nx-art-linegist));
+  --color-nx-art-omniflow: hsl(var(--nx-art-omniflow));
+  --color-nx-art-codereviewer: hsl(var(--nx-art-codereviewer));
+  --color-nx-art-gateway: hsl(var(--nx-art-gateway));
+  --color-nx-art-aurex: hsl(var(--nx-art-aurex));
+  --color-nx-art-prism: hsl(var(--nx-art-prism));
+  --color-nx-art-cspm: hsl(var(--nx-art-cspm));
+
+  /*
+   * Existing @nexora/ui names, so current markup (text-muted-foreground,
+   * border-border, bg-card, text-link, ...) moves to the new language without
+   * edits. Mapped straight to --nx-* rather than through the aliases below.
+   */
+  --color-background: hsl(var(--nx-bg));
+  --color-foreground: hsl(var(--nx-fg));
+  --color-card: hsl(var(--nx-bg-raised));
+  --color-card-foreground: hsl(var(--nx-fg));
+  --color-popover: hsl(var(--nx-bg-raised));
+  --color-popover-foreground: hsl(var(--nx-fg));
+  --color-primary: hsl(var(--nx-accent));
+  --color-primary-foreground: hsl(var(--nx-accent-fg));
+  --color-link: hsl(var(--nx-link));
+  --color-secondary: hsl(var(--nx-fill-secondary));
+  --color-secondary-foreground: hsl(var(--nx-fg));
+  --color-muted: hsl(var(--nx-bg-subtle));
+  --color-muted-foreground: hsl(var(--nx-fg-muted));
+  --color-accent: hsl(
+    var(--nx-bg-hover)
+  ); /* legacy name: the hover surface, not the brand accent */
+  --color-accent-foreground: hsl(var(--nx-fg));
+  --color-destructive: hsl(var(--nx-danger));
+  --color-destructive-foreground: hsl(var(--nx-danger-on));
+  --color-success: hsl(var(--nx-success));
+  --color-warning: hsl(var(--nx-warning));
+  --color-border: hsl(var(--nx-hairline));
+  --color-input: hsl(var(--nx-control-border));
+  --color-ring: hsl(var(--nx-focus));
+
+  /* Type */
+  --font-sans: var(--nx-font-sans);
+  --font-mono: var(--nx-font-mono);
+
+  --text-display-1: var(--nx-text-display-1-size);
+  --text-display-1--line-height: var(--nx-text-display-1-line);
+  --text-display-1--letter-spacing: var(--nx-text-display-1-tracking);
+  --text-display-1--font-weight: var(--nx-text-display-1-weight);
+  --text-display-2: var(--nx-text-display-2-size);
+  --text-display-2--line-height: var(--nx-text-display-2-line);
+  --text-display-2--letter-spacing: var(--nx-text-display-2-tracking);
+  --text-display-2--font-weight: var(--nx-text-display-2-weight);
+  --text-headline: var(--nx-text-headline-size);
+  --text-headline--line-height: var(--nx-text-headline-line);
+  --text-headline--letter-spacing: var(--nx-text-headline-tracking);
+  --text-headline--font-weight: var(--nx-text-headline-weight);
+  --text-title-1: var(--nx-text-title-1-size);
+  --text-title-1--line-height: var(--nx-text-title-1-line);
+  --text-title-1--letter-spacing: var(--nx-text-title-1-tracking);
+  --text-title-1--font-weight: var(--nx-text-title-1-weight);
+  --text-title-2: var(--nx-text-title-2-size);
+  --text-title-2--line-height: var(--nx-text-title-2-line);
+  --text-title-2--letter-spacing: var(--nx-text-title-2-tracking);
+  --text-title-2--font-weight: var(--nx-text-title-2-weight);
+  --text-lead: var(--nx-text-lead-size);
+  --text-lead--line-height: var(--nx-text-lead-line);
+  --text-lead--letter-spacing: var(--nx-text-lead-tracking);
+  --text-body-lg: var(--nx-text-body-lg-size);
+  --text-body-lg--line-height: var(--nx-text-body-lg-line);
+  --text-body-lg--letter-spacing: var(--nx-text-body-lg-tracking);
+  --text-eyebrow: var(--nx-text-eyebrow-size);
+  --text-eyebrow--line-height: var(--nx-text-eyebrow-line);
+  --text-eyebrow--font-weight: var(--nx-text-eyebrow-weight);
+  --text-nav: var(--nx-text-nav-size);
+  --text-nav--line-height: var(--nx-text-nav-line);
+
+  --text-app-title: var(--nx-text-app-title-size);
+  --text-app-title--line-height: var(--nx-text-app-title-line);
+  --text-app-title--letter-spacing: var(--nx-text-app-title-tracking);
+  --text-app-title--font-weight: var(--nx-weight-semibold);
+  --text-app-heading: var(--nx-text-app-heading-size);
+  --text-app-heading--line-height: var(--nx-text-app-heading-line);
+  --text-app-heading--letter-spacing: var(--nx-text-app-heading-tracking);
+  --text-app-heading--font-weight: var(--nx-weight-semibold);
+  --text-app-subheading: var(--nx-text-app-subheading-size);
+  --text-app-subheading--line-height: var(--nx-text-app-subheading-line);
+  --text-app-subheading--font-weight: var(--nx-weight-semibold);
+  --text-app-body: var(--nx-text-app-body-size);
+  --text-app-body--line-height: var(--nx-text-app-body-line);
+  --text-app-dense: var(--nx-text-app-dense-size);
+  --text-app-dense--line-height: var(--nx-text-app-dense-line);
+  --text-app-caption: var(--nx-text-app-caption-size);
+  --text-app-caption--line-height: var(--nx-text-app-caption-line);
+  --text-app-label: var(--nx-text-app-label-size);
+  --text-app-label--line-height: var(--nx-text-app-label-line);
+  --text-app-label--letter-spacing: var(--nx-text-app-label-tracking);
+  --text-app-label--font-weight: var(--nx-weight-medium);
+  --text-app-kpi: var(--nx-text-app-kpi-size);
+  --text-app-kpi--line-height: var(--nx-text-app-kpi-line);
+  --text-app-kpi--letter-spacing: var(--nx-text-app-kpi-tracking);
+  --text-app-kpi--font-weight: var(--nx-weight-semibold);
+  --text-code: var(--nx-text-code-size);
+  --text-code--line-height: var(--nx-text-code-line);
+
+  /*
+   * Radii. The legacy scale (rounded-sm/md/lg/xl from --radius = 8px) stays as
+   * it is so existing components keep their shape; new work uses rounded-nx-*.
+   */
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-nx-xs: var(--nx-radius-xs);
+  --radius-nx-sm: var(--nx-radius-sm);
+  --radius-nx-md: var(--nx-radius-md);
+  --radius-nx-lg: var(--nx-radius-lg);
+  --radius-nx-xl: var(--nx-radius-xl);
+  --radius-nx-2xl: var(--nx-radius-2xl);
+  --radius-nx-pill: var(--nx-radius-pill);
+
+  /* Shadows follow the surface scope (deeper on dark and ink). */
+  --shadow-nx-xs: var(--nx-shadow-xs);
+  --shadow-nx-sm: var(--nx-shadow-sm);
+  --shadow-nx-md: var(--nx-shadow-md);
+  --shadow-nx-lg: var(--nx-shadow-lg);
+  --shadow-nx-overlay: var(--nx-shadow-overlay);
+
+  /* Motion: ease-nx-*; durations as duration-(--nx-duration-base). */
+  --ease-nx-standard: var(--nx-ease-standard);
+  --ease-nx-out: var(--nx-ease-out);
+  --ease-nx-in: var(--nx-ease-in);
+  --ease-nx-in-out: var(--nx-ease-in-out);
+
+  /* Layout: max-w-content, max-w-wide, max-w-text. */
+  --container-content: var(--nx-container);
+  --container-wide: var(--nx-container-wide);
+  --container-text: var(--nx-container-text);
+
+  /*
+   * Breakpoints: NEXORA uses 640 / 1024 / 1440. Tailwind's sm (40rem) and lg
+   * (64rem) already match, so they stay; `wide:` adds 1440px. md and xl keep
+   * their defaults for existing markup but new layouts do not use them.
+   */
+  --breakpoint-wide: 90rem;
+}
+
+/* ------------------------------------------------------------------------- */
+/* 2. Aliases: existing @nexora/ui names and Clerk                            */
+/* ------------------------------------------------------------------------- */
+:root,
+[data-nx-surface] {
+  /* @nexora/ui names (HSL triplets, consumed as hsl(var(--background))) */
+  --background: var(--nx-bg);
+  --foreground: var(--nx-fg);
+  --card: var(--nx-bg-raised);
+  --card-foreground: var(--nx-fg);
+  --popover: var(--nx-bg-raised);
+  --popover-foreground: var(--nx-fg);
+  --primary: var(--nx-accent);
+  --primary-foreground: var(--nx-accent-fg);
+  --link: var(--nx-link);
+  --secondary: var(--nx-fill-secondary);
+  --secondary-foreground: var(--nx-fg);
+  --muted: var(--nx-bg-subtle);
+  --muted-foreground: var(--nx-fg-muted);
+  --accent: var(--nx-bg-hover);
+  --accent-foreground: var(--nx-fg);
+  --destructive: var(--nx-danger);
+  --destructive-foreground: var(--nx-danger-on);
+  --success: var(--nx-success);
+  --warning: var(--nx-warning);
+  --border: var(--nx-hairline);
+  --input: var(--nx-control-border);
+  --ring: var(--nx-focus);
+  --radius: var(--nx-radius-md);
+
+  /*
+   * Clerk's native variables. Clerk derives its hover and border shades from
+   * these. packages/auth/src/appearance.ts should drop its literal
+   * fontFamily so --clerk-font-family below applies.
+   */
+  --clerk-color-primary: hsl(var(--nx-accent));
+  --clerk-color-primary-foreground: hsl(var(--nx-accent-fg));
+  --clerk-color-background: hsl(var(--nx-bg-raised));
+  --clerk-color-foreground: hsl(var(--nx-fg));
+  --clerk-color-muted: hsl(var(--nx-bg-subtle));
+  --clerk-color-muted-foreground: hsl(var(--nx-fg-muted));
+  --clerk-color-neutral: hsl(var(--nx-fg));
+  --clerk-color-border: hsl(var(--nx-hairline));
+  --clerk-color-input: hsl(var(--nx-bg-raised));
+  --clerk-color-input-foreground: hsl(var(--nx-fg));
+  --clerk-color-ring: hsl(var(--nx-focus));
+  --clerk-color-danger: hsl(var(--nx-danger));
+  --clerk-color-success: hsl(var(--nx-success));
+  --clerk-color-warning: hsl(var(--nx-warning));
+  --clerk-color-shadow: hsl(240 8% 12%);
+  --clerk-color-modal-backdrop: hsl(var(--nx-scrim) / var(--nx-scrim-alpha));
+  --clerk-font-family: var(--nx-font-sans);
+  --clerk-border-radius: var(--nx-radius-md);
+}
+
+/* ------------------------------------------------------------------------- */
+/* 3. Base                                                                    */
+/* ------------------------------------------------------------------------- */
+
+/*
+ * Inter Variable (SIL OFL 1.1), self-hosted by every app under /fonts/ so
+ * strict CSPs (font-src 'self') pass. Files come from the official Inter
+ * release; see README.md "Type". Until the files are present the stack falls
+ * back to the platform UI font.
+ */
+@font-face {
+  font-family: "Inter Variable";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/InterVariable.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Inter Variable";
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/InterVariable-Italic.woff2") format("woff2");
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    font-family: var(--nx-font-sans);
+    font-optical-sizing: auto;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    scroll-behavior: var(--nx-scroll-behavior);
+    /* Anchored headings clear the top bar (and the local nav on product pages). */
+    scroll-padding-top: calc(var(--nx-topbar-height) + var(--nx-localnav-height));
+  }
+
+  body {
+    background-color: hsl(var(--nx-bg));
+    color: hsl(var(--nx-fg));
+  }
+
+  :focus-visible {
+    outline: var(--nx-focus-width) solid hsl(var(--nx-focus));
+    outline-offset: var(--nx-focus-offset);
+  }
+
+  ::selection {
+    background-color: hsl(var(--nx-accent-tint));
+    color: hsl(var(--nx-fg));
+  }
+
+  table,
+  [data-nx-numeric],
+  [data-nx-app="aurex"] {
+    font-variant-numeric: var(--nx-numeric);
+  }
+}
