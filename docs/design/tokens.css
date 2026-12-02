@@ -526,6 +526,10 @@
   --nx-reveal-distance: 24px; /* scroll-in translate */
   --nx-reveal-scale: 0.97; /* scroll-in scale of product visuals */
   --nx-press-scale: 0.98; /* button press */
+  --nx-enter-distance: 8px; /* flyouts, mobile menu, toasts: slide in by this much */
+  --nx-enter-scale: 0.97; /* dialogs scale in from this */
+  --nx-lift-distance: 2px; /* interactive cards rise on hover */
+  --nx-duration-move: 200ms; /* transform of things that travel: tab indicator, segmented pill, drawers */
   --nx-scroll-behavior: smooth;
 
   /* ----------------------------------------------------------------------- */
@@ -615,6 +619,10 @@
     --nx-reveal-distance: 0px;
     --nx-reveal-scale: 1;
     --nx-press-scale: 1;
+    --nx-enter-distance: 0px;
+    --nx-enter-scale: 1;
+    --nx-lift-distance: 0px;
+    --nx-duration-move: 0ms; /* indicators and drawers jump; their fade keeps its duration */
     --nx-scroll-behavior: auto;
   }
 
