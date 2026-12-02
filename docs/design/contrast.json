@@ -3,8 +3,8 @@
   "source": "docs/design/tokens.css",
   "standard": "WCAG 2.2 AA: text 4.5:1 (1.4.3), non-text UI and graphics 3:1 (1.4.11)",
   "summary": {
-    "pairsChecked": 429,
-    "passed": 429,
+    "pairsChecked": 433,
+    "passed": 433,
     "failed": 0,
     "allPass": true,
     "lowestTextRatio": 4.54,
@@ -320,6 +320,17 @@
         "kind": "text",
         "pass": true,
         "use": "destructive button label"
+      },
+      {
+        "fg": "--nx-danger-on",
+        "bg": "--nx-danger",
+        "fgHex": "#ffffff",
+        "bgHex": "#c8241f",
+        "ratio": 5.63,
+        "min": 4.5,
+        "kind": "text",
+        "pass": true,
+        "use": "text on a --nx-danger fill (legacy bg-destructive)"
       },
       {
         "fg": "--nx-success",
@@ -1457,6 +1468,17 @@
         "use": "destructive button label"
       },
       {
+        "fg": "--nx-danger-on",
+        "bg": "--nx-danger",
+        "fgHex": "#ffffff",
+        "bgHex": "#c8241f",
+        "ratio": 5.63,
+        "min": 4.5,
+        "kind": "text",
+        "pass": true,
+        "use": "text on a --nx-danger fill (legacy bg-destructive)"
+      },
+      {
         "fg": "--nx-success",
         "bg": "--nx-bg",
         "fgHex": "#137237",
@@ -2592,6 +2614,17 @@
         "use": "destructive button label"
       },
       {
+        "fg": "--nx-danger-on",
+        "bg": "--nx-danger",
+        "fgHex": "#0b0b0e",
+        "bgHex": "#ff6b63",
+        "ratio": 7.05,
+        "min": 4.5,
+        "kind": "text",
+        "pass": true,
+        "use": "text on a --nx-danger fill (legacy bg-destructive)"
+      },
+      {
         "fg": "--nx-success",
         "bg": "--nx-bg",
         "fgHex": "#34c26a",
@@ -3725,6 +3758,17 @@
         "kind": "text",
         "pass": true,
         "use": "destructive button label"
+      },
+      {
+        "fg": "--nx-danger-on",
+        "bg": "--nx-danger",
+        "fgHex": "#0b0b0e",
+        "bgHex": "#ff6b63",
+        "ratio": 7.05,
+        "min": 4.5,
+        "kind": "text",
+        "pass": true,
+        "use": "text on a --nx-danger fill (legacy bg-destructive)"
       },
       {
         "fg": "--nx-success",
