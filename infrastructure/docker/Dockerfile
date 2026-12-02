@@ -68,7 +68,10 @@ ENV PORT=${APP_PORT}
 # container, where the request arrives from outside it.
 ENV HOSTNAME=0.0.0.0
 
-RUN addgroup --system --gid 1001 nodejs \
+# Base-image OS packages lag behind Alpine fixes (busybox, OpenSSL), and the
+# image scan fails on any fixed HIGH/CRITICAL. Upgrade them in place.
+RUN apk upgrade --no-cache \
+  && addgroup --system --gid 1001 nodejs \
   && adduser --system --uid 1001 nextjs
 
 # The app starts with `node`, never npm. The npm that ships in the Node image carries its own
