@@ -96,6 +96,35 @@ export default async function GrowthRevenuePage() {
       </section>
 
       <section className="mt-8 rounded-xl border border-border bg-card p-6">
+        <h2 className="font-semibold">Refunds and credit notes</h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Adjustments are reported separately from gross invoices. Credit notes are not assumed to
+          be cash refunds, and dispute outcomes are not netted into revenue.
+        </p>
+        {revenue.adjustments.length === 0 ? (
+          <p className="mt-3 text-sm text-muted-foreground">No refund or credit-note adjustments recorded.</p>
+        ) : (
+          <div className="mt-4 divide-y divide-border">
+            {revenue.adjustments.map((adjustment) => (
+              <div key={`${adjustment.adjustmentType}-${adjustment.status}-${adjustment.currency}`} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                <div>
+                  <p className="text-sm font-medium">
+                    {adjustment.adjustmentType.replaceAll("_", " ")} · {adjustment.status}
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {adjustment.count} records · {adjustment.currency.toUpperCase()}
+                  </p>
+                </div>
+                <p className="text-sm font-semibold tabular-nums">
+                  {formatMoney(adjustment.amountMinor, adjustment.currency)}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="mt-8 rounded-xl border border-border bg-card p-6">
         <h2 className="font-semibold">Recent paid invoices</h2>
         {revenue.recentInvoices.length === 0 ? (
           <p className="mt-3 text-sm text-muted-foreground">No invoice history is available.</p>
@@ -132,7 +161,7 @@ export default async function GrowthRevenuePage() {
           <li>
             Amounts are gross paid invoice values, not net revenue or recognised accounting revenue.
           </li>
-          <li>Refunds, credit notes, disputes, tax and chargebacks are not yet reconciled.</li>
+          <li>Refunds and credit notes are shown separately; disputes, tax and chargebacks are not yet reconciled.</li>
           <li>
             Invoices are grouped by their original currency; no foreign-exchange conversion is
             applied.
