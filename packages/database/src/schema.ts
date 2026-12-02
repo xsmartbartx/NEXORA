@@ -1059,6 +1059,9 @@ export const growthRevenueAdjustments = pgTable(
   },
   (table) => [
     uniqueIndex("growth_revenue_adjustments_event_idx").on(table.stripeEventId),
+    uniqueIndex("growth_revenue_adjustments_refund_object_idx")
+      .on(table.stripeObjectId)
+      .where(sql`${table.adjustmentType} = 'refund'`),
     uniqueIndex("growth_revenue_adjustments_object_type_idx").on(table.stripeObjectId, table.adjustmentType, table.stripeEventId),
     index("growth_revenue_adjustments_org_occurred_idx").on(table.orgId, table.occurredAt),
     index("growth_revenue_adjustments_org_invoice_idx").on(table.orgId, table.stripeInvoiceId),
