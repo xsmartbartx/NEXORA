@@ -320,8 +320,15 @@
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
     scroll-behavior: var(--nx-scroll-behavior);
-    /* Anchored headings clear the top bar (and the local nav on product pages). */
-    scroll-padding-top: calc(var(--nx-topbar-height) + var(--nx-localnav-height));
+    /* Anchored and focused elements clear the sticky top bar (WCAG 2.4.11). */
+    scroll-padding-top: calc(var(--nx-topbar-height) + var(--nx-space-4));
+  }
+
+  /* Product pages add the sticky local nav under the top bar. */
+  html:has([data-nx-localnav]) {
+    scroll-padding-top: calc(
+      var(--nx-topbar-height) + var(--nx-localnav-height) + var(--nx-space-4)
+    );
   }
 
   body {
