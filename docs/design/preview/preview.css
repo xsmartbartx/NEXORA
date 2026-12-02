@@ -3729,3 +3729,10 @@ main > [data-nx-surface] {
     border-radius: var(--nx-radius-xl);
   }
 }
+
+.plan__price strong {
+  font-size: var(--nx-text-title-1-size);
+  line-height: var(--nx-text-title-1-line);
+  font-weight: 600;
+  letter-spacing: var(--nx-text-title-1-tracking);
+}
