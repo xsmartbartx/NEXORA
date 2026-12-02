@@ -3,12 +3,12 @@
   "source": "docs/design/tokens.css",
   "standard": "WCAG 2.2 AA: text 4.5:1 (1.4.3), non-text UI and graphics 3:1 (1.4.11)",
   "summary": {
-    "pairsChecked": 433,
-    "passed": 433,
+    "pairsChecked": 481,
+    "passed": 481,
     "failed": 0,
     "allPass": true,
     "lowestTextRatio": 4.54,
-    "lowestUiRatio": 3.14
+    "lowestUiRatio": 3.08
   },
   "failures": [],
   "results": {
@@ -773,6 +773,94 @@
         "use": "sev-info label, icon and badge"
       },
       {
+        "fg": "--nx-success",
+        "bg": "--nx-bg-selected",
+        "fgHex": "#137237",
+        "bgHex": "#e8eefb",
+        "ratio": 5.17,
+        "min": 4.5,
+        "kind": "text",
+        "pass": true,
+        "use": "success text in a selected row"
+      },
+      {
+        "fg": "--nx-warning",
+        "bg": "--nx-bg-selected",
+        "fgHex": "#9a5600",
+        "bgHex": "#e8eefb",
+        "ratio": 4.87,
+        "min": 4.5,
+        "kind": "text",
+        "pass": true,
+        "use": "warning text in a selected row"
+      },
+      {
+        "fg": "--nx-danger",
+        "bg": "--nx-bg-selected",
+        "fgHex": "#c8241f",
+        "bgHex": "#e8eefb",
+        "ratio": 4.84,
+        "min": 4.5,
+        "kind": "text",
+        "pass": true,
+        "use": "danger text in a selected row"
+      },
+      {
+        "fg": "--nx-sev-critical",
+        "bg": "--nx-bg-selected",
+        "fgHex": "#b3122b",
+        "bgHex": "#e8eefb",
+        "ratio": 5.94,
+        "min": 4.5,
+        "kind": "text",
+        "pass": true,
+        "use": "sev-critical text in a selected row"
+      },
+      {
+        "fg": "--nx-sev-high",
+        "bg": "--nx-bg-selected",
+        "fgHex": "#b93d0b",
+        "bgHex": "#e8eefb",
+        "ratio": 4.83,
+        "min": 4.5,
+        "kind": "text",
+        "pass": true,
+        "use": "sev-high text in a selected row"
+      },
+      {
+        "fg": "--nx-sev-medium",
+        "bg": "--nx-bg-selected",
+        "fgHex": "#9a5600",
+        "bgHex": "#e8eefb",
+        "ratio": 4.87,
+        "min": 4.5,
+        "kind": "text",
+        "pass": true,
+        "use": "sev-medium text in a selected row"
+      },
+      {
+        "fg": "--nx-sev-low",
+        "bg": "--nx-bg-selected",
+        "fgHex": "#0a5bd8",
+        "bgHex": "#e8eefb",
+        "ratio": 5.16,
+        "min": 4.5,
+        "kind": "text",
+        "pass": true,
+        "use": "sev-low text in a selected row"
+      },
+      {
+        "fg": "--nx-sev-info",
+        "bg": "--nx-bg-selected",
+        "fgHex": "#66686f",
+        "bgHex": "#e8eefb",
+        "ratio": 4.78,
+        "min": 4.5,
+        "kind": "text",
+        "pass": true,
+        "use": "sev-info text in a selected row"
+      },
+      {
         "fg": "--nx-control-border",
         "bg": "--nx-bg",
         "fgHex": "#82868f",
@@ -806,6 +894,28 @@
         "use": "input, select, checkbox and radio boundaries"
       },
       {
+        "fg": "--nx-control-border",
+        "bg": "--nx-bg-hover",
+        "fgHex": "#82868f",
+        "bgHex": "#eceef2",
+        "ratio": 3.14,
+        "min": 3,
+        "kind": "ui",
+        "pass": true,
+        "use": "input, select, checkbox and radio boundaries"
+      },
+      {
+        "fg": "--nx-control-border",
+        "bg": "--nx-bg-selected",
+        "fgHex": "#82868f",
+        "bgHex": "#e8eefb",
+        "ratio": 3.14,
+        "min": 3,
+        "kind": "ui",
+        "pass": true,
+        "use": "input, select, checkbox and radio boundaries"
+      },
+      {
         "fg": "--nx-focus",
         "bg": "--nx-bg",
         "fgHex": "#0a5bd8",
@@ -814,7 +924,7 @@
         "min": 3,
         "kind": "ui",
         "pass": true,
-        "use": "focus outline (2px, offset 2px)"
+        "use": "focus outline (2px, offset 2px; inset inside scroll containers)"
       },
       {
         "fg": "--nx-focus",
@@ -825,7 +935,7 @@
         "min": 3,
         "kind": "ui",
         "pass": true,
-        "use": "focus outline (2px, offset 2px)"
+        "use": "focus outline (2px, offset 2px; inset inside scroll containers)"
       },
       {
         "fg": "--nx-focus",
@@ -836,7 +946,7 @@
         "min": 3,
         "kind": "ui",
         "pass": true,
-        "use": "focus outline (2px, offset 2px)"
+        "use": "focus outline (2px, offset 2px; inset inside scroll containers)"
       },
       {
         "fg": "--nx-focus",
@@ -847,7 +957,7 @@
         "min": 3,
         "kind": "ui",
         "pass": true,
-        "use": "focus outline (2px, offset 2px)"
+        "use": "focus outline (2px, offset 2px; inset inside scroll containers)"
       },
       {
         "fg": "--nx-focus",
@@ -858,7 +968,18 @@
         "min": 3,
         "kind": "ui",
         "pass": true,
-        "use": "focus outline (2px, offset 2px)"
+        "use": "focus outline (2px, offset 2px; inset inside scroll containers)"
+      },
+      {
+        "fg": "--nx-focus",
+        "bg": "--nx-accent-tint",
+        "fgHex": "#0a5bd8",
+        "bgHex": "#e8eefb",
+        "ratio": 5.16,
+        "min": 3,
+        "kind": "ui",
+        "pass": true,
+        "use": "focus outline (2px, offset 2px; inset inside scroll containers)"
       },
       {
         "fg": "--nx-accent",
@@ -888,6 +1009,17 @@
         "fgHex": "#0a5bd8",
         "bgHex": "#ffffff",
         "ratio": 6,
+        "min": 3,
+        "kind": "ui",
+        "pass": true,
+        "use": "checked checkbox, switch on, active tab and nav indicator, primary button edge"
+      },
+      {
+        "fg": "--nx-accent",
+        "bg": "--nx-bg-hover",
+        "fgHex": "#0a5bd8",
+        "bgHex": "#eceef2",
+        "ratio": 5.16,
         "min": 3,
         "kind": "ui",
         "pass": true,
@@ -1919,6 +2051,94 @@
         "use": "sev-info label, icon and badge"
       },
       {
+        "fg": "--nx-success",
+        "bg": "--nx-bg-selected",
+        "fgHex": "#137237",
+        "bgHex": "#e3e9f8",
+        "ratio": 4.95,
+        "min": 4.5,
+        "kind": "text",
+        "pass": true,
+        "use": "success text in a selected row"
+      },
+      {
+        "fg": "--nx-warning",
+        "bg": "--nx-bg-selected",
+        "fgHex": "#9a5600",
+        "bgHex": "#e3e9f8",
+        "ratio": 4.66,
+        "min": 4.5,
+        "kind": "text",
+        "pass": true,
+        "use": "warning text in a selected row"
+      },
+      {
+        "fg": "--nx-danger",
+        "bg": "--nx-bg-selected",
+        "fgHex": "#c8241f",
+        "bgHex": "#e3e9f8",
+        "ratio": 4.63,
+        "min": 4.5,
+        "kind": "text",
+        "pass": true,
+        "use": "danger text in a selected row"
+      },
+      {
+        "fg": "--nx-sev-critical",
+        "bg": "--nx-bg-selected",
+        "fgHex": "#b3122b",
+        "bgHex": "#e3e9f8",
+        "ratio": 5.69,
+        "min": 4.5,
+        "kind": "text",
+        "pass": true,
+        "use": "sev-critical text in a selected row"
+      },
+      {
+        "fg": "--nx-sev-high",
+        "bg": "--nx-bg-selected",
+        "fgHex": "#b93d0b",
+        "bgHex": "#e3e9f8",
+        "ratio": 4.63,
+        "min": 4.5,
+        "kind": "text",
+        "pass": true,
+        "use": "sev-high text in a selected row"
+      },
+      {
+        "fg": "--nx-sev-medium",
+        "bg": "--nx-bg-selected",
+        "fgHex": "#9a5600",
+        "bgHex": "#e3e9f8",
+        "ratio": 4.66,
+        "min": 4.5,
+        "kind": "text",
+        "pass": true,
+        "use": "sev-medium text in a selected row"
+      },
+      {
+        "fg": "--nx-sev-low",
+        "bg": "--nx-bg-selected",
+        "fgHex": "#0a5bd8",
+        "bgHex": "#e3e9f8",
+        "ratio": 4.94,
+        "min": 4.5,
+        "kind": "text",
+        "pass": true,
+        "use": "sev-low text in a selected row"
+      },
+      {
+        "fg": "--nx-sev-info",
+        "bg": "--nx-bg-selected",
+        "fgHex": "#606269",
+        "bgHex": "#e3e9f8",
+        "ratio": 5.01,
+        "min": 4.5,
+        "kind": "text",
+        "pass": true,
+        "use": "sev-info text in a selected row"
+      },
+      {
         "fg": "--nx-control-border",
         "bg": "--nx-bg",
         "fgHex": "#7e828b",
@@ -1952,6 +2172,28 @@
         "use": "input, select, checkbox and radio boundaries"
       },
       {
+        "fg": "--nx-control-border",
+        "bg": "--nx-bg-hover",
+        "fgHex": "#7e828b",
+        "bgHex": "#e6e8ed",
+        "ratio": 3.14,
+        "min": 3,
+        "kind": "ui",
+        "pass": true,
+        "use": "input, select, checkbox and radio boundaries"
+      },
+      {
+        "fg": "--nx-control-border",
+        "bg": "--nx-bg-selected",
+        "fgHex": "#7e828b",
+        "bgHex": "#e3e9f8",
+        "ratio": 3.17,
+        "min": 3,
+        "kind": "ui",
+        "pass": true,
+        "use": "input, select, checkbox and radio boundaries"
+      },
+      {
         "fg": "--nx-focus",
         "bg": "--nx-bg",
         "fgHex": "#0a5bd8",
@@ -1960,7 +2202,7 @@
         "min": 3,
         "kind": "ui",
         "pass": true,
-        "use": "focus outline (2px, offset 2px)"
+        "use": "focus outline (2px, offset 2px; inset inside scroll containers)"
       },
       {
         "fg": "--nx-focus",
@@ -1971,7 +2213,7 @@
         "min": 3,
         "kind": "ui",
         "pass": true,
-        "use": "focus outline (2px, offset 2px)"
+        "use": "focus outline (2px, offset 2px; inset inside scroll containers)"
       },
       {
         "fg": "--nx-focus",
@@ -1982,7 +2224,7 @@
         "min": 3,
         "kind": "ui",
         "pass": true,
-        "use": "focus outline (2px, offset 2px)"
+        "use": "focus outline (2px, offset 2px; inset inside scroll containers)"
       },
       {
         "fg": "--nx-focus",
@@ -1993,7 +2235,7 @@
         "min": 3,
         "kind": "ui",
         "pass": true,
-        "use": "focus outline (2px, offset 2px)"
+        "use": "focus outline (2px, offset 2px; inset inside scroll containers)"
       },
       {
         "fg": "--nx-focus",
@@ -2004,7 +2246,18 @@
         "min": 3,
         "kind": "ui",
         "pass": true,
-        "use": "focus outline (2px, offset 2px)"
+        "use": "focus outline (2px, offset 2px; inset inside scroll containers)"
+      },
+      {
+        "fg": "--nx-focus",
+        "bg": "--nx-accent-tint",
+        "fgHex": "#0a5bd8",
+        "bgHex": "#e8eefb",
+        "ratio": 5.16,
+        "min": 3,
+        "kind": "ui",
+        "pass": true,
+        "use": "focus outline (2px, offset 2px; inset inside scroll containers)"
       },
       {
         "fg": "--nx-accent",
@@ -2034,6 +2287,17 @@
         "fgHex": "#0a5bd8",
         "bgHex": "#ffffff",
         "ratio": 6,
+        "min": 3,
+        "kind": "ui",
+        "pass": true,
+        "use": "checked checkbox, switch on, active tab and nav indicator, primary button edge"
+      },
+      {
+        "fg": "--nx-accent",
+        "bg": "--nx-bg-hover",
+        "fgHex": "#0a5bd8",
+        "bgHex": "#e6e8ed",
+        "ratio": 4.89,
         "min": 3,
         "kind": "ui",
         "pass": true,
@@ -3065,6 +3329,94 @@
         "use": "sev-info label, icon and badge"
       },
       {
+        "fg": "--nx-success",
+        "bg": "--nx-bg-selected",
+        "fgHex": "#34c26a",
+        "bgHex": "#16233d",
+        "ratio": 6.76,
+        "min": 4.5,
+        "kind": "text",
+        "pass": true,
+        "use": "success text in a selected row"
+      },
+      {
+        "fg": "--nx-warning",
+        "bg": "--nx-bg-selected",
+        "fgHex": "#f0a83a",
+        "bgHex": "#16233d",
+        "ratio": 7.73,
+        "min": 4.5,
+        "kind": "text",
+        "pass": true,
+        "use": "warning text in a selected row"
+      },
+      {
+        "fg": "--nx-danger",
+        "bg": "--nx-bg-selected",
+        "fgHex": "#ff6b63",
+        "bgHex": "#16233d",
+        "ratio": 5.62,
+        "min": 4.5,
+        "kind": "text",
+        "pass": true,
+        "use": "danger text in a selected row"
+      },
+      {
+        "fg": "--nx-sev-critical",
+        "bg": "--nx-bg-selected",
+        "fgHex": "#ff6b81",
+        "bgHex": "#16233d",
+        "ratio": 5.72,
+        "min": 4.5,
+        "kind": "text",
+        "pass": true,
+        "use": "sev-critical text in a selected row"
+      },
+      {
+        "fg": "--nx-sev-high",
+        "bg": "--nx-bg-selected",
+        "fgHex": "#ff8a4c",
+        "bgHex": "#16233d",
+        "ratio": 6.7,
+        "min": 4.5,
+        "kind": "text",
+        "pass": true,
+        "use": "sev-high text in a selected row"
+      },
+      {
+        "fg": "--nx-sev-medium",
+        "bg": "--nx-bg-selected",
+        "fgHex": "#f0a83a",
+        "bgHex": "#16233d",
+        "ratio": 7.73,
+        "min": 4.5,
+        "kind": "text",
+        "pass": true,
+        "use": "sev-medium text in a selected row"
+      },
+      {
+        "fg": "--nx-sev-low",
+        "bg": "--nx-bg-selected",
+        "fgHex": "#5b9bff",
+        "bgHex": "#16233d",
+        "ratio": 5.65,
+        "min": 4.5,
+        "kind": "text",
+        "pass": true,
+        "use": "sev-low text in a selected row"
+      },
+      {
+        "fg": "--nx-sev-info",
+        "bg": "--nx-bg-selected",
+        "fgHex": "#a3a6ae",
+        "bgHex": "#16233d",
+        "ratio": 6.43,
+        "min": 4.5,
+        "kind": "text",
+        "pass": true,
+        "use": "sev-info text in a selected row"
+      },
+      {
         "fg": "--nx-control-border",
         "bg": "--nx-bg",
         "fgHex": "#6e727b",
@@ -3098,6 +3450,28 @@
         "use": "input, select, checkbox and radio boundaries"
       },
       {
+        "fg": "--nx-control-border",
+        "bg": "--nx-bg-hover",
+        "fgHex": "#6e727b",
+        "bgHex": "#24252a",
+        "ratio": 3.17,
+        "min": 3,
+        "kind": "ui",
+        "pass": true,
+        "use": "input, select, checkbox and radio boundaries"
+      },
+      {
+        "fg": "--nx-control-border",
+        "bg": "--nx-bg-selected",
+        "fgHex": "#6e727b",
+        "bgHex": "#16233d",
+        "ratio": 3.25,
+        "min": 3,
+        "kind": "ui",
+        "pass": true,
+        "use": "input, select, checkbox and radio boundaries"
+      },
+      {
         "fg": "--nx-focus",
         "bg": "--nx-bg",
         "fgHex": "#5b9bff",
@@ -3106,7 +3480,7 @@
         "min": 3,
         "kind": "ui",
         "pass": true,
-        "use": "focus outline (2px, offset 2px)"
+        "use": "focus outline (2px, offset 2px; inset inside scroll containers)"
       },
       {
         "fg": "--nx-focus",
@@ -3117,7 +3491,7 @@
         "min": 3,
         "kind": "ui",
         "pass": true,
-        "use": "focus outline (2px, offset 2px)"
+        "use": "focus outline (2px, offset 2px; inset inside scroll containers)"
       },
       {
         "fg": "--nx-focus",
@@ -3128,7 +3502,7 @@
         "min": 3,
         "kind": "ui",
         "pass": true,
-        "use": "focus outline (2px, offset 2px)"
+        "use": "focus outline (2px, offset 2px; inset inside scroll containers)"
       },
       {
         "fg": "--nx-focus",
@@ -3139,7 +3513,7 @@
         "min": 3,
         "kind": "ui",
         "pass": true,
-        "use": "focus outline (2px, offset 2px)"
+        "use": "focus outline (2px, offset 2px; inset inside scroll containers)"
       },
       {
         "fg": "--nx-focus",
@@ -3150,7 +3524,18 @@
         "min": 3,
         "kind": "ui",
         "pass": true,
-        "use": "focus outline (2px, offset 2px)"
+        "use": "focus outline (2px, offset 2px; inset inside scroll containers)"
+      },
+      {
+        "fg": "--nx-focus",
+        "bg": "--nx-accent-tint",
+        "fgHex": "#5b9bff",
+        "bgHex": "#16233d",
+        "ratio": 5.65,
+        "min": 3,
+        "kind": "ui",
+        "pass": true,
+        "use": "focus outline (2px, offset 2px; inset inside scroll containers)"
       },
       {
         "fg": "--nx-accent",
@@ -3180,6 +3565,17 @@
         "fgHex": "#2a6ff0",
         "bgHex": "#17181c",
         "ratio": 3.91,
+        "min": 3,
+        "kind": "ui",
+        "pass": true,
+        "use": "checked checkbox, switch on, active tab and nav indicator, primary button edge"
+      },
+      {
+        "fg": "--nx-accent",
+        "bg": "--nx-bg-hover",
+        "fgHex": "#2a6ff0",
+        "bgHex": "#24252a",
+        "ratio": 3.37,
         "min": 3,
         "kind": "ui",
         "pass": true,
@@ -3488,8 +3884,8 @@
         "fg": "--nx-fg",
         "bg": "--nx-bg-hover",
         "fgHex": "#f2f3f5",
-        "bgHex": "#2e3036",
-        "ratio": 11.88,
+        "bgHex": "#2a2c32",
+        "ratio": 12.57,
         "min": 4.5,
         "kind": "text",
         "pass": true,
@@ -3576,8 +3972,8 @@
         "fg": "--nx-fg-muted",
         "bg": "--nx-bg-hover",
         "fgHex": "#a8abb3",
-        "bgHex": "#2e3036",
-        "ratio": 5.74,
+        "bgHex": "#2a2c32",
+        "ratio": 6.07,
         "min": 4.5,
         "kind": "text",
         "pass": true,
@@ -3642,8 +4038,8 @@
         "fg": "--nx-link",
         "bg": "--nx-bg-hover",
         "fgHex": "#5b9bff",
-        "bgHex": "#2e3036",
-        "ratio": 4.76,
+        "bgHex": "#2a2c32",
+        "ratio": 5.04,
         "min": 4.5,
         "kind": "text",
         "pass": true,
@@ -3708,8 +4104,8 @@
         "fg": "--nx-link-hover",
         "bg": "--nx-bg-hover",
         "fgHex": "#85b4ff",
-        "bgHex": "#2e3036",
-        "ratio": 6.26,
+        "bgHex": "#2a2c32",
+        "ratio": 6.63,
         "min": 4.5,
         "kind": "text",
         "pass": true,
@@ -3807,8 +4203,8 @@
         "fg": "--nx-success",
         "bg": "--nx-bg-hover",
         "fgHex": "#34c26a",
-        "bgHex": "#2e3036",
-        "ratio": 5.7,
+        "bgHex": "#2a2c32",
+        "ratio": 6.03,
         "min": 4.5,
         "kind": "text",
         "pass": true,
@@ -3862,8 +4258,8 @@
         "fg": "--nx-warning",
         "bg": "--nx-bg-hover",
         "fgHex": "#f0a83a",
-        "bgHex": "#2e3036",
-        "ratio": 6.51,
+        "bgHex": "#2a2c32",
+        "ratio": 6.89,
         "min": 4.5,
         "kind": "text",
         "pass": true,
@@ -3917,8 +4313,8 @@
         "fg": "--nx-danger",
         "bg": "--nx-bg-hover",
         "fgHex": "#ff6b63",
-        "bgHex": "#2e3036",
-        "ratio": 4.73,
+        "bgHex": "#2a2c32",
+        "ratio": 5.01,
         "min": 4.5,
         "kind": "text",
         "pass": true,
@@ -3972,8 +4368,8 @@
         "fg": "--nx-sev-critical",
         "bg": "--nx-bg-hover",
         "fgHex": "#ff6b81",
-        "bgHex": "#2e3036",
-        "ratio": 4.82,
+        "bgHex": "#2a2c32",
+        "ratio": 5.1,
         "min": 4.5,
         "kind": "text",
         "pass": true,
@@ -4027,8 +4423,8 @@
         "fg": "--nx-sev-high",
         "bg": "--nx-bg-hover",
         "fgHex": "#ff8a4c",
-        "bgHex": "#2e3036",
-        "ratio": 5.65,
+        "bgHex": "#2a2c32",
+        "ratio": 5.98,
         "min": 4.5,
         "kind": "text",
         "pass": true,
@@ -4082,8 +4478,8 @@
         "fg": "--nx-sev-medium",
         "bg": "--nx-bg-hover",
         "fgHex": "#f0a83a",
-        "bgHex": "#2e3036",
-        "ratio": 6.51,
+        "bgHex": "#2a2c32",
+        "ratio": 6.89,
         "min": 4.5,
         "kind": "text",
         "pass": true,
@@ -4137,8 +4533,8 @@
         "fg": "--nx-sev-low",
         "bg": "--nx-bg-hover",
         "fgHex": "#5b9bff",
-        "bgHex": "#2e3036",
-        "ratio": 4.76,
+        "bgHex": "#2a2c32",
+        "ratio": 5.04,
         "min": 4.5,
         "kind": "text",
         "pass": true,
@@ -4192,8 +4588,8 @@
         "fg": "--nx-sev-info",
         "bg": "--nx-bg-hover",
         "fgHex": "#a8abb3",
-        "bgHex": "#2e3036",
-        "ratio": 5.74,
+        "bgHex": "#2a2c32",
+        "ratio": 6.07,
         "min": 4.5,
         "kind": "text",
         "pass": true,
@@ -4209,6 +4605,94 @@
         "kind": "text",
         "pass": true,
         "use": "sev-info label, icon and badge"
+      },
+      {
+        "fg": "--nx-success",
+        "bg": "--nx-bg-selected",
+        "fgHex": "#34c26a",
+        "bgHex": "#1a2944",
+        "ratio": 6.28,
+        "min": 4.5,
+        "kind": "text",
+        "pass": true,
+        "use": "success text in a selected row"
+      },
+      {
+        "fg": "--nx-warning",
+        "bg": "--nx-bg-selected",
+        "fgHex": "#f0a83a",
+        "bgHex": "#1a2944",
+        "ratio": 7.18,
+        "min": 4.5,
+        "kind": "text",
+        "pass": true,
+        "use": "warning text in a selected row"
+      },
+      {
+        "fg": "--nx-danger",
+        "bg": "--nx-bg-selected",
+        "fgHex": "#ff6b63",
+        "bgHex": "#1a2944",
+        "ratio": 5.22,
+        "min": 4.5,
+        "kind": "text",
+        "pass": true,
+        "use": "danger text in a selected row"
+      },
+      {
+        "fg": "--nx-sev-critical",
+        "bg": "--nx-bg-selected",
+        "fgHex": "#ff6b81",
+        "bgHex": "#1a2944",
+        "ratio": 5.31,
+        "min": 4.5,
+        "kind": "text",
+        "pass": true,
+        "use": "sev-critical text in a selected row"
+      },
+      {
+        "fg": "--nx-sev-high",
+        "bg": "--nx-bg-selected",
+        "fgHex": "#ff8a4c",
+        "bgHex": "#1a2944",
+        "ratio": 6.22,
+        "min": 4.5,
+        "kind": "text",
+        "pass": true,
+        "use": "sev-high text in a selected row"
+      },
+      {
+        "fg": "--nx-sev-medium",
+        "bg": "--nx-bg-selected",
+        "fgHex": "#f0a83a",
+        "bgHex": "#1a2944",
+        "ratio": 7.18,
+        "min": 4.5,
+        "kind": "text",
+        "pass": true,
+        "use": "sev-medium text in a selected row"
+      },
+      {
+        "fg": "--nx-sev-low",
+        "bg": "--nx-bg-selected",
+        "fgHex": "#5b9bff",
+        "bgHex": "#1a2944",
+        "ratio": 5.25,
+        "min": 4.5,
+        "kind": "text",
+        "pass": true,
+        "use": "sev-low text in a selected row"
+      },
+      {
+        "fg": "--nx-sev-info",
+        "bg": "--nx-bg-selected",
+        "fgHex": "#a8abb3",
+        "bgHex": "#1a2944",
+        "ratio": 6.33,
+        "min": 4.5,
+        "kind": "text",
+        "pass": true,
+        "use": "sev-info text in a selected row"
       },
       {
         "fg": "--nx-control-border",
@@ -4244,6 +4728,28 @@
         "use": "input, select, checkbox and radio boundaries"
       },
       {
+        "fg": "--nx-control-border",
+        "bg": "--nx-bg-hover",
+        "fgHex": "#7a7e87",
+        "bgHex": "#2a2c32",
+        "ratio": 3.43,
+        "min": 3,
+        "kind": "ui",
+        "pass": true,
+        "use": "input, select, checkbox and radio boundaries"
+      },
+      {
+        "fg": "--nx-control-border",
+        "bg": "--nx-bg-selected",
+        "fgHex": "#7a7e87",
+        "bgHex": "#1a2944",
+        "ratio": 3.57,
+        "min": 3,
+        "kind": "ui",
+        "pass": true,
+        "use": "input, select, checkbox and radio boundaries"
+      },
+      {
         "fg": "--nx-focus",
         "bg": "--nx-bg",
         "fgHex": "#5b9bff",
@@ -4252,7 +4758,7 @@
         "min": 3,
         "kind": "ui",
         "pass": true,
-        "use": "focus outline (2px, offset 2px)"
+        "use": "focus outline (2px, offset 2px; inset inside scroll containers)"
       },
       {
         "fg": "--nx-focus",
@@ -4263,7 +4769,7 @@
         "min": 3,
         "kind": "ui",
         "pass": true,
-        "use": "focus outline (2px, offset 2px)"
+        "use": "focus outline (2px, offset 2px; inset inside scroll containers)"
       },
       {
         "fg": "--nx-focus",
@@ -4274,18 +4780,18 @@
         "min": 3,
         "kind": "ui",
         "pass": true,
-        "use": "focus outline (2px, offset 2px)"
+        "use": "focus outline (2px, offset 2px; inset inside scroll containers)"
       },
       {
         "fg": "--nx-focus",
         "bg": "--nx-bg-hover",
         "fgHex": "#5b9bff",
-        "bgHex": "#2e3036",
-        "ratio": 4.76,
+        "bgHex": "#2a2c32",
+        "ratio": 5.04,
         "min": 3,
         "kind": "ui",
         "pass": true,
-        "use": "focus outline (2px, offset 2px)"
+        "use": "focus outline (2px, offset 2px; inset inside scroll containers)"
       },
       {
         "fg": "--nx-focus",
@@ -4296,7 +4802,18 @@
         "min": 3,
         "kind": "ui",
         "pass": true,
-        "use": "focus outline (2px, offset 2px)"
+        "use": "focus outline (2px, offset 2px; inset inside scroll containers)"
+      },
+      {
+        "fg": "--nx-focus",
+        "bg": "--nx-accent-tint",
+        "fgHex": "#5b9bff",
+        "bgHex": "#16233d",
+        "ratio": 5.65,
+        "min": 3,
+        "kind": "ui",
+        "pass": true,
+        "use": "focus outline (2px, offset 2px; inset inside scroll containers)"
       },
       {
         "fg": "--nx-accent",
@@ -4326,6 +4843,17 @@
         "fgHex": "#2a6ff0",
         "bgHex": "#24252a",
         "ratio": 3.37,
+        "min": 3,
+        "kind": "ui",
+        "pass": true,
+        "use": "checked checkbox, switch on, active tab and nav indicator, primary button edge"
+      },
+      {
+        "fg": "--nx-accent",
+        "bg": "--nx-bg-hover",
+        "fgHex": "#2a6ff0",
+        "bgHex": "#2a2c32",
+        "ratio": 3.08,
         "min": 3,
         "kind": "ui",
         "pass": true,
