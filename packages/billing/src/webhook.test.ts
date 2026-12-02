@@ -1,8 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const inserted: unknown[] = [];
+const revenueInserted: unknown[] = [];
+const adjustmentInserted: unknown[] = [];
+const revenueRows: Record<string, string>[] = [];
+let revenueConflict = false;
 const updated: { values: unknown; orgId: string; product: string }[] = [];
-let existingRows: { orgId: string; product: string }[] = [];
+let existingRows: Record<string, string>[] = [];
 const syncVigiloPlan = vi.fn(async (_input: { orgId: string; planId: string }) => "synced");
 const syncCodeReviewerPlan = vi.fn(
   async (_input: { orgId: string; planId: string; asOf: number }) => "synced",
@@ -25,17 +29,28 @@ vi.mock("./codereviewer-sync", async (importOriginal) => ({
 }));
 
 vi.mock("@nexora/database", () => ({
-  subscriptions: { orgId: "orgId", product: "product" },
+  subscriptions: {
+    orgId: "orgId",
+    product: "product",
+    stripeSubscriptionId: "stripeSubscriptionId",
+  },
+  growthRevenueEvents: {
+    id: "growthRevenueEvents",
+    stripeInvoiceId: "stripeInvoiceId",
+    currency: "currency",
+  },
+  growthRevenueAdjustments: { id: "growthRevenueAdjustments" },
   db: {
     select: () => ({
       from: () => ({
-        where: (cond: { orgId?: string; product?: string }) => ({
-          limit: () =>
-            Promise.resolve(
-              existingRows.some((r) => r.orgId === cond.orgId && r.product === cond.product)
-                ? [{ id: "existing-row" }]
-                : [],
-            ),
+        where: (cond: Record<string, string>) => ({
+          limit: () => {
+            const rows = Object.keys(cond).includes("stripeInvoiceId") ? revenueRows : existingRows;
+            const row = rows.find((candidate) =>
+              Object.entries(cond).every(([key, value]) => candidate[key] === value),
+            );
+            return Promise.resolve(row ? [{ ...row, id: "existing-row" }] : []);
+          },
         }),
       }),
     }),
@@ -47,8 +62,29 @@ vi.mock("@nexora/database", () => ({
         },
       }),
     }),
-    insert: () => ({
+    insert: (table: { id?: string }) => ({
       values: (values: unknown) => {
+        if (table.id === "growthRevenueAdjustments") {
+          return {
+            onConflictDoNothing: () => ({
+              returning: () => {
+                adjustmentInserted.push(values);
+                return Promise.resolve([{ id: "adjustment-event-id" }]);
+              },
+            }),
+          };
+        }
+        if (table.id === "growthRevenueEvents") {
+          return {
+            onConflictDoNothing: () => ({
+              returning: () => {
+                if (revenueConflict) return Promise.resolve([]);
+                revenueInserted.push(values);
+                return Promise.resolve([{ id: "revenue-event-id" }]);
+              },
+            }),
+          };
+        }
         inserted.push(values);
         return Promise.resolve();
       },
@@ -137,6 +173,10 @@ function fakeSubscriptionEvent(
 describe("applySubscriptionEvent", () => {
   beforeEach(() => {
     inserted.length = 0;
+    revenueInserted.length = 0;
+    adjustmentInserted.length = 0;
+    revenueRows.length = 0;
+    revenueConflict = false;
     updated.length = 0;
     existingRows = [];
     logEvent.mockClear();
@@ -449,5 +489,260 @@ describe("applySubscriptionEvent", () => {
         }),
       );
     });
+  });
+});
+
+function fakeInvoicePaidEvent(input: {
+  orgId?: string;
+  customerId?: string;
+  subscriptionId?: string;
+  invoiceId?: string;
+}) {
+  return {
+    id: "evt_invoice_paid_123",
+    type: "invoice.paid",
+    created: 1_700_000_123,
+    data: {
+      object: {
+        id: input.invoiceId ?? "in_paid_123",
+        customer: input.customerId ?? "cus_test123",
+        subscription: input.subscriptionId ?? "sub_test123",
+        amount_paid: 4990,
+        currency: "usd",
+        billing_reason: "subscription_cycle",
+        created: 1_700_000_000,
+        status_transitions: { paid_at: 1_700_000_100 },
+        parent: input.orgId ? { subscription_details: { metadata: { orgId: input.orgId } } } : null,
+      },
+    },
+  } as unknown as Parameters<typeof applySubscriptionEvent>[0];
+}
+
+describe("invoice.paid revenue ingestion", () => {
+  beforeEach(() => {
+    revenueInserted.length = 0;
+    revenueConflict = false;
+    existingRows = [];
+    logEvent.mockClear();
+  });
+
+  it("records verified invoice facts against the owning organisation", async () => {
+    existingRows = [
+      {
+        orgId: "org_revenue",
+        product: "sentinel",
+        stripeSubscriptionId: "sub_test123",
+        stripeCustomerId: "cus_test123",
+      },
+    ];
+
+    await applySubscriptionEvent(fakeInvoicePaidEvent({}));
+
+    expect(revenueInserted).toEqual([
+      expect.objectContaining({
+        orgId: "org_revenue",
+        stripeEventId: "evt_invoice_paid_123",
+        stripeInvoiceId: "in_paid_123",
+        stripeSubscriptionId: "sub_test123",
+        stripeCustomerId: "cus_test123",
+        amountPaidMinor: 4990,
+        currency: "usd",
+        billingReason: "subscription_cycle",
+        invoiceCreatedAt: new Date(1_700_000_000_000),
+        paidAt: new Date(1_700_000_100_000),
+      }),
+    ]);
+    expect(logEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        orgId: "org_revenue",
+        action: "billing.invoice_paid.recorded",
+      }),
+    );
+  });
+
+  it("retries when invoice delivery precedes the subscription ownership record", async () => {
+    await expect(
+      applySubscriptionEvent(fakeInvoicePaidEvent({ orgId: "org_early" })),
+    ).rejects.toThrow("Stripe subscription mapping is not available yet");
+    expect(revenueInserted).toHaveLength(0);
+  });
+
+  it("supports the nested subscription reference used by newer Stripe invoice payloads", async () => {
+    existingRows = [
+      {
+        orgId: "org_nested",
+        product: "sentinel",
+        stripeSubscriptionId: "sub_test123",
+        stripeCustomerId: "cus_test123",
+      },
+    ];
+    const event = fakeInvoicePaidEvent({ orgId: "org_nested" });
+    const invoice = event.data.object as unknown as Record<string, unknown>;
+    invoice.subscription = null;
+    invoice.parent = {
+      subscription_details: {
+        subscription: { id: "sub_test123" },
+        metadata: { orgId: "org_nested" },
+      },
+    };
+    await applySubscriptionEvent(event);
+    expect(revenueInserted).toHaveLength(1);
+    expect(revenueInserted[0]).toMatchObject({ orgId: "org_nested" });
+  });
+
+  it("ignores an invoice when the Stripe customer does not match the stored subscription", async () => {
+    existingRows = [
+      {
+        orgId: "org_revenue",
+        product: "sentinel",
+        stripeSubscriptionId: "sub_test123",
+        stripeCustomerId: "cus_other",
+      },
+    ];
+    await applySubscriptionEvent(fakeInvoicePaidEvent({}));
+    expect(revenueInserted).toHaveLength(0);
+  });
+
+  it("does not duplicate an invoice when Stripe redelivers the paid event", async () => {
+    existingRows = [
+      {
+        orgId: "org_revenue",
+        product: "sentinel",
+        stripeSubscriptionId: "sub_test123",
+        stripeCustomerId: "cus_test123",
+      },
+    ];
+    revenueConflict = true;
+    await applySubscriptionEvent(fakeInvoicePaidEvent({}));
+    expect(revenueInserted).toHaveLength(0);
+  });
+
+  it("ignores unrelated event types and malformed invoice amounts", async () => {
+    const unrelated = fakeSubscriptionEvent("invoice.payment_failed", "org_revenue", [
+      { priceId: "price_sentinel_pro" },
+    ]);
+    await applySubscriptionEvent(unrelated);
+    const malformed = fakeInvoicePaidEvent({});
+    (malformed.data.object as unknown as { amount_paid: number }).amount_paid = -1;
+    await applySubscriptionEvent(malformed);
+    expect(revenueInserted).toHaveLength(0);
+  });
+});
+
+describe("revenue adjustment ingestion", () => {
+  beforeEach(() => {
+    adjustmentInserted.length = 0;
+    revenueRows.length = 0;
+    logEvent.mockClear();
+  });
+
+  it("records each succeeded refund separately against a verified invoice", async () => {
+    revenueRows.push({ orgId: "org_refund", currency: "usd", stripeInvoiceId: "in_paid_123" });
+    const event = {
+      id: "evt_charge_refunded",
+      type: "charge.refunded",
+      created: 1_700_000_123,
+      data: {
+        object: {
+          id: "ch_123",
+          invoice: "in_paid_123",
+          currency: "usd",
+          refunds: {
+            data: [
+              {
+                id: "re_123",
+                amount: 1200,
+                currency: "usd",
+                status: "succeeded",
+                created: 1_700_000_111,
+              },
+              {
+                id: "re_pending",
+                amount: 300,
+                currency: "usd",
+                status: "pending",
+                created: 1_700_000_112,
+              },
+              {
+                id: "re_failed",
+                amount: 100,
+                currency: "usd",
+                status: "failed",
+                created: 1_700_000_113,
+              },
+            ],
+          },
+        },
+      },
+    } as unknown as Parameters<typeof applySubscriptionEvent>[0];
+
+    await applySubscriptionEvent(event);
+
+    expect(adjustmentInserted).toHaveLength(2);
+    expect(adjustmentInserted).toContainEqual(
+      expect.objectContaining({
+        orgId: "org_refund",
+        stripeEventId: "evt_charge_refunded:re_123",
+        stripeObjectId: "re_123",
+        stripeInvoiceId: "in_paid_123",
+        adjustmentType: "refund",
+        status: "succeeded",
+        amountMinor: 1200,
+        currency: "usd",
+      }),
+    );
+  });
+
+  it("records credit notes separately and never treats them as cash refunds", async () => {
+    revenueRows.push({ orgId: "org_credit", currency: "eur", stripeInvoiceId: "in_credit_123" });
+    const event = {
+      id: "evt_credit_note",
+      type: "credit_note.created",
+      created: 1_700_000_123,
+      data: {
+        object: {
+          id: "cn_123",
+          invoice: "in_credit_123",
+          total: 2500,
+          currency: "eur",
+          status: "issued",
+          created: 1_700_000_100,
+        },
+      },
+    } as unknown as Parameters<typeof applySubscriptionEvent>[0];
+
+    await applySubscriptionEvent(event);
+
+    expect(adjustmentInserted).toEqual([
+      expect.objectContaining({
+        orgId: "org_credit",
+        stripeEventId: "evt_credit_note:cn_123",
+        stripeObjectId: "cn_123",
+        adjustmentType: "credit_note",
+        status: "issued",
+        amountMinor: 2500,
+        currency: "eur",
+      }),
+    ]);
+  });
+
+  it("does not infer tenant ownership when the invoice is unknown", async () => {
+    const event = {
+      id: "evt_orphan_refund",
+      type: "credit_note.created",
+      created: 1_700_000_123,
+      data: {
+        object: {
+          id: "cn_orphan",
+          invoice: "in_not_recorded",
+          total: 2500,
+          currency: "usd",
+          status: "issued",
+        },
+      },
+    } as unknown as Parameters<typeof applySubscriptionEvent>[0];
+
+    await applySubscriptionEvent(event);
+    expect(adjustmentInserted).toHaveLength(0);
   });
 });
