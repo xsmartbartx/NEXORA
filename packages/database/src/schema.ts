@@ -1041,3 +1041,34 @@ export const growthRevenueEvents = pgTable(
 
 export type GrowthRevenueEvent = typeof growthRevenueEvents.$inferSelect;
 export type NewGrowthRevenueEvent = typeof growthRevenueEvents.$inferInsert;
+
+export const growthRevenueAdjustments = pgTable(
+  "growth_revenue_adjustments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: text("org_id").notNull(),
+    stripeEventId: text("stripe_event_id").notNull(),
+    stripeObjectId: text("stripe_object_id").notNull(),
+    stripeInvoiceId: text("stripe_invoice_id").notNull(),
+    adjustmentType: text("adjustment_type").notNull(),
+    status: text("status").notNull(),
+    amountMinor: integer("amount_minor").notNull(),
+    currency: text("currency").notNull(),
+    occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("growth_revenue_adjustments_event_idx").on(table.stripeEventId),
+    uniqueIndex("growth_revenue_adjustments_object_type_idx").on(table.stripeObjectId, table.adjustmentType, table.stripeEventId),
+    index("growth_revenue_adjustments_org_occurred_idx").on(table.orgId, table.occurredAt),
+    index("growth_revenue_adjustments_org_invoice_idx").on(table.orgId, table.stripeInvoiceId),
+    check("growth_revenue_adjustments_type_chk", sql`${table.adjustmentType} in ('refund', 'credit_note', 'dispute')`),
+    check("growth_revenue_adjustments_status_chk", sql`${table.status} in ('succeeded', 'pending', 'won', 'lost', 'closed', 'issued', 'void')`),
+    check("growth_revenue_adjustments_amount_chk", sql`${table.amountMinor} >= 0`),
+    check("growth_revenue_adjustments_currency_chk", sql`${table.currency} ~ '^[a-z]{3}
+`),
+  ],
+);
+export type GrowthRevenueAdjustment = typeof growthRevenueAdjustments.$inferSelect;
+export type NewGrowthRevenueAdjustment = typeof growthRevenueAdjustments.$inferInsert;
+
