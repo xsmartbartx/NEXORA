@@ -888,7 +888,7 @@ pre,
 .nx-pitem {
   position: relative;
   display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) auto;
+  grid-template-columns: 32px minmax(0, 1fr);
   align-items: start;
   gap: var(--nx-space-3);
   padding: var(--nx-space-3);
@@ -951,7 +951,9 @@ pre,
   z-index: 1;
   display: inline-flex;
   align-items: center;
+  gap: 2px;
   min-height: 24px;
+  margin: var(--nx-space-1) 0 0 calc(-1 * var(--nx-space-1));
   padding: 0 var(--nx-space-1);
   border-radius: var(--nx-radius-xs);
   font-size: 0.8125rem;
@@ -961,6 +963,11 @@ pre,
 
 .nx-pitem__open:hover {
   text-decoration: underline;
+}
+
+.nx-pitem__open svg {
+  width: 12px;
+  height: 12px;
 }
 
 .nx-flyout__side {
@@ -1889,8 +1896,13 @@ kbd {
   font-variant-numeric: var(--nx-numeric);
 }
 
+.price-card.is-placeholder dl div {
+  display: block;
+}
+
 .price-card.is-placeholder dd {
-  color: hsl(var(--nx-fg-muted));
+  margin-top: var(--nx-space-2);
+  text-align: left;
 }
 
 /* ------------------------------------------------------------------------- */
@@ -3693,5 +3705,27 @@ kbd {
   .sn-item[aria-current="page"]::before,
   .tabs__ind {
     background: Highlight;
+  }
+}
+
+.code-panel__bar svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Glows and oversized visuals never widen the page. */
+main > [data-nx-surface] {
+  overflow-x: clip;
+}
+
+/* Small screens: the hero platform visual crops instead of shrinking to nothing. */
+@media (max-width: 639.98px) {
+  .platform-visual {
+    width: 180%;
+    max-width: none;
+  }
+
+  .platform-visual > svg {
+    border-radius: var(--nx-radius-xl);
   }
 }
