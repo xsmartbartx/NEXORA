@@ -289,10 +289,21 @@
   --nx-scrim: 0 0% 0%; /* #000000 */
 }
 
-/* Every scope paints itself, so a section never inherits the wrong background. */
-[data-nx-surface] {
-  background-color: hsl(var(--nx-bg));
-  color: hsl(var(--nx-fg));
+/*
+ * Every scope paints itself, so a section never inherits the wrong background.
+ * The rule sits in the `base` cascade layer on purpose: unlayered CSS beats
+ * every layer, so an unlayered rule here would override Tailwind utilities
+ * (which live in `@layer utilities`) on the same element, e.g. the translucent
+ * `bg-...` of a top bar that carries data-nx-surface="dark", or a code panel
+ * with data-nx-surface="ink" and its own background. In a Tailwind v4 app this
+ * block joins Tailwind's base layer; in plain-CSS apps any unlayered rule of the
+ * app still overrides it.
+ */
+@layer base {
+  [data-nx-surface] {
+    background-color: hsl(var(--nx-bg));
+    color: hsl(var(--nx-fg));
+  }
 }
 
 /* ------------------------------------------------------------------------- */
