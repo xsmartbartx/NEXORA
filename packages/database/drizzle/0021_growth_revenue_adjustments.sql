@@ -18,6 +18,8 @@ CREATE TABLE "growth_revenue_adjustments" (
 --> statement-breakpoint
 CREATE UNIQUE INDEX "growth_revenue_adjustments_event_idx" ON "growth_revenue_adjustments" USING btree ("stripe_event_id");
 --> statement-breakpoint
+CREATE UNIQUE INDEX "growth_revenue_adjustments_refund_object_idx" ON "growth_revenue_adjustments" USING btree ("stripe_object_id") WHERE "adjustment_type" = 'refund';
+--> statement-breakpoint
 CREATE UNIQUE INDEX "growth_revenue_adjustments_object_type_idx" ON "growth_revenue_adjustments" USING btree ("stripe_object_id", "adjustment_type", "stripe_event_id");
 --> statement-breakpoint
 CREATE INDEX "growth_revenue_adjustments_org_occurred_idx" ON "growth_revenue_adjustments" USING btree ("org_id", "occurred_at");
