@@ -17,6 +17,7 @@ import {
   growthLeadTouchpoints,
   growthProductProfiles,
   growthRevenueEvents,
+  growthRevenueAdjustments,
 } from "@nexora/database";
 import { logEvent } from "@nexora/telemetry";
 import { getProductBySlug } from "@nexora/registry";
@@ -1240,7 +1241,7 @@ export async function getGrowthRevenueOverview() {
     amountPaidMinor: sql<string>`COALESCE(SUM(${growthRevenueEvents.amountPaidMinor}), 0)::text`,
   };
 
-  const [lifetime, last30Days, recentInvoices] = await Promise.all([
+  const [lifetime, last30Days, recentInvoices, adjustments] = await Promise.all([
     db
       .select(aggregate)
       .from(growthRevenueEvents)
@@ -1267,6 +1268,26 @@ export async function getGrowthRevenueOverview() {
       .where(eq(growthRevenueEvents.orgId, orgId))
       .orderBy(desc(growthRevenueEvents.paidAt))
       .limit(10),
+    db
+      .select({
+        adjustmentType: growthRevenueAdjustments.adjustmentType,
+        status: growthRevenueAdjustments.status,
+        currency: growthRevenueAdjustments.currency,
+        count: count(),
+        amountMinor: sql<string>`COALESCE(SUM(${growthRevenueAdjustments.amountMinor}), 0)::text`,
+      })
+      .from(growthRevenueAdjustments)
+      .where(eq(growthRevenueAdjustments.orgId, orgId))
+      .groupBy(
+        growthRevenueAdjustments.adjustmentType,
+        growthRevenueAdjustments.status,
+        growthRevenueAdjustments.currency,
+      )
+      .orderBy(
+        growthRevenueAdjustments.adjustmentType,
+        growthRevenueAdjustments.status,
+        growthRevenueAdjustments.currency,
+      ),
   ]);
 
   return {
@@ -1286,5 +1307,6 @@ export async function getGrowthRevenueOverview() {
       ...row,
       paidAt: row.paidAt.toISOString(),
     })),
+    adjustments: adjustments.map((row) => ({ ...row, amountMinor: row.amountMinor })),
   };
 }
