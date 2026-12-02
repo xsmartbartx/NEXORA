@@ -194,6 +194,7 @@ function pairsFor() {
     "text",
     "destructive button label",
   );
+  many("danger-on", ["danger"], TEXT, "text", "text on a --nx-danger fill (legacy bg-destructive)");
   for (const s of STATUS)
     many(
       s,
