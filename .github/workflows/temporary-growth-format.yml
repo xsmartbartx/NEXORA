@@ -1,0 +1,27 @@
+name: Temporary Growth formatting repair
+on:
+  push:
+    branches:
+      - feat/growth-revenue-adjustments
+permissions:
+  contents: write
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: feat/growth-revenue-adjustments
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm install -g npm@11.12.1
+      - run: npm ci
+      - run: npx prettier --write apps/console/src/app/growth/revenue/page.tsx packages/database/src/schema.ts packages/billing/src/webhook.ts packages/billing/src/webhook.test.ts
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/console/src/app/growth/revenue/page.tsx packages/database/src/schema.ts packages/billing/src/webhook.ts packages/billing/src/webhook.test.ts
+          git commit -m "style(growth): format revenue adjustment implementation" || exit 0
+          git push origin feat/growth-revenue-adjustments
