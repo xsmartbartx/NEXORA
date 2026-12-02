@@ -211,24 +211,28 @@ function pairsFor() {
       "text",
       `${s} label, icon and badge`,
     );
+  /* Status and severity text inside a selected table row. */
+  for (const s of [...STATUS, ...SEVERITY])
+    many(s, ["bg-selected"], TEXT, "text", `${s} text in a selected row`);
 
+  /* Controls also sit in hovered and selected rows (tables, menus, side nav). */
   many(
     "control-border",
-    ["bg", "bg-subtle", "bg-raised"],
+    ["bg", "bg-subtle", "bg-raised", "bg-hover", "bg-selected"],
     UI,
     "ui",
     "input, select, checkbox and radio boundaries",
   );
   many(
     "focus",
-    ["bg", "bg-subtle", "bg-raised", "bg-hover", "bg-selected"],
+    ["bg", "bg-subtle", "bg-raised", "bg-hover", "bg-selected", "accent-tint"],
     UI,
     "ui",
-    "focus outline (2px, offset 2px)",
+    "focus outline (2px, offset 2px; inset inside scroll containers)",
   );
   many(
     "accent",
-    ["bg", "bg-subtle", "bg-raised", "bg-selected"],
+    ["bg", "bg-subtle", "bg-raised", "bg-hover", "bg-selected"],
     UI,
     "ui",
     "checked checkbox, switch on, active tab and nav indicator, primary button edge",
