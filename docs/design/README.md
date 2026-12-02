@@ -16,7 +16,7 @@ illustrations), and corrects every value that failed a computed contrast check.
 | [`tokens.css`](tokens.css)       | Every token as a `--nx-*` custom property; colours as HSL triplets; four surface scopes        |
 | [`theme.css`](theme.css)         | Tailwind v4 `@theme inline` mapping, aliases for the `@nexora/ui` names, Clerk variables, base |
 | [`contrast.mjs`](contrast.mjs)   | Reads `tokens.css`, computes the WCAG ratio of every pair below, writes `contrast.json`        |
-| [`contrast.json`](contrast.json) | The last run: 433 pairs, all pass                                                              |
+| [`contrast.json`](contrast.json) | The last run: 481 pairs, all pass                                                              |
 | [`questions.md`](questions.md)   | Taste-level decisions left to the owner, each with a recommendation                            |
 
 Brand name, wordmark and apex URL are **configuration**, not constants: the name is not legally
@@ -67,6 +67,9 @@ Rules
 
 - `[data-nx-surface]` paints its own background and text colour, so a section never inherits the
   wrong one. `data-nx-surface="light"` inside a dark section switches back.
+- That paint rule lives in `@layer base`, so a utility or app rule on the same element wins (the
+  translucent dark top bar, a code panel with its own fill). Never move it out of the layer:
+  unlayered CSS beats every Tailwind utility.
 - There is no `prefers-color-scheme` switching. A dark theme for consoles is a deliberate,
   per-app choice (see [questions.md](questions.md)), done by putting `data-nx-surface="ink"` on
   the app root.
@@ -88,7 +91,7 @@ or with opacity `hsl(var(--nx-fg) / 0.5)`. Hex below is the exact rendered value
 | `--nx-bg`                   | `#ffffff` | `#f5f6f8` | `#0b0b0e` | `#17181c` | Section and page background                                                   |
 | `--nx-bg-subtle`            | `#f5f6f8` | `#eceef2` | `#141519` | `#1d1e23` | Wells: code blocks, table headers, sidebar, input groups                      |
 | `--nx-bg-raised`            | `#ffffff` | `#ffffff` | `#17181c` | `#24252a` | Cards, menus, popovers, dialogs, inputs                                       |
-| `--nx-bg-hover`             | `#eceef2` | `#e6e8ed` | `#24252a` | `#2e3036` | Hovered rows, menu items, ghost buttons                                       |
+| `--nx-bg-hover`             | `#eceef2` | `#e6e8ed` | `#24252a` | `#2a2c32` | Hovered rows, menu items, ghost buttons                                       |
 | `--nx-bg-selected`          | `#e8eefb` | `#e3e9f8` | `#16233d` | `#1a2944` | Selected rows and nav items (paired with an accent indicator)                 |
 | `--nx-fill-secondary`       | `#eceef2` | `#e6e8ed` | `#24252a` | `#2e3036` | Secondary button fill                                                         |
 | `--nx-fill-secondary-hover` | `#e2e5ea` | `#dcdfe5` | `#2e3036` | `#383a41` | Secondary button hover                                                        |
@@ -310,23 +313,33 @@ dialogs and toasts `overlay`. Never stack a shadow on a dark band just for decor
 
 ### Motion
 
-| Token                    | Value | Use                             |
-| ------------------------ | ----- | ------------------------------- |
-| `--nx-duration-fast`     | 120ms | Hover, press, colour changes    |
-| `--nx-duration-base`     | 200ms | Menus, tooltips, toggles, tabs  |
-| `--nx-duration-moderate` | 280ms | Flyouts, sheets, toasts         |
-| `--nx-duration-slow`     | 400ms | Dialogs, page-level transitions |
-| `--nx-duration-reveal`   | 700ms | Scroll-in of marketing visuals  |
+| Token                    | Value | Use                                                                      |
+| ------------------------ | ----- | ------------------------------------------------------------------------ |
+| `--nx-duration-fast`     | 120ms | Hover, press, colour changes                                             |
+| `--nx-duration-base`     | 200ms | Menus, tooltips, toggles, tabs                                           |
+| `--nx-duration-moderate` | 280ms | Flyouts, sheets, toasts                                                  |
+| `--nx-duration-slow`     | 400ms | Dialogs, page-level transitions                                          |
+| `--nx-duration-reveal`   | 700ms | Scroll-in of marketing visuals                                           |
+| `--nx-duration-move`     | 200ms | Transform of things that travel (tab indicator, segmented pill, drawers) |
+
+| Movement token         | Value | Use                                        |
+| ---------------------- | ----- | ------------------------------------------ |
+| `--nx-reveal-distance` | 24px  | Scroll-in translate of marketing visuals   |
+| `--nx-reveal-scale`    | 0.97  | Scroll-in scale of product visuals         |
+| `--nx-enter-distance`  | 8px   | Flyouts, mobile menu and toasts sliding in |
+| `--nx-enter-scale`     | 0.97  | Dialogs scaling in                         |
+| `--nx-lift-distance`   | 2px   | Interactive cards rising on hover          |
+| `--nx-press-scale`     | 0.98  | Button press                               |
 
 Easings: `--nx-ease-standard` (most changes), `--nx-ease-out` (arriving), `--nx-ease-in`
 (leaving), `--nx-ease-in-out` (moving between two places). Scroll-in reveals translate by
 `--nx-reveal-distance` (24px) and scale from `--nx-reveal-scale` (0.97), once, never on re-scroll
 upwards. Buttons press to `--nx-press-scale` (0.98).
 
-Reduced motion (`prefers-reduced-motion: reduce`, handled in `tokens.css`): distance 0, scale 1,
-reveal duration 0, every other duration 120ms so colour and opacity still change; `scroll-behavior`
-becomes `auto`; a safety net stops keyframe animations. Components must read the tokens, not
-literals, so they inherit this. No parallax, no autoplaying video without a pause control, no
+Reduced motion (`prefers-reduced-motion: reduce`, handled in `tokens.css`): every distance 0,
+every scale 1, reveal and move durations 0, every other duration 120ms so colour and opacity still
+change; `scroll-behavior` becomes `auto`; a safety net stops keyframe animations. Components must
+read the tokens, not literals, so they inherit this. No parallax, no autoplaying video without a pause control, no
 content that flashes more than three times a second (WCAG 2.3.1). Reduced transparency makes the
 top bar opaque.
 
@@ -367,8 +380,8 @@ The same bar on onenexora.com and on every app and product subdomain.
   carries its own white-on-accent label.
 - **Light or dark bar:** the bar uses the light variant by default and switches to the dark variant
   (`data-nx-surface="dark"` on the header) while the section under its bottom edge is dark or ink
-  (an `IntersectionObserver` on `[data-nx-surface]` sections). The change is a 200ms colour fade,
-  instant under reduced motion. Both variants were checked over black, white, and the light and
+  (an `IntersectionObserver` on `[data-nx-surface]` sections). The change is a colour fade over
+  `--nx-duration-base` (200ms; 120ms under reduced motion). Both variants were checked over black, white, and the light and
   dark backgrounds: text ≥ 10.09:1, focus ≥ 4.04:1.
 
 ### Products flyout
@@ -390,8 +403,8 @@ bottom radius 18px on wide screens), page below dimmed by the scrim at half `--n
 - **Behaviour:** a disclosure (`<button aria-expanded aria-controls>`), not an ARIA menu. Opens on
   click or Enter/Space; on fine pointers also on hover after 150ms intent, closing 300ms after the
   pointer leaves bar and panel. Esc, the scrim, or the trigger closes it and returns focus to the
-  trigger. Tab moves through the items in reading order. Opening: fade plus 8px drop over 280ms
-  (`--nx-ease-out`); reduced motion: fade only.
+  trigger. Tab moves through the items in reading order. Opening: fade plus a `--nx-enter-distance` (8px) drop over
+  280ms (`--nx-ease-out`); reduced motion: fade only, because the distance token is 0.
 
 ### Search
 
@@ -412,7 +425,7 @@ target). The menu opens a **full-screen sheet** (opaque `--nx-bg`, `--nx-z-flyou
 - Bottom, pinned: `Console` (full-width accent pill) and `Sign in` (full-width secondary), or the
   account block when signed in.
 - Body scroll locked, focus trapped in the sheet, Esc and the close button close it, focus returns
-  to the menu button. Opening: fade plus 8px slide down over 280ms; reduced motion: fade only.
+  to the menu button. Opening: fade plus a `--nx-enter-distance` slide down over 280ms; reduced motion: fade only.
 
 ### Scroll behaviour
 
@@ -637,7 +650,10 @@ body) for logs (Linegist), findings (CSPM, Vigilo) and AUREX; default (40px) for
 ## 12. Components
 
 All sizes in px. "Focus" always means the global `:focus-visible` outline: 2px `--nx-focus`,
-offset 2px, drawn with `outline` so it survives forced-colours mode.
+offset 2px, drawn with `outline` so it survives forced-colours mode. Inside scroll containers
+(tables, AUREX panels, side nav, code blocks) an outset outline is clipped by `overflow`, so rows,
+cells and items there use `outline-offset: -2px`; the ring then sits on the item's own hover or
+selected fill, which the contrast check covers.
 
 ### Button
 
@@ -713,8 +729,8 @@ filter is a Chip (a secondary button, sm, with an × and an `aria-label`).
 `--nx-bg-raised`, radius 12 (app) or 28 (marketing tiles), padding 16/24 (app) or 32–48
 (marketing). On white: hairline border plus `--nx-shadow-xs`; on grey: `--nx-shadow-xs` only; on
 dark and ink: `--nx-bg-raised` with the dark shadow hairline. Interactive card: the whole card is
-one link (title is the link, stretched), hover raises to `--nx-shadow-md` and moves up 2px
-(shadow only under reduced motion), focus outline around the card.
+one link (title is the link, stretched), hover raises to `--nx-shadow-md` and moves up `--nx-lift-distance` (2px;
+shadow only under reduced motion), focus outline around the card.
 
 ### Table
 
@@ -725,7 +741,7 @@ glyphs with hidden text ("Included"), and a sticky plan header.
 
 40px tall, `app-body` 14px/500 labels in `--nx-fg-muted`, 24px apart, hairline under the whole
 tab list. Hover: `--nx-fg`. Selected: `--nx-fg` plus a 2px `--nx-accent` indicator that slides
-between tabs (instant under reduced motion). `role="tablist"`, arrow keys move between tabs,
+between tabs over `--nx-duration-move` (instant under reduced motion). `role="tablist"`, arrow keys move between tabs,
 Home/End jump, activation follows focus only when panels are cheap to render. Overflowing tab
 lists scroll horizontally with fade edges.
 
@@ -742,8 +758,8 @@ Bottom-right on desktop (24px from the edges), bottom-centre on mobile, max 3 st
 wide. `--nx-bg-raised`, radius 12, `--nx-shadow-overlay`, 14px text, a status icon in the status
 colour, an optional action (tertiary button) and a close button. `role="status"` (polite) for
 confirmations, `role="alert"` for failures. Auto-dismiss after 6s, paused on hover and focus;
-toasts with an action stay until dismissed. Enter: 8px rise plus fade (280ms); exit: fade (200ms);
-reduced motion: fade only. Never the only place an error is reported.
+toasts with an action stay until dismissed. Enter: `--nx-enter-distance` rise plus fade (280ms); exit: fade
+(200ms); reduced motion: fade only. Never the only place an error is reported.
 
 ### Dialog
 
@@ -752,7 +768,7 @@ width 480 (sm) / 640 (md) / 880 (lg), 24px padding. Title `app-heading`, body 14
 bottom-right (secondary, then primary last; destructive replaces primary). Focus moves to the
 first field or the least destructive action, is trapped, Esc and the close button close it and
 focus returns to the trigger. Irreversible actions require typing the resource name. Enter:
-fade plus scale from 0.97 (400ms, `--nx-ease-out`); reduced motion: fade only. Below 640px the
+fade plus scale from `--nx-enter-scale` (0.97; 400ms, `--nx-ease-out`); reduced motion: fade only. Below 640px the
 dialog becomes a bottom sheet with an 18px top radius.
 
 ---
@@ -761,8 +777,8 @@ dialog becomes a bottom sheet with an 18px top radius.
 
 1. **Contrast is computed.** Change a colour, run `node docs/design/contrast.mjs`, commit
    `contrast.json`. CI should run `node docs/design/contrast.mjs --check`.
-2. **Focus is always visible**: 2px outline, 2px offset, `--nx-focus`, on every interactive
-   element; never `outline: none` without a replacement. Sticky bars never cover the focused
+2. **Focus is always visible**: 2px outline, 2px offset (−2px inside scroll containers so
+   `overflow` cannot clip it), `--nx-focus`, on every interactive element; never `outline: none` without a replacement. Sticky bars never cover the focused
    element (`scroll-padding-top`).
 3. **Targets** at least 24×24 (WCAG 2.5.8); touch-first controls 44×44.
 4. **Never colour alone**: status, severity, chart series, price moves, required fields and links
@@ -808,24 +824,26 @@ dialog becomes a bottom sheet with an 18px top radius.
 
 ## 15. Contrast results
 
-`node docs/design/contrast.mjs` reads `tokens.css` and checks **433 pairs: all pass**
-(WCAG 2.2 AA). That is 104 pairs in each of light, grey, dark and ink, plus 16 top-bar pairs (light and dark bar over
+`node docs/design/contrast.mjs` reads `tokens.css` and checks **481 pairs: all pass**
+(WCAG 2.2 AA). That is 116 pairs in each of light, grey, dark and ink, plus 16 top-bar pairs (light and dark bar over
 black, white, and the light and dark page backgrounds) and the tooltip. Lowest text ratio
 **4.54:1** (white label on the accent fill on dark and ink), lowest UI ratio
-**3.14:1** (destructive button edge on an ink card).
+**3.08:1** (accent indicator, such as a checked checkbox, on a hovered ink row).
 
 Pairs checked in every surface: `fg` on bg, subtle, raised, hover, selected, accent-tint and both
 secondary fills; `fg-muted` on bg, subtle, raised, hover, selected and secondary fill; `link` on
 bg, subtle, raised, hover, selected, accent-tint; `link-hover`; button labels on accent and
 destructive fills (rest and hover); each status and severity colour on bg, subtle, raised, hover
-and its own tint; and at 3:1 the control border, focus outline, accent indicators, invalid border,
-destructive edge and six chart series.
+and its own tint, plus each on a selected row; and at 3:1 the control border, focus outline and
+accent indicators (also on hovered and selected rows, where row checkboxes and switches sit),
+invalid border, destructive edge and six chart series.
 
 | Pair                                  | light | grey  | dark | ink   | Needs |
 | ------------------------------------- | ----- | ----- | ---- | ----- | ----- |
 | `fg` on `bg`                          | 16.79 | 15.52 | 17.7 | 15.98 | 4.5   |
 | `fg-muted` on `bg`                    | 5.56  | 5.63  | 8.07 | 7.72  | 4.5   |
-| `fg-muted` on `bg-hover`              | 4.79  | 4.97  | 6.28 | 5.74  | 4.5   |
+| `fg-muted` on `bg-hover`              | 4.79  | 4.97  | 6.28 | 6.07  | 4.5   |
+| `accent` on `bg-hover`                | 5.16  | 4.89  | 3.37 | 3.08  | 3     |
 | `link` on `bg`                        | 6     | 5.55  | 7.09 | 6.4   | 4.5   |
 | `link` on `bg-selected`               | 5.16  | 4.94  | 5.65 | 5.25  | 4.5   |
 | `accent-fg` on `accent`               | 6     | 6     | 4.54 | 4.54  | 4.5   |
@@ -852,6 +870,7 @@ line:
 | `--nx-sev-high`, `--nx-chart-3` (light) | `#c2410c`             | `#b93d0b`             | 4.46:1 on grey wells; now ≥ 4.59                                            |
 | `--nx-danger-fill` (dark, ink)          | `#c8241f`             | `#d92a24`             | 2.72:1 edge on ink cards; now 3.14 with a 4.88:1 white label                |
 | `--nx-fg-muted` (grey, ink)             | `#66686f` / `#a3a6ae` | `#606269` / `#a8abb3` | Margin on grey hover rows and ink hover rows                                |
+| `--nx-bg-hover` (ink)                   | `#2e3036`             | `#2a2c32`             | 2.91:1 for the accent indicator in a hovered row; now 3.08                  |
 | `--nx-danger-on`                        | —                     | white / `#0b0b0e`     | New: keeps the legacy `destructive-foreground` readable on dark             |
 
 Informational, deliberately not required: hairlines (1.27–1.47:1, decorative only), disabled
