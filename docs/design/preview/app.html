@@ -1,0 +1,1210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vigilo Findings</title>
+<meta name="description" content="Design preview of a dense dashboard screen in the NEXORA app shell, light with an ink toggle.">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="preview.css">
+<script>document.documentElement.classList.add("js");</script>
+</head>
+<body class="app-body">
+<svg style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false">
+<symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></g></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h16M4 15h16"/></g></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></g></symbol>
+<symbol id="i-chevron-down" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></symbol>
+<symbol id="i-chevron-right" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></g></symbol>
+<symbol id="i-chevrons-left" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m11 7-5 5 5 5M18 7l-5 5 5 5"/></g></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></g></symbol>
+<symbol id="i-arrow-out" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 16 16 8M9.5 8H16v6.5"/></g></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></g></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/></g></symbol>
+<symbol id="i-radar" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 12 17.5 6.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></g></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V4h11l-2.5 4 2.5 4H6"/></g></symbol>
+<symbol id="i-doc" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></g></symbol>
+<symbol id="i-sliders" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></g></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z"/></g></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.3"/><path d="M12 17h.01"/></g></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v4M12 16v4M4 12h4M16 12h4M7 7l1.5 1.5M15.5 15.5 17 17M17 7l-1.5 1.5M8.5 15.5 7 17"/></g></symbol>
+<symbol id="i-building" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3.5" width="14" height="17" rx="1.5"/><path d="M9 8h1.5M13.5 8H15M9 12h1.5M13.5 12H15M10.5 20.5v-4h3v4"/></g></symbol>
+<symbol id="i-key" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15.5" r="3.5"/><path d="m10.5 13 8.5-8.5M16 7.5l2 2"/></g></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 19 6v5.5c0 4.4-2.9 7.6-7 9-4.1-1.4-7-4.6-7-9V6z"/><path d="m9 12 2 2 4-4"/></g></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1.3-3.6 4.2-5.5 7.5-5.5s6.2 1.9 7.5 5.5"/></g></symbol>
+<symbol id="i-card" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/></g></symbol>
+<symbol id="i-pulse" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></g></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></g></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></g></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></g></symbol>
+<symbol id="i-check-circle" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.2 2.4 2.4 4.6-4.8"/></g></symbol>
+<symbol id="i-minus-circle" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 12h7"/></g></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5M12 16.5h.01"/></g></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.5h.01"/></g></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></g></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.5 5.3 3.5 8.5s-1.1 6.1-3.5 8.5c-2.4-2.4-3.5-5.3-3.5-8.5s1.1-6.1 3.5-8.5z"/></g></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></g></symbol>
+<symbol id="i-code" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m9 7-5 5 5 5M15 7l5 5-5 5"/></g></symbol>
+<symbol id="i-terminal" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="m7 9.5 3 2.5-3 2.5M12.5 15H17"/></g></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7h11M9 12h11M9 17h11M4.5 7h.01M4.5 12h.01M4.5 17h.01"/></g></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6A1.5 1.5 0 0 1 6 4.5h12A1.5 1.5 0 0 1 19.5 6v9a1.5 1.5 0 0 1-1.5 1.5h-7l-4.5 3.5v-3.5H6A1.5 1.5 0 0 1 4.5 15z"/></g></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m12 4 8.5 4.5L12 13 3.5 8.5z"/><path d="m3.5 12.5 8.5 4.5 8.5-4.5"/><path d="m3.5 16.5 8.5 4.5 8.5-4.5"/></g></symbol>
+<symbol id="i-history" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.3-5.6L4 8.5"/><path d="M4 4v4.5h4.5M12 8v4.5l3 2"/></g></symbol>
+
+<symbol id="g-vigilo" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 4v4.5"/></g></symbol>
+<symbol id="g-neurawall" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="14" rx="1.5"/><path d="M4 9.7h16M4 14.3h16M10 5v4.7M15 9.7v4.6M10 14.3V19"/></g></symbol>
+<symbol id="g-linegist" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6h9M5 10h14M5 14h7M5 18h11"/></g><circle cx="19" cy="14" r="2" fill="currentColor"/></symbol>
+<symbol id="g-cspm" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 18.5a4 4 0 0 1-.6-7.96 5.5 5.5 0 0 1 10.6 1.46h.2a3.25 3.25 0 0 1 0 6.5z"/></g></symbol>
+<symbol id="g-gateway" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6.5 10 12l-6.5 5.5M3.5 12H10M14 12h6.5"/><rect x="10" y="8.5" width="4" height="7" rx="1"/></g></symbol>
+<symbol id="g-aurex" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17.5 9 12l3.5 3L19.5 7"/><path d="M4 20.5h16"/></g><circle cx="19.5" cy="7" r="1.8" fill="currentColor"/></symbol>
+<symbol id="g-codereviewer" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8.5 7-5 5 5 5M15.5 7l5 5-5 5"/></g></symbol>
+<symbol id="g-prism" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5 20 19H4z"/><path d="M2 13.5h6.5"/></g></symbol>
+<symbol id="g-omniflow" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 12h3l4-5M11.5 12l4 5"/></g></symbol>
+
+<symbol id="s-critical" viewBox="0 0 12 12"><path d="M3.6 1h4.8L11 3.6v4.8L8.4 11H3.6L1 8.4V3.6z" fill="currentColor"/></symbol>
+<symbol id="s-high" viewBox="0 0 12 12"><path d="M6 1 11.5 10.8H.5z" fill="currentColor"/></symbol>
+<symbol id="s-medium" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M6 1.4a4.6 4.6 0 0 1 0 9.2z" fill="currentColor"/></symbol>
+<symbol id="s-low" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+<symbol id="s-info" viewBox="0 0 12 12"><circle cx="6" cy="6" r="5" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M6 5.3v3.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="6" cy="3.5" r=".8" fill="currentColor"/></symbol>
+</svg>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="nx-topbar" id="nx-topbar">
+  <div class="nx-topbar__inner">
+    <a class="nx-wordmark" href="index.html"><svg viewBox="0 0 118 18" role="img" aria-label="NEXORA"><path d="M2 16V2.5l9 13V2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><text x="22" y="14.2" fill="currentColor" font-size="14.5" font-weight="700" letter-spacing="2.2" textLength="94" lengthAdjust="spacingAndGlyphs">NEXORA</text></svg></a>
+    <nav class="nx-nav" aria-label="Global">
+      <ul class="nx-nav__list">
+        <li>
+          <button type="button" class="nx-nav__link" id="nx-products-btn" aria-expanded="false" aria-controls="nx-products">Products<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-chevron-down"/></svg></button>
+          <div class="nx-flyout" id="nx-products" data-nx-surface="light">
+            <div class="nx-flyout__inner">
+              <div><div class="nx-flyout__group">
+        <h2 class="nx-flyout__heading" id="nx-fly-security">Security</h2>
+        <ul class="nx-flyout__list is-2up" aria-labelledby="nx-fly-security">
+        <li class="nx-pitem is-current" data-art="vigilo">
+          <span class="icon-tile" data-art="vigilo" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#g-vigilo"/></svg></span>
+          <div>
+            <a class="nx-pitem__name" href="vigilo.html" aria-current="page">Vigilo</a><span class="badge badge-neutral">Beta</span>
+            <p class="nx-pitem__tag">Scan any live URL, get a real security and compliance report back.</p>
+            <a class="nx-pitem__open" href="https://vigilo.onenexora.com">Open<span class="visually-hidden"> Vigilo</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-arrow-out"/></svg></a>
+          </div>
+        </li>
+        <li class="nx-pitem" data-art="neurawall">
+          <span class="icon-tile" data-art="neurawall" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#g-neurawall"/></svg></span>
+          <div>
+            <a class="nx-pitem__name" href="https://onenexora.com/neurawall">NeuraWall</a><span class="badge badge-neutral">Beta</span>
+            <p class="nx-pitem__tag">An AI-assisted firewall that never lets a model silently drop your traffic.</p>
+            <a class="nx-pitem__open" href="https://neurawall.onenexora.com">Open<span class="visually-hidden"> NeuraWall</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-arrow-out"/></svg></a>
+          </div>
+        </li>
+        <li class="nx-pitem" data-art="linegist">
+          <span class="icon-tile" data-art="linegist" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#g-linegist"/></svg></span>
+          <div>
+            <a class="nx-pitem__name" href="https://onenexora.com/sentinel">Linegist</a><span class="badge badge-neutral">Beta</span>
+            <p class="nx-pitem__tag">Paste a log sample, find the ten lines worth reading.</p>
+            <a class="nx-pitem__open" href="https://linegist.onenexora.com/app">Open<span class="visually-hidden"> Linegist</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-arrow-out"/></svg></a>
+          </div>
+        </li>
+        <li class="nx-pitem" data-art="cspm">
+          <span class="icon-tile" data-art="cspm" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#g-cspm"/></svg></span>
+          <div>
+            <a class="nx-pitem__name" href="https://onenexora.com/cspm">NEXORA CSPM</a><span class="badge badge-neutral">Beta</span>
+            <p class="nx-pitem__tag">Paste your cloud config, get real findings back.</p>
+            <a class="nx-pitem__open" href="https://cspm.onenexora.com/app">Open<span class="visually-hidden"> NEXORA CSPM</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-arrow-out"/></svg></a>
+          </div>
+        </li>
+        </ul>
+      </div></div>
+              <div><div class="nx-flyout__group">
+        <h2 class="nx-flyout__heading" id="nx-fly-ai">AI</h2>
+        <ul class="nx-flyout__list" aria-labelledby="nx-fly-ai">
+        <li class="nx-pitem" data-art="gateway">
+          <span class="icon-tile" data-art="gateway" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#g-gateway"/></svg></span>
+          <div>
+            <a class="nx-pitem__name" href="https://onenexora.com/gateway">Secure AI Gateway</a><span class="badge badge-neutral">Beta</span>
+            <p class="nx-pitem__tag">A governed front door for every model call your org makes.</p>
+            <a class="nx-pitem__open" href="https://gateway.onenexora.com/app">Open<span class="visually-hidden"> Secure AI Gateway</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-arrow-out"/></svg></a>
+          </div>
+        </li>
+        <li class="nx-pitem" data-art="aurex">
+          <span class="icon-tile" data-art="aurex" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#g-aurex"/></svg></span>
+          <div>
+            <a class="nx-pitem__name" href="https://onenexora.com/aurex">AUREX</a><span class="badge badge-neutral">Beta</span>
+            <p class="nx-pitem__tag">A financial research terminal where every number and answer shows its source.</p>
+            <a class="nx-pitem__open" href="https://aurex.onenexora.com/app">Open<span class="visually-hidden"> AUREX</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-arrow-out"/></svg></a>
+          </div>
+        </li>
+        </ul>
+      </div></div>
+              <div><div class="nx-flyout__group">
+        <h2 class="nx-flyout__heading" id="nx-fly-developer">Developer</h2>
+        <ul class="nx-flyout__list" aria-labelledby="nx-fly-developer">
+        <li class="nx-pitem" data-art="codereviewer">
+          <span class="icon-tile" data-art="codereviewer" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#g-codereviewer"/></svg></span>
+          <div>
+            <a class="nx-pitem__name" href="https://onenexora.com/codereviewer">CodeReviewer</a><span class="badge badge-neutral">Beta</span>
+            <p class="nx-pitem__tag">A Claude review on every GitHub pull request.</p>
+            <a class="nx-pitem__open" href="https://codereviewer.onenexora.com/dashboard">Open<span class="visually-hidden"> CodeReviewer</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-arrow-out"/></svg></a>
+          </div>
+        </li>
+        </ul>
+      </div><div class="nx-flyout__group">
+        <h2 class="nx-flyout__heading" id="nx-fly-cloud">Cloud</h2>
+        <ul class="nx-flyout__list" aria-labelledby="nx-fly-cloud">
+        <li class="nx-pitem" data-art="prism">
+          <span class="icon-tile" data-art="prism" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#g-prism"/></svg></span>
+          <div>
+            <a class="nx-pitem__name" href="https://onenexora.com/prism">Prism</a><span class="badge badge-neutral">Beta</span>
+            <p class="nx-pitem__tag">Spreadsheet reporting you can trust: files in, versioned datasets and charts out.</p>
+            <a class="nx-pitem__open" href="https://prism.onenexora.com/datasets">Open<span class="visually-hidden"> Prism</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-arrow-out"/></svg></a>
+          </div>
+        </li>
+        </ul>
+      </div></div>
+              <div class="nx-flyout__side">
+                <h2 class="nx-flyout__heading" id="nx-fly-more">Explore</h2>
+                <ul aria-labelledby="nx-fly-more">
+                  <li><a href="https://onenexora.com/products">All products</a></li>
+                  <li><a href="https://onenexora.com/pricing">Compare plans</a></li>
+                  <li><a href="https://onenexora.com/changelog">What's new</a></li>
+                  <li><a href="https://status.onenexora.com">Status</a></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </li>
+        <li><a class="nx-nav__link" href="https://onenexora.com/platform">Platform</a></li>
+        <li><a class="nx-nav__link" href="https://developers.onenexora.com">Developers</a></li>
+        <li><a class="nx-nav__link" href="https://docs.onenexora.com">Docs</a></li>
+        <li><a class="nx-nav__link" href="https://onenexora.com/pricing">Pricing</a></li>
+        <li><a class="nx-nav__link" href="https://onenexora.com/company">Company</a></li>
+      </ul>
+    </nav>
+    <div class="nx-topbar__actions">
+      <button type="button" class="nx-iconbtn" data-nx-search-open aria-label="Search" aria-expanded="false" aria-controls="nx-search" aria-keyshortcuts="/ Control+K Meta+K"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-search"/></svg></button>
+      <div class="nx-search" id="nx-search" data-nx-surface="light" role="dialog" aria-label="Search">
+        <div class="nx-search__inner">
+          <div class="nx-search__field">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-search"/></svg>
+            <input class="nx-search__input" id="nx-search-input" type="search" role="combobox" aria-expanded="true" aria-controls="nx-search-list" aria-autocomplete="list" aria-label="Search products, docs and pages" placeholder="Search products, docs and pages" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="nx-search__results" id="nx-search-list" role="listbox" aria-label="Search results"></div>
+          <p class="nx-search__status visually-hidden" aria-live="polite" id="nx-search-status"></p>
+          <p class="nx-search__hint"><kbd>↑</kbd> <kbd>↓</kbd> to move, <kbd>Enter</kbd> to open, <kbd>Esc</kbd> to close. Preview index: products and platform pages only.</p>
+        </div>
+      </div>
+      <a class="nx-signin" href="https://account.onenexora.com">Sign in</a>
+      <a class="btn btn-primary nx-console" href="https://console.onenexora.com">Console</a>
+      <button type="button" class="nx-iconbtn nx-menu-btn" aria-label="Menu" aria-expanded="false" aria-controls="nx-sheet"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-menu"/></svg></button>
+    </div>
+  </div>
+  <div class="nx-scrim" data-nx-scrim></div>
+</header>
+<div class="nx-sheet" id="nx-sheet" data-nx-surface="light" role="dialog" aria-modal="true" aria-label="Menu">
+  <div class="nx-sheet__top">
+    <a class="nx-wordmark" href="index.html"><svg viewBox="0 0 118 18" role="img" aria-label="NEXORA"><path d="M2 16V2.5l9 13V2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><text x="22" y="14.2" fill="currentColor" font-size="14.5" font-weight="700" letter-spacing="2.2" textLength="94" lengthAdjust="spacingAndGlyphs">NEXORA</text></svg></a>
+    <button type="button" class="nx-iconbtn" data-nx-sheet-close aria-label="Close menu"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-close"/></svg></button>
+  </div>
+  <nav class="nx-sheet__body" aria-label="Global">
+    <ul>
+      <li>
+        <button type="button" class="nx-sheet__link" aria-expanded="false" aria-controls="nx-sheet-products" data-nx-disclosure>Products<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-chevron-down"/></svg></button>
+        <div class="nx-sheet__products" id="nx-sheet-products" hidden>
+          <div class="nx-sheet__group">
+            <h2 class="nx-sheet__ghead">Security</h2>
+            <ul>
+              <li><a class="nx-sheet__prow" href="vigilo.html" aria-current="page"><span class="icon-tile" data-art="vigilo" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#g-vigilo"/></svg></span>Vigilo<span class="badge badge-neutral">Beta</span></a></li>
+              <li><a class="nx-sheet__prow" href="https://onenexora.com/neurawall"><span class="icon-tile" data-art="neurawall" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#g-neurawall"/></svg></span>NeuraWall<span class="badge badge-neutral">Beta</span></a></li>
+              <li><a class="nx-sheet__prow" href="https://onenexora.com/sentinel"><span class="icon-tile" data-art="linegist" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#g-linegist"/></svg></span>Linegist<span class="badge badge-neutral">Beta</span></a></li>
+              <li><a class="nx-sheet__prow" href="https://onenexora.com/cspm"><span class="icon-tile" data-art="cspm" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#g-cspm"/></svg></span>NEXORA CSPM<span class="badge badge-neutral">Beta</span></a></li>
+            </ul>
+          </div>
+          <div class="nx-sheet__group">
+            <h2 class="nx-sheet__ghead">AI</h2>
+            <ul>
+              <li><a class="nx-sheet__prow" href="https://onenexora.com/gateway"><span class="icon-tile" data-art="gateway" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#g-gateway"/></svg></span>Secure AI Gateway<span class="badge badge-neutral">Beta</span></a></li>
+              <li><a class="nx-sheet__prow" href="https://onenexora.com/aurex"><span class="icon-tile" data-art="aurex" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#g-aurex"/></svg></span>AUREX<span class="badge badge-neutral">Beta</span></a></li>
+            </ul>
+          </div>
+          <div class="nx-sheet__group">
+            <h2 class="nx-sheet__ghead">Developer</h2>
+            <ul>
+              <li><a class="nx-sheet__prow" href="https://onenexora.com/codereviewer"><span class="icon-tile" data-art="codereviewer" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#g-codereviewer"/></svg></span>CodeReviewer<span class="badge badge-neutral">Beta</span></a></li>
+            </ul>
+          </div>
+          <div class="nx-sheet__group">
+            <h2 class="nx-sheet__ghead">Cloud</h2>
+            <ul>
+              <li><a class="nx-sheet__prow" href="https://onenexora.com/prism"><span class="icon-tile" data-art="prism" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#g-prism"/></svg></span>Prism<span class="badge badge-neutral">Beta</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </li>
+      <li><a class="nx-sheet__link" href="https://onenexora.com/platform">Platform</a></li>
+      <li><a class="nx-sheet__link" href="https://developers.onenexora.com">Developers</a></li>
+      <li><a class="nx-sheet__link" href="https://docs.onenexora.com">Docs</a></li>
+      <li><a class="nx-sheet__link" href="https://onenexora.com/pricing">Pricing</a></li>
+      <li><a class="nx-sheet__link" href="https://onenexora.com/company">Company</a></li>
+    </ul>
+  </nav>
+  <div class="nx-sheet__foot">
+    <a class="btn btn-primary btn-lg btn-pill btn-block" href="https://console.onenexora.com">Console</a>
+    <a class="btn btn-secondary btn-lg btn-pill btn-block" href="https://account.onenexora.com">Sign in</a>
+  </div>
+</div>
+<div class="app" id="app">
+  <div class="sidenav-col" data-nx-surface="grey" data-app-surface="grey">
+  <aside class="sidenav" id="sidenav" data-nx-surface="grey" data-app-surface="grey" aria-label="Vigilo navigation">
+    <div class="sidenav__top">
+      <span class="sidenav__app"><span class="icon-tile" data-art="vigilo" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#g-vigilo"/></svg></span><span>Vigilo</span></span>
+      <button type="button" class="nx-iconbtn sidenav__close" data-drawer-close aria-label="Close navigation"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-close"/></svg></button>
+    </div>
+    <button type="button" class="org-switch" data-tip="Example organisation"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-building"/></svg><span class="org-switch__name">Example organisation <span class="visually-hidden">(placeholder), switch organisation</span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-chevron-down"/></svg></button>
+    <nav aria-label="Vigilo">
+      <div class="sn-group">
+        <p class="sn-label" id="sn-g0">Scanning</p>
+        <ul class="sn-list" aria-labelledby="sn-g0">
+          <li><a class="sn-item" href="#main" data-tip="Overview"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-grid"/></svg><span class="sn-text">Overview</span></a></li>
+          <li><a class="sn-item" href="#main" data-tip="Targets"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-target"/></svg><span class="sn-text">Targets</span></a></li>
+          <li><a class="sn-item" href="#main" data-tip="Scans"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-radar"/></svg><span class="sn-text">Scans</span></a></li>
+          <li><a class="sn-item" href="#main" aria-current="page" data-tip="Findings"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-flag"/></svg><span class="sn-text">Findings</span><span class="sn-count">12</span></a></li>
+          <li><a class="sn-item" href="#main" data-tip="Reports"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-doc"/></svg><span class="sn-text">Reports</span></a></li>
+        </ul>
+      </div>
+      <div class="sn-group">
+        <p class="sn-label" id="sn-g1">Settings</p>
+        <ul class="sn-list" aria-labelledby="sn-g1">
+          <li><a class="sn-item" href="#main" data-tip="Ownership verification"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-shield"/></svg><span class="sn-text">Ownership verification</span></a></li>
+          <li><a class="sn-item" href="#main" data-tip="Scan settings"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-sliders"/></svg><span class="sn-text">Scan settings</span></a></li>
+        </ul>
+      </div>
+    </nav>
+    <div class="sidenav__bottom">
+      <ul class="sn-list">
+        <li><a class="sn-item" href="https://docs.onenexora.com" data-tip="Docs"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-book"/></svg><span class="sn-text">Docs</span></a></li>
+        <li><a class="sn-item" href="https://onenexora.com/company" data-tip="Support"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-help"/></svg><span class="sn-text">Support</span></a></li>
+        <li><a class="sn-item" href="https://onenexora.com/changelog" data-tip="What's new"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-spark"/></svg><span class="sn-text">What's new</span></a></li>
+        <li><button type="button" class="sn-item sidenav__collapse" id="collapse-btn" aria-expanded="true" aria-controls="sidenav" data-tip="Expand navigation"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-chevrons-left"/></svg><span class="sn-text">Collapse navigation</span></button></li>
+      </ul>
+    </div>
+  </aside>
+  </div>
+  <div class="drawer-scrim" data-drawer-scrim></div>
+  <main id="main" class="canvas" data-nx-surface="grey" data-app-surface="grey">
+    <div class="page-header">
+      <div class="page-header__row">
+        <button type="button" class="btn btn-secondary btn-icon drawer-btn" id="drawer-btn" aria-label="Open navigation" aria-expanded="false" aria-controls="sidenav"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-menu"/></svg></button>
+        <div class="page-header__titles">
+          <nav class="crumbs" aria-label="Breadcrumb">
+            <ol><li><a href="#main">Vigilo</a></li><li><a href="#main">example.com</a></li><li><span aria-current="page">Findings</span></li></ol>
+          </nav>
+          <h1 class="page-title">Findings <span class="badge badge-accent"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-info"/></svg>Sample data</span></h1>
+          <p class="page-desc">Latest passive scan of example.com, grouped by check.</p>
+        </div>
+        <div class="page-actions">
+          <button type="button" class="btn btn-secondary" data-toast="Export is not wired in the preview"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-download"/></svg>Export</button>
+          <button type="button" class="btn btn-primary" data-toast="Scan queued (preview only)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-play"/></svg>Run scan</button>
+        </div>
+      </div>
+      <div class="tabs" role="tablist" aria-label="Finding category" id="tabs">
+        <button type="button" class="tab" role="tab" id="tab-all" aria-selected="true" aria-controls="findings-panel" tabindex="0" data-cat="all">All<span class="tab__count">12</span></button><button type="button" class="tab" role="tab" id="tab-Headers" aria-selected="false" aria-controls="findings-panel" tabindex="-1" data-cat="Headers">Headers<span class="tab__count">6</span></button><button type="button" class="tab" role="tab" id="tab-TLS" aria-selected="false" aria-controls="findings-panel" tabindex="-1" data-cat="TLS">TLS<span class="tab__count">2</span></button><button type="button" class="tab" role="tab" id="tab-Secrets" aria-selected="false" aria-controls="findings-panel" tabindex="-1" data-cat="Secrets">Secrets<span class="tab__count">1</span></button><button type="button" class="tab" role="tab" id="tab-Compliance" aria-selected="false" aria-controls="findings-panel" tabindex="-1" data-cat="Compliance">Compliance<span class="tab__count">3</span></button>
+        <span class="tabs__ind" aria-hidden="true"></span>
+      </div>
+    </div>
+
+    <div class="content">
+      <p class="banner" role="note"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-info"/></svg><span>Design preview with sample data. Every number, finding and setting on this screen is a placeholder, not output from a real Vigilo scan.</span></p>
+
+      <section aria-labelledby="kpi-title">
+        <h2 class="visually-hidden" id="kpi-title">Summary of the latest scan</h2>
+        <div class="kpis">
+        <article class="card kpi">
+          <h3 class="kpi__label">Score</h3>
+          <p class="kpi__value">72<small>/100</small></p>
+          <p class="kpi__delta"><span class="up">▲ +6</span><span class="muted">vs previous scan</span></p>
+          <svg class="spark" viewBox="0 0 200 28" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0 22 25 20 50 21 75 15 100 16 125 11 150 12 175 7 200 5" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
+        </article>
+        <article class="card kpi">
+          <h3 class="kpi__label">Open findings</h3>
+          <p class="kpi__value">10</p>
+          <p class="kpi__delta"><span class="up">▼ −3</span><span class="muted">vs previous scan</span></p>
+          
+        </article>
+        <article class="card kpi">
+          <h3 class="kpi__label">Critical and high</h3>
+          <p class="kpi__value">3</p>
+          <p class="kpi__delta"><span class="down">▲ +1</span><span class="muted">vs previous scan</span></p>
+          
+        </article>
+        <article class="card kpi">
+          <h3 class="kpi__label">Checks passed</h3>
+          <p class="kpi__value">41<small>of 48</small></p>
+          <p class="kpi__delta"><span class="muted">Last scan 2026-12-02 07:40 UTC</span><span class="muted"></span></p>
+          
+        </article>
+        </div>
+      </section>
+
+      <section class="card" data-nx-density="compact" id="findings-panel" role="tabpanel" aria-labelledby="tab-all">
+        <div class="toolbar" id="tbl-toolbar">
+          <h2 class="toolbar__count" id="tbl-title"><span id="tbl-total">12</span> findings</h2>
+          <div class="input-search"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-search"/></svg><input class="input" type="search" id="tbl-filter" placeholder="Filter by title, ID or path" aria-label="Filter findings" autocomplete="off"></div>
+          <button type="button" class="chip" id="chip-status" aria-label="Remove filter: hide fixed findings">Hide fixed<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-close"/></svg></button>
+          <span class="toolbar__spacer"></span>
+          <button type="button" class="btn btn-secondary btn-sm" data-toast="Column picker is not wired in the preview">Columns</button>
+        </div>
+        <div class="toolbar is-bulk" id="tbl-bulk" hidden>
+          <p class="toolbar__count"><span id="sel-count">0</span> selected</p>
+          <span class="toolbar__spacer"></span>
+          <button type="button" class="btn btn-secondary btn-sm" data-toast="Marked as accepted risk (preview only)">Mark as accepted risk</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-toast="Export is not wired in the preview">Export selected</button>
+          <button type="button" class="btn btn-tertiary btn-sm" id="sel-clear">Clear selection</button>
+        </div>
+        <div class="table-wrap" tabindex="0" role="region" aria-labelledby="tbl-title">
+          <table class="tbl" id="findings">
+            <caption class="visually-hidden">Findings from the latest scan (sample data). Sort with the column header buttons.</caption>
+            <thead>
+              <tr>
+                <th scope="col" aria-sort="none"><div class="cell-main"><input type="checkbox" class="tbl-check" id="sel-all" aria-label="Select all visible findings"><button type="button" class="sort-btn" data-sort="title">Finding<span class="arrow" aria-hidden="true"></span></button></div></th>
+                <th scope="col" aria-sort="descending"><button type="button" class="sort-btn" data-sort="sev">Severity<span class="arrow" aria-hidden="true">▼</span></button></th>
+                <th scope="col">Category</th>
+                <th scope="col">ID</th>
+                <th scope="col">Location</th>
+                <th scope="col" class="num" aria-sort="none"><button type="button" class="sort-btn" data-sort="seen">First seen (UTC)<span class="arrow" aria-hidden="true"></span></button></th>
+                <th scope="col" class="num" aria-sort="none"><button type="button" class="sort-btn" data-sort="urls">Affected URLs<span class="arrow" aria-hidden="true"></span></button></th>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody id="tbl-body">
+            <tr data-id="VG-1042">
+              <td><div class="cell-main"><input type="checkbox" class="tbl-check" aria-label="Select Exposed API key in public JavaScript"><span title="Exposed API key in public JavaScript">Exposed API key in public JavaScript</span></div></td>
+              <td><span class="badge badge-critical"><svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><use href="#s-critical"/></svg>Critical</span></td>
+              <td>Secrets</td>
+              <td><span class="loc"><code class="mono">VG-1042</code><button type="button" class="copy-btn" data-copy="VG-1042" aria-label="Copy ID VG-1042"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg></button></span></td>
+              <td><code class="mono">/static/js/app.js:45</code></td>
+              <td class="num">2026-11-30 08:12</td>
+              <td class="num">1</td>
+              <td><span class="badge badge-warning"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-alert"/></svg>Open</span></td>
+            </tr>
+            <tr data-id="VG-1038">
+              <td><div class="cell-main"><input type="checkbox" class="tbl-check" aria-label="Select Content-Security-Policy header missing"><span title="Content-Security-Policy header missing">Content-Security-Policy header missing</span></div></td>
+              <td><span class="badge badge-high"><svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><use href="#s-high"/></svg>High</span></td>
+              <td>Headers</td>
+              <td><span class="loc"><code class="mono">VG-1038</code><button type="button" class="copy-btn" data-copy="VG-1038" aria-label="Copy ID VG-1038"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg></button></span></td>
+              <td><code class="mono">/</code></td>
+              <td class="num">2026-11-28 09:14</td>
+              <td class="num">14</td>
+              <td><span class="badge badge-warning"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-alert"/></svg>Open</span></td>
+            </tr>
+            <tr data-id="VG-1037">
+              <td><div class="cell-main"><input type="checkbox" class="tbl-check" aria-label="Select TLS 1.0 accepted"><span title="TLS 1.0 accepted">TLS 1.0 accepted</span></div></td>
+              <td><span class="badge badge-high"><svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><use href="#s-high"/></svg>High</span></td>
+              <td>TLS</td>
+              <td><span class="loc"><code class="mono">VG-1037</code><button type="button" class="copy-btn" data-copy="VG-1037" aria-label="Copy ID VG-1037"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg></button></span></td>
+              <td><code class="mono">example.com:443</code></td>
+              <td class="num">2026-11-28 09:14</td>
+              <td class="num">1</td>
+              <td><span class="badge badge-warning"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-alert"/></svg>Open</span></td>
+            </tr>
+            <tr data-id="VG-1036">
+              <td><div class="cell-main"><input type="checkbox" class="tbl-check" aria-label="Select TLS 1.1 accepted"><span title="TLS 1.1 accepted">TLS 1.1 accepted</span></div></td>
+              <td><span class="badge badge-medium"><svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><use href="#s-medium"/></svg>Medium</span></td>
+              <td>TLS</td>
+              <td><span class="loc"><code class="mono">VG-1036</code><button type="button" class="copy-btn" data-copy="VG-1036" aria-label="Copy ID VG-1036"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg></button></span></td>
+              <td><code class="mono">example.com:443</code></td>
+              <td class="num">2026-11-28 09:14</td>
+              <td class="num">1</td>
+              <td><span class="badge badge-warning"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-alert"/></svg>Open</span></td>
+            </tr>
+            <tr data-id="VG-1035">
+              <td><div class="cell-main"><input type="checkbox" class="tbl-check" aria-label="Select Permissions-Policy header missing"><span title="Permissions-Policy header missing">Permissions-Policy header missing</span></div></td>
+              <td><span class="badge badge-medium"><svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><use href="#s-medium"/></svg>Medium</span></td>
+              <td>Headers</td>
+              <td><span class="loc"><code class="mono">VG-1035</code><button type="button" class="copy-btn" data-copy="VG-1035" aria-label="Copy ID VG-1035"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg></button></span></td>
+              <td><code class="mono">/</code></td>
+              <td class="num">2026-11-28 09:14</td>
+              <td class="num">14</td>
+              <td><span class="badge badge-warning"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-alert"/></svg>Open</span></td>
+            </tr>
+            <tr data-id="VG-1034">
+              <td><div class="cell-main"><input type="checkbox" class="tbl-check" aria-label="Select Strict-Transport-Security max-age under one year"><span title="Strict-Transport-Security max-age under one year">Strict-Transport-Security max-age under one year</span></div></td>
+              <td><span class="badge badge-medium"><svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><use href="#s-medium"/></svg>Medium</span></td>
+              <td>Headers</td>
+              <td><span class="loc"><code class="mono">VG-1034</code><button type="button" class="copy-btn" data-copy="VG-1034" aria-label="Copy ID VG-1034"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg></button></span></td>
+              <td><code class="mono">/</code></td>
+              <td class="num">2026-11-21 16:40</td>
+              <td class="num">14</td>
+              <td><span class="badge badge-warning"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-alert"/></svg>Open</span></td>
+            </tr>
+            <tr data-id="VG-1033">
+              <td><div class="cell-main"><input type="checkbox" class="tbl-check" aria-label="Select Privacy policy link not found"><span title="Privacy policy link not found">Privacy policy link not found</span></div></td>
+              <td><span class="badge badge-medium"><svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><use href="#s-medium"/></svg>Medium</span></td>
+              <td>Compliance</td>
+              <td><span class="loc"><code class="mono">VG-1033</code><button type="button" class="copy-btn" data-copy="VG-1033" aria-label="Copy ID VG-1033"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg></button></span></td>
+              <td><code class="mono">/</code></td>
+              <td class="num">2026-11-21 16:40</td>
+              <td class="num">1</td>
+              <td><span class="badge badge-warning"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-alert"/></svg>Open</span></td>
+            </tr>
+            <tr data-id="VG-1027">
+              <td><div class="cell-main"><input type="checkbox" class="tbl-check" aria-label="Select X-Content-Type-Options header missing"><span title="X-Content-Type-Options header missing">X-Content-Type-Options header missing</span></div></td>
+              <td><span class="badge badge-medium"><svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><use href="#s-medium"/></svg>Medium</span></td>
+              <td>Headers</td>
+              <td><span class="loc"><code class="mono">VG-1027</code><button type="button" class="copy-btn" data-copy="VG-1027" aria-label="Copy ID VG-1027"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg></button></span></td>
+              <td><code class="mono">/assets/</code></td>
+              <td class="num">2026-11-07 10:30</td>
+              <td class="num">6</td>
+              <td><span class="badge badge-success"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-check"/></svg>Fixed</span></td>
+            </tr>
+            <tr data-id="VG-1031">
+              <td><div class="cell-main"><input type="checkbox" class="tbl-check" aria-label="Select Server version disclosed in a response header"><span title="Server version disclosed in a response header">Server version disclosed in a response header</span></div></td>
+              <td><span class="badge badge-low"><svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><use href="#s-low"/></svg>Low</span></td>
+              <td>Headers</td>
+              <td><span class="loc"><code class="mono">VG-1031</code><button type="button" class="copy-btn" data-copy="VG-1031" aria-label="Copy ID VG-1031"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg></button></span></td>
+              <td><code class="mono">/</code></td>
+              <td class="num">2026-11-14 11:02</td>
+              <td class="num">14</td>
+              <td><span class="badge badge-neutral"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-minus-circle"/></svg>Accepted risk</span></td>
+            </tr>
+            <tr data-id="VG-1030">
+              <td><div class="cell-main"><input type="checkbox" class="tbl-check" aria-label="Select Referrer-Policy allows full URL on cross-origin requests"><span title="Referrer-Policy allows full URL on cross-origin requests">Referrer-Policy allows full URL on cross-origin requests</span></div></td>
+              <td><span class="badge badge-low"><svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><use href="#s-low"/></svg>Low</span></td>
+              <td>Headers</td>
+              <td><span class="loc"><code class="mono">VG-1030</code><button type="button" class="copy-btn" data-copy="VG-1030" aria-label="Copy ID VG-1030"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg></button></span></td>
+              <td><code class="mono">/</code></td>
+              <td class="num">2026-11-14 11:02</td>
+              <td class="num">14</td>
+              <td><span class="badge badge-warning"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-alert"/></svg>Open</span></td>
+            </tr>
+            <tr data-id="VG-1029">
+              <td><div class="cell-main"><input type="checkbox" class="tbl-check" aria-label="Select Cookie notice link not found"><span title="Cookie notice link not found">Cookie notice link not found</span></div></td>
+              <td><span class="badge badge-low"><svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><use href="#s-low"/></svg>Low</span></td>
+              <td>Compliance</td>
+              <td><span class="loc"><code class="mono">VG-1029</code><button type="button" class="copy-btn" data-copy="VG-1029" aria-label="Copy ID VG-1029"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg></button></span></td>
+              <td><code class="mono">/</code></td>
+              <td class="num">2026-11-14 11:02</td>
+              <td class="num">1</td>
+              <td><span class="badge badge-warning"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-alert"/></svg>Open</span></td>
+            </tr>
+            <tr data-id="VG-1026">
+              <td><div class="cell-main"><input type="checkbox" class="tbl-check" aria-label="Select Imprint link not found"><span title="Imprint link not found">Imprint link not found</span></div></td>
+              <td><span class="badge badge-info"><svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><use href="#s-info"/></svg>Info</span></td>
+              <td>Compliance</td>
+              <td><span class="loc"><code class="mono">VG-1026</code><button type="button" class="copy-btn" data-copy="VG-1026" aria-label="Copy ID VG-1026"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg></button></span></td>
+              <td><code class="mono">/</code></td>
+              <td class="num">2026-11-07 10:30</td>
+              <td class="num">1</td>
+              <td><span class="badge badge-warning"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-alert"/></svg>Open</span></td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="tbl-foot"><span id="tbl-range">Showing 12 of 12</span><span>Sample data</span></div>
+      </section>
+
+      <div class="grid-2">
+        <section class="card" aria-labelledby="form-title">
+          <div class="card__head"><h2 class="card__title" id="form-title">Scan settings for example.com</h2></div>
+          <div class="card__body">
+            <form class="form" id="settings" novalidate>
+              <div class="err-summary" id="err-summary" role="alert" tabindex="-1" hidden>
+                <h3><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-alert"/></svg>Fix <span id="err-n">2</span> fields to save</h3>
+                <ul id="err-list"></ul>
+              </div>
+              <div class="form-group">
+                <h3>Target</h3>
+                <div class="field">
+                  <label class="label" for="f-url">Target URL <span class="req">(required)</span></label>
+                  <input class="input" id="f-url" name="url" type="url" inputmode="url" autocomplete="url" aria-describedby="f-url-hint" placeholder="example.com">
+                  <p class="hint" id="f-url-hint">The public address Vigilo scans. Passive checks only until ownership is verified.</p>
+                </div>
+                <div class="field">
+                  <label class="label" for="f-name">Display name</label>
+                  <input class="input" id="f-name" name="name" type="text" value="Marketing site" aria-describedby="f-name-hint">
+                  <p class="hint" id="f-name-hint">Shown in reports and the targets list.</p>
+                </div>
+                <div class="field">
+                  <label class="label" for="f-token">Verification record</label>
+                  <input class="input mono" id="f-token" type="text" readonly value="vigilo-verify=placeholder-token" aria-describedby="f-token-hint">
+                  <p class="hint" id="f-token-hint">Read-only. Add it as a DNS TXT record to verify ownership. <span class="ph">Placeholder</span></p>
+                </div>
+              </div>
+              <div class="form-group">
+                <h3>Schedule</h3>
+                <div class="field">
+                  <label class="label" for="f-freq">Frequency</label>
+                  <select class="select" id="f-freq" name="freq"><option>Manual only</option><option selected>Daily</option><option>Weekly</option></select>
+                </div>
+                <div class="field">
+                  <label class="label" for="f-email">Notification email</label>
+                  <input class="input" id="f-email" name="email" type="email" autocomplete="email" value="security@example" aria-describedby="f-email-hint">
+                  <p class="hint" id="f-email-hint">Where scan summaries go. Leave empty for none.</p>
+                </div>
+              </div>
+              <div class="form-group">
+                <h3>Checks</h3>
+                <div class="field" role="group" aria-label="Checks to run">
+                  <label class="check"><input type="checkbox" checked><span>Security headers</span></label>
+                  <label class="check"><input type="checkbox" checked><span>TLS configuration</span></label>
+                  <label class="check"><input type="checkbox" checked><span>Exposed secrets</span></label>
+                  <label class="check"><input type="checkbox" checked><span>GDPR and legal links</span></label>
+                  <label class="check"><input type="checkbox" disabled aria-describedby="f-active-hint"><span>Active checks<small id="f-active-hint">Available after ownership verification</small></span></label>
+                </div>
+                <div class="field">
+                  <div class="switch">
+                    <button type="button" class="switch__btn" role="switch" aria-checked="false" id="f-alert" aria-labelledby="f-alert-label"></button>
+                    <span id="f-alert-label">Email me when a scan finds a critical issue</span>
+                    <span class="t-muted" id="f-alert-state" aria-hidden="true">Off</span>
+                  </div>
+                </div>
+              </div>
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Save settings</button>
+                <button type="reset" class="btn btn-secondary">Discard</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="reports-title">
+          <div class="card__head"><h2 class="card__title" id="reports-title">Reports</h2></div>
+          <div class="empty">
+            <svg class="empty__art art" data-art="vigilo" viewBox="0 0 88 88" aria-hidden="true" focusable="false">
+  <circle cx="44" cy="44" r="42" fill="currentColor" fill-opacity="0.08"/>
+  <rect x="24" y="18" width="40" height="52" rx="8" style="fill:hsl(var(--nx-bg-raised))" stroke="currentColor" stroke-opacity=".5" stroke-width="1.5"/>
+  <rect x="32" y="30" width="24" height="4" rx="2" fill="currentColor"/>
+  <rect x="32" y="40" width="18" height="4" rx="2" fill="currentColor" fill-opacity="0.4"/>
+  <rect x="32" y="50" width="22" height="4" rx="2" fill="currentColor" fill-opacity="0.4"/>
+  <circle cx="62" cy="62" r="11" fill="currentColor"/>
+  <path d="M62 57v10M57 62h10" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+</svg>
+            <h3>No reports yet</h3>
+            <p>Reports bundle a scan's findings and fixes into one page you can share. Create one from any finished scan.</p>
+            <div class="cta-row">
+              <button type="button" class="btn btn-secondary" data-toast="Report builder is not wired in the preview"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg>Create report</button>
+              <a class="link-more" href="https://docs.onenexora.com">How reports work</a>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+<div class="preview-switch" role="group" aria-label="Preview surface">
+  <span id="surface-label">Surface</span>
+  <div class="segmented" role="radiogroup" aria-labelledby="surface-label" id="surface">
+    <button type="button" class="segmented__opt" role="radio" aria-checked="true" tabindex="0" data-value="light">Light</button>
+    <button type="button" class="segmented__opt" role="radio" aria-checked="false" tabindex="-1" data-value="ink">Ink</button>
+  </div>
+</div>
+<div id="toast-region" aria-live="polite"></div>
+
+<script type="application/json" id="nx-search-index">[{"g":"Products","t":"Vigilo","d":"Security","h":"vigilo.html","art":"vigilo","quick":true},{"g":"Products","t":"NeuraWall","d":"Security","h":"https://onenexora.com/neurawall","art":"neurawall","quick":true},{"g":"Products","t":"Linegist","d":"Security","h":"https://onenexora.com/sentinel","art":"linegist","quick":true},{"g":"Products","t":"NEXORA CSPM","d":"Security","h":"https://onenexora.com/cspm","art":"cspm","quick":true},{"g":"Products","t":"Secure AI Gateway","d":"AI","h":"https://onenexora.com/gateway","art":"gateway","quick":true},{"g":"Products","t":"AUREX","d":"AI","h":"https://onenexora.com/aurex","art":"aurex","quick":true},{"g":"Products","t":"CodeReviewer","d":"Developer","h":"https://onenexora.com/codereviewer","art":"codereviewer","quick":true},{"g":"Products","t":"Prism","d":"Cloud","h":"https://onenexora.com/prism","art":"prism","quick":true},{"g":"Docs","t":"Quickstart","d":"docs.onenexora.com","h":"https://docs.onenexora.com/quickstart","quick":true},{"g":"Docs","t":"API reference","d":"docs.onenexora.com","h":"https://docs.onenexora.com/api-reference","quick":true},{"g":"Docs","t":"SDKs","d":"docs.onenexora.com","h":"https://docs.onenexora.com/sdks"},{"g":"Developers","t":"Developers","d":"developers.onenexora.com","h":"https://developers.onenexora.com"},{"g":"Pages","t":"Pricing","d":"Plans per product","h":"https://onenexora.com/pricing"},{"g":"Pages","t":"Changelog","d":"What's new","h":"https://onenexora.com/changelog"},{"g":"Pages","t":"Security architecture","d":"Trust centre","h":"https://onenexora.com/security/architecture"},{"g":"Pages","t":"Status","d":"status.onenexora.com","h":"https://status.onenexora.com"},{"g":"Pages","t":"Console","d":"console.onenexora.com","h":"https://console.onenexora.com"}]</script>
+<script>
+(function () {
+  "use strict";
+  var doc = document;
+  var bar = doc.getElementById("nx-topbar");
+  var localnav = doc.querySelector("[data-nx-localnav]");
+  var scrim = doc.querySelector("[data-nx-scrim]");
+  var finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
+  var CHEV = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-chevron-down"/></svg>';
+
+  function focusables(root) {
+    return [].slice.call(root.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+      .filter(function (el) { return el.offsetParent !== null || el === doc.activeElement; });
+  }
+
+  /* 1. Hairline once scrolled. */
+  function onScroll() { bar.classList.toggle("is-scrolled", window.scrollY > 0); }
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+
+  /* 2. Light or dark bar, from the band under the bottom edge of the chrome. */
+  var bands = [].slice.call(doc.querySelectorAll("main > [data-nx-surface], body > footer[data-nx-surface]"));
+  var io = null;
+  function chromeBottom() { return bar.offsetHeight + (localnav ? localnav.offsetHeight : 0); }
+  function setVariant() {
+    if (bar.hasAttribute("data-nx-lock")) return;
+    var y = chromeBottom(), surface = "light";
+    for (var i = 0; i < bands.length; i++) {
+      var r = bands[i].getBoundingClientRect();
+      if (r.top <= y && r.bottom > y) { surface = bands[i].getAttribute("data-nx-surface"); break; }
+    }
+    var dark = surface === "dark" || surface === "ink";
+    [bar, localnav].forEach(function (el) {
+      if (!el) return;
+      if (dark) el.setAttribute("data-nx-surface", "dark"); else el.removeAttribute("data-nx-surface");
+    });
+  }
+  function observe() {
+    if (!("IntersectionObserver" in window) || !bands.length) return;
+    if (io) io.disconnect();
+    var y = chromeBottom();
+    var below = Math.max(0, window.innerHeight - y - 1);
+    io = new IntersectionObserver(setVariant, { rootMargin: -y + "px 0px " + -below + "px 0px", threshold: 0 });
+    bands.forEach(function (b) { io.observe(b); });
+  }
+  var rT;
+  window.addEventListener("resize", function () { clearTimeout(rT); rT = setTimeout(function () { observe(); setVariant(); }, 150); });
+  observe();
+  setVariant();
+
+  /* 3. Products flyout: a disclosure, not a menu. */
+  var trig = doc.getElementById("nx-products-btn");
+  var fly = doc.getElementById("nx-products");
+  var openT, closeT, hoverOpenedAt = 0;
+  function flyOpen() { return trig && trig.getAttribute("aria-expanded") === "true"; }
+  function setFly(open, restore) {
+    if (!trig) return;
+    clearTimeout(openT); clearTimeout(closeT);
+    if (open === flyOpen()) return;
+    if (open) setSearch(false);
+    trig.setAttribute("aria-expanded", String(open));
+    fly.classList.toggle("is-open", open);
+    scrim.classList.toggle("is-open", open);
+    if (!open && restore) trig.focus();
+  }
+  if (trig) {
+    trig.addEventListener("click", function () {
+      if (flyOpen() && Date.now() - hoverOpenedAt < 600) return; /* hover just opened it */
+      setFly(!flyOpen());
+    });
+    var scheduleClose = function () { if (!finePointer.matches) return; clearTimeout(openT); closeT = setTimeout(function () { setFly(false); }, 300); };
+    var cancelClose = function () { clearTimeout(closeT); };
+    trig.addEventListener("mouseenter", function () {
+      if (!finePointer.matches) return;
+      cancelClose();
+      if (flyOpen()) return;
+      openT = setTimeout(function () { setFly(true); hoverOpenedAt = Date.now(); }, 150);
+    });
+    trig.addEventListener("mouseleave", function () { clearTimeout(openT); });
+    bar.addEventListener("mouseleave", function () { if (flyOpen()) scheduleClose(); });
+    bar.addEventListener("mouseenter", cancelClose);
+    fly.addEventListener("mouseenter", cancelClose);
+    fly.addEventListener("mouseleave", function () { if (flyOpen()) scheduleClose(); });
+  }
+  scrim.addEventListener("click", function () { setFly(false); setSearch(false); });
+
+  /* 4. Search: combobox + listbox, opened by the button, "/" or Ctrl/Cmd+K. */
+  var sBtn = doc.querySelector("[data-nx-search-open]");
+  var sPanel = doc.getElementById("nx-search");
+  var sInput = doc.getElementById("nx-search-input");
+  var sList = doc.getElementById("nx-search-list");
+  var sStatus = doc.getElementById("nx-search-status");
+  var INDEX = JSON.parse(doc.getElementById("nx-search-index").textContent);
+  var active = -1, opts = [], lastFocus = null;
+  function searchOpen() { return sPanel.classList.contains("is-open"); }
+  function render(q) {
+    q = (q || "").trim().toLowerCase();
+    var items = INDEX.filter(function (it) {
+      return q ? (it.t + " " + it.d + " " + it.g).toLowerCase().indexOf(q) !== -1 : it.quick;
+    });
+    var groups = {};
+    var order = [];
+    items.forEach(function (it) { if (!groups[it.g]) { groups[it.g] = []; order.push(it.g); } groups[it.g].push(it); });
+    sList.innerHTML = "";
+    opts = [];
+    order.forEach(function (g, gi) {
+      var grp = doc.createElement("div");
+      grp.className = "nx-search__group";
+      grp.setAttribute("role", "group");
+      var hid = "nx-sg-" + gi;
+      grp.setAttribute("aria-labelledby", hid);
+      var h = doc.createElement("div");
+      h.className = "nx-search__ghead";
+      h.id = hid;
+      h.textContent = q ? g : (gi === 0 ? "Quick links: " + g : g);
+      grp.appendChild(h);
+      groups[g].forEach(function (it) {
+        var o = doc.createElement("div");
+        o.className = "nx-search__opt";
+        o.id = "nx-so-" + opts.length;
+        o.setAttribute("role", "option");
+        o.setAttribute("aria-selected", "false");
+        o.setAttribute("data-href", it.h);
+        o.innerHTML = (it.art ? '<span class="icon-tile" data-art="' + it.art + '" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#g-' + it.art + '"/></svg></span>' : "") +
+          "<span></span><small></small>";
+        o.children[it.art ? 1 : 0].textContent = it.t;
+        o.querySelector("small").textContent = it.d;
+        o.addEventListener("click", function () { window.location.href = it.h; });
+        o.addEventListener("mousemove", function () { setActive(opts.indexOf(o)); });
+        grp.appendChild(o);
+        opts.push(o);
+      });
+      sList.appendChild(grp);
+    });
+    if (!opts.length) {
+      var e = doc.createElement("p");
+      e.className = "nx-search__empty";
+      e.textContent = "No results for “" + q + "”. Try a product name, Docs or Pricing.";
+      sList.appendChild(e);
+    }
+    sStatus.textContent = q ? opts.length + (opts.length === 1 ? " result" : " results") : "";
+    setActive(-1);
+  }
+  function setActive(i) {
+    if (active > -1 && opts[active]) { opts[active].classList.remove("is-active"); opts[active].setAttribute("aria-selected", "false"); }
+    active = i;
+    if (i > -1 && opts[i]) {
+      opts[i].classList.add("is-active");
+      opts[i].setAttribute("aria-selected", "true");
+      sInput.setAttribute("aria-activedescendant", opts[i].id);
+      opts[i].scrollIntoView({ block: "nearest" });
+    } else {
+      sInput.removeAttribute("aria-activedescendant");
+    }
+  }
+  function setSearch(open, restore) {
+    if (open === searchOpen()) return;
+    if (open) {
+      setFly(false);
+      lastFocus = doc.activeElement;
+      sInput.value = "";
+      render("");
+    }
+    sPanel.classList.toggle("is-open", open);
+    scrim.classList.toggle("is-open", open);
+    sBtn.setAttribute("aria-expanded", String(open));
+    if (open) requestAnimationFrame(function () { sInput.focus(); });
+    else if (restore && lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  sBtn.addEventListener("click", function () { setSearch(!searchOpen(), true); });
+  sInput.addEventListener("input", function () { render(sInput.value); });
+  sInput.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowDown") { e.preventDefault(); if (opts.length) setActive((active + 1) % opts.length); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); if (opts.length) setActive(active <= 0 ? opts.length - 1 : active - 1); }
+    else if (e.key === "Enter") { if (active > -1) { e.preventDefault(); window.location.href = opts[active].getAttribute("data-href"); } }
+  });
+
+  /* 5. Mobile sheet: modal, focus trapped, body locked. */
+  var mBtn = doc.querySelector(".nx-menu-btn");
+  var sheet = doc.getElementById("nx-sheet");
+  var sClose = sheet.querySelector("[data-nx-sheet-close]");
+  function sheetOpen() { return sheet.classList.contains("is-open"); }
+  function setSheet(open, restore) {
+    if (open === sheetOpen()) return;
+    if (open) { setSearch(false); }
+    sheet.classList.toggle("is-open", open);
+    mBtn.setAttribute("aria-expanded", String(open));
+    doc.body.classList.toggle("is-locked", open);
+    if (open) requestAnimationFrame(function () { sClose.focus(); });
+    else if (restore) mBtn.focus();
+  }
+  mBtn.addEventListener("click", function () { setSheet(true); });
+  sClose.addEventListener("click", function () { setSheet(false, true); });
+  sheet.addEventListener("keydown", function (e) {
+    if (e.key !== "Tab") return;
+    var f = focusables(sheet);
+    if (!f.length) return;
+    var first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && doc.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && doc.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+  window.matchMedia("(min-width: 1024px)").addEventListener("change", function (m) {
+    if (m.matches) setSheet(false); else setFly(false);
+  });
+
+  /* Global keys: Esc closes the top-most layer and returns focus; "/" and Ctrl/Cmd+K open search. */
+  doc.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") {
+      if (sheetOpen()) { setSheet(false, true); return; }
+      if (searchOpen()) { setSearch(false, true); return; }
+      if (flyOpen()) { setFly(false, true); return; }
+    }
+    var t = e.target, typing = t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+    if ((e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey)) { e.preventDefault(); setSearch(true); }
+    else if (e.key === "/" && !typing && !sheetOpen()) { e.preventDefault(); setSearch(true); }
+  });
+  /* Focus leaving a non-modal layer closes it (without moving focus). */
+  doc.addEventListener("focusin", function (e) {
+    var t = e.target;
+    if (flyOpen() && !fly.contains(t) && t !== trig) setFly(false);
+    if (searchOpen() && !sPanel.contains(t) && t !== sBtn) setSearch(false);
+  });
+  doc.addEventListener("click", function (e) {
+    var t = e.target;
+    if (flyOpen() && !fly.contains(t) && !trig.contains(t) && !bar.contains(t)) setFly(false);
+  });
+
+  /* 6. Generic disclosures (sheet Products, FAQ, local nav Sections). */
+  [].forEach.call(doc.querySelectorAll("[data-nx-disclosure]"), function (b) {
+    var panel = doc.getElementById(b.getAttribute("aria-controls"));
+    b.addEventListener("click", function () {
+      var open = b.getAttribute("aria-expanded") !== "true";
+      b.setAttribute("aria-expanded", String(open));
+      panel.hidden = !open;
+    });
+  });
+
+  /* 7. Footer columns become disclosures below 640px. */
+  var mqSmall = window.matchMedia("(max-width: 639.98px)");
+  function footerMode() {
+    [].forEach.call(doc.querySelectorAll("[data-ft-col]"), function (col) {
+      var h = col.querySelector(".nx-footer__h"), body = col.querySelector(".nx-footer__body"), label = h.getAttribute("data-label");
+      if (mqSmall.matches) {
+        if (h.querySelector("button")) return;
+        h.textContent = "";
+        h.classList.add("has-toggle");
+        var b = doc.createElement("button");
+        b.type = "button";
+        b.className = "nx-footer__toggle";
+        b.setAttribute("aria-expanded", "false");
+        b.setAttribute("aria-controls", body.id);
+        b.innerHTML = "<span></span>" + CHEV;
+        b.firstChild.textContent = label;
+        b.addEventListener("click", function () {
+          var open = b.getAttribute("aria-expanded") !== "true";
+          b.setAttribute("aria-expanded", String(open));
+          body.hidden = !open;
+        });
+        h.appendChild(b);
+        body.hidden = true;
+      } else {
+        h.classList.remove("has-toggle");
+        h.textContent = label;
+        body.hidden = false;
+      }
+    });
+  }
+  mqSmall.addEventListener("change", footerMode);
+  footerMode();
+
+  /* 8. Segmented controls built as radio groups. */
+  [].forEach.call(doc.querySelectorAll(".segmented[role=radiogroup]"), function (g) {
+    var radios = [].slice.call(g.querySelectorAll("[role=radio]"));
+    function pick(r, focus) {
+      radios.forEach(function (x) { var on = x === r; x.setAttribute("aria-checked", String(on)); x.tabIndex = on ? 0 : -1; });
+      if (focus) r.focus();
+      g.dispatchEvent(new CustomEvent("nx-change", { detail: r.getAttribute("data-value") }));
+    }
+    radios.forEach(function (r, i) {
+      r.addEventListener("click", function () { pick(r); });
+      r.addEventListener("keydown", function (e) {
+        var n = null;
+        if (e.key === "ArrowRight" || e.key === "ArrowDown") n = radios[(i + 1) % radios.length];
+        if (e.key === "ArrowLeft" || e.key === "ArrowUp") n = radios[(i - 1 + radios.length) % radios.length];
+        if (e.key === "Home") n = radios[0];
+        if (e.key === "End") n = radios[radios.length - 1];
+        if (n) { e.preventDefault(); pick(n, true); }
+      });
+    });
+  });
+
+  /* 9. Reveal marketing visuals once as they scroll in. */
+  var reveals = [].slice.call(doc.querySelectorAll(".reveal"));
+  if ("IntersectionObserver" in window) {
+    var rio = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add("is-in"); rio.unobserve(en.target); } });
+    }, { rootMargin: "0px 0px -8% 0px" });
+    reveals.forEach(function (el) { rio.observe(el); });
+  } else {
+    reveals.forEach(function (el) { el.classList.add("is-in"); });
+  }
+})();
+</script>
+<script>
+(function () {
+  "use strict";
+  var doc = document;
+  var DATA = [{"id":"VG-1042","title":"Exposed API key in public JavaScript","sev":"critical","cat":"Secrets","loc":"/static/js/app.js:45","seen":"2026-11-30 08:12","urls":1,"status":"open"},{"id":"VG-1038","title":"Content-Security-Policy header missing","sev":"high","cat":"Headers","loc":"/","seen":"2026-11-28 09:14","urls":14,"status":"open"},{"id":"VG-1037","title":"TLS 1.0 accepted","sev":"high","cat":"TLS","loc":"example.com:443","seen":"2026-11-28 09:14","urls":1,"status":"open"},{"id":"VG-1036","title":"TLS 1.1 accepted","sev":"medium","cat":"TLS","loc":"example.com:443","seen":"2026-11-28 09:14","urls":1,"status":"open"},{"id":"VG-1035","title":"Permissions-Policy header missing","sev":"medium","cat":"Headers","loc":"/","seen":"2026-11-28 09:14","urls":14,"status":"open"},{"id":"VG-1034","title":"Strict-Transport-Security max-age under one year","sev":"medium","cat":"Headers","loc":"/","seen":"2026-11-21 16:40","urls":14,"status":"open"},{"id":"VG-1033","title":"Privacy policy link not found","sev":"medium","cat":"Compliance","loc":"/","seen":"2026-11-21 16:40","urls":1,"status":"open"},{"id":"VG-1031","title":"Server version disclosed in a response header","sev":"low","cat":"Headers","loc":"/","seen":"2026-11-14 11:02","urls":14,"status":"accepted"},{"id":"VG-1030","title":"Referrer-Policy allows full URL on cross-origin requests","sev":"low","cat":"Headers","loc":"/","seen":"2026-11-14 11:02","urls":14,"status":"open"},{"id":"VG-1029","title":"Cookie notice link not found","sev":"low","cat":"Compliance","loc":"/","seen":"2026-11-14 11:02","urls":1,"status":"open"},{"id":"VG-1027","title":"X-Content-Type-Options header missing","sev":"medium","cat":"Headers","loc":"/assets/","seen":"2026-11-07 10:30","urls":6,"status":"fixed"},{"id":"VG-1026","title":"Imprint link not found","sev":"info","cat":"Compliance","loc":"/","seen":"2026-11-07 10:30","urls":1,"status":"open"}];
+  var RANK = {"critical":5,"high":4,"medium":3,"low":2,"info":1};
+  var SEV_LABEL = { critical: "Critical", high: "High", medium: "Medium", low: "Low", info: "Info" };
+  var STATUS = {"open":"<span class=\"badge badge-warning\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><use href=\"#i-alert\"/></svg>Open</span>","accepted":"<span class=\"badge badge-neutral\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><use href=\"#i-minus-circle\"/></svg>Accepted risk</span>","fixed":"<span class=\"badge badge-success\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><use href=\"#i-check\"/></svg>Fixed</span>"};
+  var ICON_COPY = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg>';
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+
+  /* Toasts: polite status messages, auto-dismiss after 6s, paused on hover. */
+  var region = doc.getElementById("toast-region");
+  function toast(msg) {
+    region.innerHTML = "";
+    var t = doc.createElement("div");
+    t.className = "toast";
+    t.setAttribute("role", "status");
+    t.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check-circle"/></svg><span></span>';
+    t.lastChild.textContent = msg;
+    region.appendChild(t);
+    var timer, start = function () { timer = setTimeout(function () { t.remove(); }, 6000); };
+    t.addEventListener("mouseenter", function () { clearTimeout(timer); });
+    t.addEventListener("mouseleave", start);
+    start();
+  }
+  [].forEach.call(doc.querySelectorAll("[data-toast]"), function (b) { b.addEventListener("click", function () { toast(b.getAttribute("data-toast")); }); });
+
+  /* Findings table: tabs, text filter, status chip, sort, selection. */
+  var state = { cat: "all", q: "", hideFixed: true, sort: "sev", dir: -1, sel: {} };
+  var body = doc.getElementById("tbl-body");
+  var selAll = doc.getElementById("sel-all");
+  var bulk = doc.getElementById("tbl-bulk"), bar = doc.getElementById("tbl-toolbar");
+  function visible() {
+    var q = state.q.toLowerCase();
+    return DATA.filter(function (f) {
+      if (state.cat !== "all" && f.cat !== state.cat) return false;
+      if (state.hideFixed && f.status === "fixed") return false;
+      if (q && (f.title + " " + f.id + " " + f.loc).toLowerCase().indexOf(q) === -1) return false;
+      return true;
+    }).sort(function (a, b) {
+      var k = state.sort, x = k === "sev" ? RANK[a.sev] : a[k], y = k === "sev" ? RANK[b.sev] : b[k];
+      if (x < y) return -1 * state.dir;
+      if (x > y) return 1 * state.dir;
+      return RANK[b.sev] - RANK[a.sev];
+    });
+  }
+  function sevBadge(s) { return '<span class="badge badge-' + s + '"><svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><use href="#s-' + s + '"/></svg>' + SEV_LABEL[s] + "</span>"; }
+  function render() {
+    var rows = visible();
+    if (!rows.length) {
+      body.innerHTML = '<tr class="empty-row"><td colspan="8"><p style="font-size:15px;font-weight:600;color:hsl(var(--nx-fg))">No findings match these filters</p><p style="margin-top:4px">Try another category, or clear the filters.</p><p style="margin-top:12px"><button type="button" class="btn btn-secondary btn-sm" id="clear-filters">Clear filters</button></p></td></tr>';
+      doc.getElementById("clear-filters").addEventListener("click", function () {
+        state.q = ""; doc.getElementById("tbl-filter").value = ""; setHideFixed(false); selectTab(doc.getElementById("tab-all"), true);
+      });
+    } else {
+      body.innerHTML = rows.map(function (f) {
+        var on = !!state.sel[f.id];
+        return '<tr data-id="' + f.id + '"' + (on ? ' class="is-selected"' : "") + ">" +
+          '<td><div class="cell-main"><input type="checkbox" class="tbl-check" aria-label="Select ' + esc(f.title) + '"' + (on ? " checked" : "") + '><span title="' + esc(f.title) + '">' + esc(f.title) + "</span></div></td>" +
+          "<td>" + sevBadge(f.sev) + "</td><td>" + esc(f.cat) + "</td>" +
+          '<td><span class="loc"><code class="mono">' + f.id + '</code><button type="button" class="copy-btn" data-copy="' + f.id + '" aria-label="Copy ID ' + f.id + '">' + ICON_COPY + "</button></span></td>" +
+          '<td><code class="mono">' + esc(f.loc) + "</code></td>" +
+          '<td class="num">' + f.seen + '</td><td class="num">' + f.urls + "</td><td>" + STATUS[f.status] + "</td></tr>";
+      }).join("");
+    }
+    doc.getElementById("tbl-total").textContent = rows.length;
+    doc.getElementById("tbl-range").textContent = "Showing " + rows.length + " of " + DATA.length;
+    syncSelection(rows);
+  }
+  function syncSelection(rows) {
+    rows = rows || visible();
+    var n = Object.keys(state.sel).length;
+    var onPage = rows.filter(function (f) { return state.sel[f.id]; }).length;
+    selAll.checked = rows.length > 0 && onPage === rows.length;
+    selAll.indeterminate = onPage > 0 && onPage < rows.length;
+    doc.getElementById("sel-count").textContent = n;
+    bulk.hidden = n === 0;
+    bar.hidden = n > 0;
+  }
+  body.addEventListener("change", function (e) {
+    if (!e.target.classList.contains("tbl-check")) return;
+    var tr = e.target.closest("tr"), id = tr.getAttribute("data-id");
+    if (e.target.checked) state.sel[id] = true; else delete state.sel[id];
+    tr.classList.toggle("is-selected", e.target.checked);
+    syncSelection();
+  });
+  body.addEventListener("click", function (e) {
+    var b = e.target.closest(".copy-btn");
+    if (!b) return;
+    var id = b.getAttribute("data-copy");
+    var done = function () { toast("Copied " + id); };
+    try { navigator.clipboard.writeText(id).then(done, done); } catch (err) { done(); }
+  });
+  selAll.addEventListener("change", function () {
+    visible().forEach(function (f) { if (selAll.checked) state.sel[f.id] = true; else delete state.sel[f.id]; });
+    render();
+  });
+  doc.getElementById("sel-clear").addEventListener("click", function () { state.sel = {}; render(); selAll.focus(); });
+  doc.getElementById("tbl-filter").addEventListener("input", function (e) { state.q = e.target.value; render(); });
+  var chip = doc.getElementById("chip-status");
+  function setHideFixed(on) { state.hideFixed = on; chip.hidden = !on; }
+  chip.addEventListener("click", function () { setHideFixed(false); render(); doc.getElementById("tbl-filter").focus(); });
+  [].forEach.call(doc.querySelectorAll(".sort-btn"), function (b) {
+    b.addEventListener("click", function () {
+      var k = b.getAttribute("data-sort");
+      if (state.sort === k) state.dir *= -1; else { state.sort = k; state.dir = k === "title" ? 1 : -1; }
+      [].forEach.call(doc.querySelectorAll(".sort-btn"), function (o) {
+        var th = o.closest("th"), on = o.getAttribute("data-sort") === state.sort;
+        th.setAttribute("aria-sort", on ? (state.dir === 1 ? "ascending" : "descending") : "none");
+        o.querySelector(".arrow").textContent = on ? (state.dir === 1 ? "▲" : "▼") : "";
+      });
+      render();
+    });
+  });
+
+  /* Tabs: arrow keys, Home/End; activation follows focus (cheap to render). */
+  var tabs = [].slice.call(doc.querySelectorAll('[role="tab"]'));
+  var ind = doc.querySelector(".tabs__ind");
+  var panel = doc.getElementById("findings-panel");
+  function placeInd() {
+    var t = tabs.filter(function (x) { return x.getAttribute("aria-selected") === "true"; })[0];
+    ind.style.width = t.offsetWidth + "px";
+    ind.style.transform = "translateX(" + t.offsetLeft + "px)";
+  }
+  function selectTab(t, focus) {
+    tabs.forEach(function (x) { var on = x === t; x.setAttribute("aria-selected", String(on)); x.tabIndex = on ? 0 : -1; });
+    panel.setAttribute("aria-labelledby", t.id);
+    state.cat = t.getAttribute("data-cat");
+    placeInd();
+    render();
+    if (focus) t.focus();
+  }
+  tabs.forEach(function (t, i) {
+    t.addEventListener("click", function () { selectTab(t); });
+    t.addEventListener("keydown", function (e) {
+      var n = null;
+      if (e.key === "ArrowRight") n = tabs[(i + 1) % tabs.length];
+      if (e.key === "ArrowLeft") n = tabs[(i - 1 + tabs.length) % tabs.length];
+      if (e.key === "Home") n = tabs[0];
+      if (e.key === "End") n = tabs[tabs.length - 1];
+      if (n) { e.preventDefault(); selectTab(n, true); }
+    });
+  });
+  window.addEventListener("resize", placeInd);
+
+  /* Form: validate on submit, then on blur; error summary links to fields. */
+  var form = doc.getElementById("settings"), submitted = false;
+  var FIELDS = [
+    { el: doc.getElementById("f-url"), check: function (v) {
+      if (!v.trim()) return "Enter the URL to scan, for example example.com.";
+      if (!/^(https?:\/\/)?[a-z0-9-]+(\.[a-z0-9-]+)+(:\d+)?(\/\S*)?$/i.test(v.trim())) return "Enter a public web address, for example example.com.";
+      return "";
+    } },
+    { el: doc.getElementById("f-email"), check: function (v) {
+      if (!v.trim()) return "";
+      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) ? "" : "Enter an email address with a domain, for example security@example.com.";
+    } },
+  ];
+  function showError(f, msg) {
+    var id = f.el.id + "-err", old = doc.getElementById(id), hint = f.el.id + "-hint";
+    if (old) old.remove();
+    if (msg) {
+      var p = doc.createElement("p");
+      p.className = "err";
+      p.id = id;
+      p.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-alert"/></svg><span></span>';
+      p.lastChild.textContent = msg;
+      f.el.insertAdjacentElement("afterend", p);
+      f.el.setAttribute("aria-invalid", "true");
+      f.el.setAttribute("aria-describedby", id + " " + hint);
+    } else {
+      f.el.removeAttribute("aria-invalid");
+      f.el.setAttribute("aria-describedby", hint);
+    }
+  }
+  function validate() {
+    var errs = [];
+    FIELDS.forEach(function (f) { var m = f.check(f.el.value); showError(f, m); if (m) errs.push([f, m]); });
+    return errs;
+  }
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    submitted = true;
+    var errs = validate(), sum = doc.getElementById("err-summary");
+    if (errs.length) {
+      doc.getElementById("err-n").textContent = errs.length;
+      doc.getElementById("err-list").innerHTML = "";
+      errs.forEach(function (x) {
+        var li = doc.createElement("li"), a = doc.createElement("a");
+        a.href = "#" + x[0].el.id;
+        a.textContent = doc.querySelector('label[for="' + x[0].el.id + '"]').firstChild.textContent.trim() + ": " + x[1];
+        a.addEventListener("click", function (ev) { ev.preventDefault(); x[0].el.focus(); });
+        li.appendChild(a);
+        doc.getElementById("err-list").appendChild(li);
+      });
+      doc.getElementById("err-summary").firstElementChild.lastChild.textContent = errs.length === 1 ? " field to save" : " fields to save";
+      sum.hidden = false;
+      sum.focus();
+    } else {
+      sum.hidden = true;
+      toast("Settings saved (preview only)");
+    }
+  });
+  form.addEventListener("reset", function () {
+    submitted = false;
+    doc.getElementById("err-summary").hidden = true;
+    FIELDS.forEach(function (f) { showError(f, ""); });
+  });
+  FIELDS.forEach(function (f) { f.el.addEventListener("blur", function () { if (submitted) showError(f, f.check(f.el.value)); }); });
+  var sw = doc.getElementById("f-alert");
+  sw.addEventListener("click", function () {
+    var on = sw.getAttribute("aria-checked") !== "true";
+    sw.setAttribute("aria-checked", String(on));
+    doc.getElementById("f-alert-state").textContent = on ? "On" : "Off";
+  });
+
+  /* Side nav: collapse (remembered per browser) and the off-canvas drawer below 1024px. */
+  var app = doc.getElementById("app"), side = doc.getElementById("sidenav");
+  var collapseBtn = doc.getElementById("collapse-btn");
+  function setCollapsed(on) {
+    app.classList.toggle("is-collapsed", on);
+    collapseBtn.setAttribute("aria-expanded", String(!on));
+    collapseBtn.querySelector(".sn-text").textContent = on ? "Expand navigation" : "Collapse navigation";
+    collapseBtn.setAttribute("data-tip", on ? "Expand navigation" : "Collapse navigation");
+    store("nx-preview-sidenav", on ? "collapsed" : "open");
+    hideTip();
+  }
+  collapseBtn.addEventListener("click", function () { setCollapsed(!app.classList.contains("is-collapsed")); });
+  if (store("nx-preview-sidenav") === "collapsed") setCollapsed(true);
+
+  var tip = doc.createElement("div");
+  tip.className = "tip";
+  tip.setAttribute("aria-hidden", "true");
+  tip.hidden = true;
+  doc.body.appendChild(tip);
+  function showTip(el) {
+    if (!app.classList.contains("is-collapsed") || window.innerWidth < 1024) return;
+    tip.textContent = el.getAttribute("data-tip");
+    tip.hidden = false;
+    var r = el.getBoundingClientRect();
+    tip.style.left = r.right + 8 + "px";
+    tip.style.top = r.top + r.height / 2 - tip.offsetHeight / 2 + "px";
+  }
+  function hideTip() { tip.hidden = true; }
+  [].forEach.call(side.querySelectorAll("[data-tip]"), function (el) {
+    el.addEventListener("mouseenter", function () { showTip(el); });
+    el.addEventListener("focus", function () { showTip(el); });
+    el.addEventListener("mouseleave", hideTip);
+    el.addEventListener("blur", hideTip);
+  });
+
+  var drawerBtn = doc.getElementById("drawer-btn"), dScrim = doc.querySelector("[data-drawer-scrim]");
+  var others = [doc.getElementById("main"), doc.getElementById("nx-topbar")];
+  function drawerOpen() { return side.classList.contains("is-open"); }
+  function setDrawer(open, restore) {
+    side.classList.toggle("is-open", open);
+    dScrim.classList.toggle("is-open", open);
+    drawerBtn.setAttribute("aria-expanded", String(open));
+    doc.body.classList.toggle("is-locked", open);
+    others.forEach(function (el) { if (open) el.setAttribute("inert", ""); else el.removeAttribute("inert"); });
+    if (open) requestAnimationFrame(function () { side.querySelector("[data-drawer-close]").focus(); });
+    else if (restore) drawerBtn.focus();
+  }
+  drawerBtn.addEventListener("click", function () { setDrawer(true); });
+  side.querySelector("[data-drawer-close]").addEventListener("click", function () { setDrawer(false, true); });
+  dScrim.addEventListener("click", function () { setDrawer(false, true); });
+  side.addEventListener("keydown", function (e) {
+    if (!drawerOpen()) return;
+    if (e.key === "Escape") { setDrawer(false, true); return; }
+    if (e.key !== "Tab") return;
+    var f = [].slice.call(side.querySelectorAll("a[href], button:not([disabled])")).filter(function (x) { return x.offsetParent !== null; });
+    var first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && doc.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && doc.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+  window.matchMedia("(min-width: 1024px)").addEventListener("change", function (m) { if (m.matches && drawerOpen()) setDrawer(false); });
+  doc.addEventListener("keydown", function (e) { if (e.key === "Escape") hideTip(); });
+
+  /* Preview only: show the same screen on the ink surface (a per-user choice, never prefers-color-scheme). */
+  var topbar = doc.getElementById("nx-topbar");
+  var surfaced = [].slice.call(doc.querySelectorAll("[data-app-surface]"));
+  function setSurface(v) {
+    var ink = v === "ink";
+    surfaced.forEach(function (el) { el.setAttribute("data-nx-surface", ink ? "ink" : el.getAttribute("data-app-surface")); });
+    if (ink) { app.setAttribute("data-nx-surface", "ink"); topbar.setAttribute("data-nx-surface", "dark"); topbar.setAttribute("data-nx-lock", ""); }
+    else { app.removeAttribute("data-nx-surface"); topbar.removeAttribute("data-nx-surface"); topbar.removeAttribute("data-nx-lock"); }
+    doc.documentElement.style.colorScheme = ink ? "dark" : "light";
+    doc.body.style.backgroundColor = ink ? "hsl(228 9.8% 10%)" : "";
+    store("nx-preview-surface", v);
+  }
+  var seg = doc.getElementById("surface");
+  seg.addEventListener("nx-change", function (e) { setSurface(e.detail); });
+  if (store("nx-preview-surface") === "ink") {
+    var inkBtn = seg.querySelector('[data-value="ink"]');
+    inkBtn.click();
+  }
+
+  render();
+  placeInd();
+})();
+</script>
+</body>
+</html>
