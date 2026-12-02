@@ -2850,12 +2850,18 @@ kbd {
 }
 
 .page-header {
-  position: sticky;
-  top: var(--nx-topbar-height);
-  z-index: var(--nx-z-sticky);
   min-height: var(--nx-page-header-height);
   padding: var(--nx-space-5) var(--nx-gutter) 0;
   background: hsl(var(--nx-bg));
+}
+
+@media (min-width: 1024px) {
+  /* Sticks on wide screens only; on phones it would eat the viewport. */
+  .page-header {
+    position: sticky;
+    top: var(--nx-topbar-height);
+    z-index: var(--nx-z-sticky);
+  }
 }
 
 .page-header__row {
