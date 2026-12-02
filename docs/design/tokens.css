@@ -231,7 +231,7 @@
   --nx-bg: 228 9.8% 10%; /* #17181c */
   --nx-bg-subtle: 230 9.4% 12.5%; /* #1d1e23 */
   --nx-bg-raised: 230 7.7% 15.3%; /* #24252a */
-  --nx-bg-hover: 225 8% 19.6%; /* #2e3036 */
+  --nx-bg-hover: 225 8.7% 18%; /* #2a2c32, lighter would drop the accent below 3:1 */
   --nx-bg-selected: 218.6 44.7% 18.4%; /* #1a2944 */
   --nx-fill-secondary: 225 8% 19.6%; /* #2e3036 */
   --nx-fill-secondary-hover: 226.7 7.4% 23.7%; /* #383a41 */
