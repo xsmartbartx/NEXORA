@@ -187,7 +187,6 @@ async function recordPaidInvoice(event: StripeEvent): Promise<void> {
   }
 }
 
-
 /**
  * Append refund/credit-note facts only after resolving their invoice to an
  * already verified NEXORA paid-invoice row. Credit notes are informational
@@ -218,7 +217,8 @@ async function recordRevenueAdjustment(input: {
     (amount as number) < 0 ||
     !/^[a-z]{3}$/.test(currency) ||
     typeof event.id !== "string"
-  ) return;
+  )
+    return;
 
   const [invoice] = await db
     .select({

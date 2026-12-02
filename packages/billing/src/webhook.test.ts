@@ -34,7 +34,11 @@ vi.mock("@nexora/database", () => ({
     product: "product",
     stripeSubscriptionId: "stripeSubscriptionId",
   },
-  growthRevenueEvents: { id: "growthRevenueEvents", stripeInvoiceId: "stripeInvoiceId", currency: "currency" },
+  growthRevenueEvents: {
+    id: "growthRevenueEvents",
+    stripeInvoiceId: "stripeInvoiceId",
+    currency: "currency",
+  },
   growthRevenueAdjustments: { id: "growthRevenueAdjustments" },
   db: {
     select: () => ({
@@ -625,7 +629,6 @@ describe("invoice.paid revenue ingestion", () => {
   });
 });
 
-
 describe("revenue adjustment ingestion", () => {
   beforeEach(() => {
     adjustmentInserted.length = 0;
@@ -639,31 +642,55 @@ describe("revenue adjustment ingestion", () => {
       id: "evt_charge_refunded",
       type: "charge.refunded",
       created: 1_700_000_123,
-      data: { object: {
-        id: "ch_123",
-        invoice: "in_paid_123",
-        currency: "usd",
-        refunds: { data: [
-          { id: "re_123", amount: 1200, currency: "usd", status: "succeeded", created: 1_700_000_111 },
-          { id: "re_pending", amount: 300, currency: "usd", status: "pending", created: 1_700_000_112 },
-          { id: "re_failed", amount: 100, currency: "usd", status: "failed", created: 1_700_000_113 },
-        ] },
-      } },
+      data: {
+        object: {
+          id: "ch_123",
+          invoice: "in_paid_123",
+          currency: "usd",
+          refunds: {
+            data: [
+              {
+                id: "re_123",
+                amount: 1200,
+                currency: "usd",
+                status: "succeeded",
+                created: 1_700_000_111,
+              },
+              {
+                id: "re_pending",
+                amount: 300,
+                currency: "usd",
+                status: "pending",
+                created: 1_700_000_112,
+              },
+              {
+                id: "re_failed",
+                amount: 100,
+                currency: "usd",
+                status: "failed",
+                created: 1_700_000_113,
+              },
+            ],
+          },
+        },
+      },
     } as unknown as Parameters<typeof applySubscriptionEvent>[0];
 
     await applySubscriptionEvent(event);
 
     expect(adjustmentInserted).toHaveLength(2);
-    expect(adjustmentInserted).toContainEqual(expect.objectContaining({
-      orgId: "org_refund",
-      stripeEventId: "evt_charge_refunded:re_123",
-      stripeObjectId: "re_123",
-      stripeInvoiceId: "in_paid_123",
-      adjustmentType: "refund",
-      status: "succeeded",
-      amountMinor: 1200,
-      currency: "usd",
-    }));
+    expect(adjustmentInserted).toContainEqual(
+      expect.objectContaining({
+        orgId: "org_refund",
+        stripeEventId: "evt_charge_refunded:re_123",
+        stripeObjectId: "re_123",
+        stripeInvoiceId: "in_paid_123",
+        adjustmentType: "refund",
+        status: "succeeded",
+        amountMinor: 1200,
+        currency: "usd",
+      }),
+    );
   });
 
   it("records credit notes separately and never treats them as cash refunds", async () => {
@@ -672,27 +699,31 @@ describe("revenue adjustment ingestion", () => {
       id: "evt_credit_note",
       type: "credit_note.created",
       created: 1_700_000_123,
-      data: { object: {
-        id: "cn_123",
-        invoice: "in_credit_123",
-        total: 2500,
-        currency: "eur",
-        status: "issued",
-        created: 1_700_000_100,
-      } },
+      data: {
+        object: {
+          id: "cn_123",
+          invoice: "in_credit_123",
+          total: 2500,
+          currency: "eur",
+          status: "issued",
+          created: 1_700_000_100,
+        },
+      },
     } as unknown as Parameters<typeof applySubscriptionEvent>[0];
 
     await applySubscriptionEvent(event);
 
-    expect(adjustmentInserted).toEqual([expect.objectContaining({
-      orgId: "org_credit",
-      stripeEventId: "evt_credit_note:cn_123",
-      stripeObjectId: "cn_123",
-      adjustmentType: "credit_note",
-      status: "issued",
-      amountMinor: 2500,
-      currency: "eur",
-    })]);
+    expect(adjustmentInserted).toEqual([
+      expect.objectContaining({
+        orgId: "org_credit",
+        stripeEventId: "evt_credit_note:cn_123",
+        stripeObjectId: "cn_123",
+        adjustmentType: "credit_note",
+        status: "issued",
+        amountMinor: 2500,
+        currency: "eur",
+      }),
+    ]);
   });
 
   it("does not infer tenant ownership when the invoice is unknown", async () => {
@@ -700,13 +731,15 @@ describe("revenue adjustment ingestion", () => {
       id: "evt_orphan_refund",
       type: "credit_note.created",
       created: 1_700_000_123,
-      data: { object: {
-        id: "cn_orphan",
-        invoice: "in_not_recorded",
-        total: 2500,
-        currency: "usd",
-        status: "issued",
-      } },
+      data: {
+        object: {
+          id: "cn_orphan",
+          invoice: "in_not_recorded",
+          total: 2500,
+          currency: "usd",
+          status: "issued",
+        },
+      },
     } as unknown as Parameters<typeof applySubscriptionEvent>[0];
 
     await applySubscriptionEvent(event);
