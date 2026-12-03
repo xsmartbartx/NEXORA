@@ -42,7 +42,34 @@ CREATE TABLE "growth_revenue_integrity_exceptions" (
   "created_at" timestamp with time zone NOT NULL DEFAULT now(),
   "updated_at" timestamp with time zone NOT NULL DEFAULT now(),
   CONSTRAINT "growth_revenue_integrity_source_chk" CHECK ("source" in ('stripe')),
-  CONSTRAINT "growth_revenue_integrity_key_chk" CHECK (length(trim("exception_key")) between 16 and 128),
+  CONSTRAINT "growth_revenue_integrity_key_chk" CHECK ("exception_key" ~ '^[a-f0-9]{64},
+  CONSTRAINT "growth_revenue_integrity_type_chk" CHECK ("exception_type" in ('duplicate_event', 'unmatched_adjustment', 'currency_mismatch', 'invalid_amount', 'ingestion_gap', 'stale_source')),
+  CONSTRAINT "growth_revenue_integrity_severity_chk" CHECK ("severity" in ('info', 'warning', 'critical')),
+  CONSTRAINT "growth_revenue_integrity_status_chk" CHECK ("status" in ('open', 'acknowledged', 'resolved')),
+  CONSTRAINT "growth_revenue_integrity_occurrences_chk" CHECK ("occurrences" > 0),
+  CONSTRAINT "growth_revenue_integrity_detail_chk" CHECK ("detail_code" is null or "detail_code" ~ '^[a-z0-9_:-]{1,80}$'),
+  CONSTRAINT "growth_revenue_integrity_resolution_chk" CHECK (("status" = 'resolved') = ("resolved_at" is not null))
+);
+--> statement-breakpoint
+CREATE UNIQUE INDEX "growth_revenue_integrity_org_key_idx"
+  ON "growth_revenue_integrity_exceptions" USING btree ("org_id", "exception_key");
+--> statement-breakpoint
+CREATE INDEX "growth_revenue_integrity_org_status_severity_idx"
+  ON "growth_revenue_integrity_exceptions" USING btree ("org_id", "status", "severity", "last_seen_at");
+--> statement-breakpoint
+CREATE INDEX "growth_revenue_integrity_org_type_idx"
+  ON "growth_revenue_integrity_exceptions" USING btree ("org_id", "exception_type", "last_seen_at");
+--> statement-breakpoint
+CREATE FUNCTION prevent_growth_revenue_integrity_exception_delete() RETURNS trigger AS $$
+BEGIN
+  RAISE EXCEPTION 'growth_revenue_integrity_exceptions must be resolved, not deleted';
+END;
+$$ LANGUAGE plpgsql;
+--> statement-breakpoint
+CREATE TRIGGER growth_revenue_integrity_exceptions_no_delete
+  BEFORE DELETE ON "growth_revenue_integrity_exceptions"
+  FOR EACH ROW EXECUTE FUNCTION prevent_growth_revenue_integrity_exception_delete();
+),
   CONSTRAINT "growth_revenue_integrity_type_chk" CHECK ("exception_type" in ('duplicate_event', 'unmatched_adjustment', 'currency_mismatch', 'invalid_amount', 'ingestion_gap', 'stale_source')),
   CONSTRAINT "growth_revenue_integrity_severity_chk" CHECK ("severity" in ('info', 'warning', 'critical')),
   CONSTRAINT "growth_revenue_integrity_status_chk" CHECK ("status" in ('open', 'acknowledged', 'resolved')),
