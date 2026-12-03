@@ -71,13 +71,12 @@ export async function getGrowthRevenueReconciliation(
   const adjustmentInvoiceIds = [...new Set(adjustments.map((item) => item.invoiceId))];
   const missingInvoiceIds = adjustmentInvoiceIds.filter((id) => !selectedInvoiceIds.has(id));
 
-  const priorOrOutOfPeriodInvoices = missingInvoiceIds.length
+  const priorInvoiceRows = missingInvoiceIds.length
     ? await db
         .select({
           invoiceId: growthRevenueEvents.stripeInvoiceId,
           amountPaidMinor: growthRevenueEvents.amountPaidMinor,
           currency: growthRevenueEvents.currency,
-          includeInGross: false,
         })
         .from(growthRevenueEvents)
         .where(
@@ -87,6 +86,10 @@ export async function getGrowthRevenueReconciliation(
           ),
         )
     : [];
+  const priorOrOutOfPeriodInvoices = priorInvoiceRows.map((invoice) => ({
+    ...invoice,
+    includeInGross: false as const,
+  }));
 
   return {
     period: {
