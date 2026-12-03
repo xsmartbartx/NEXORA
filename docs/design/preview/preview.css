@@ -1800,7 +1800,8 @@ kbd {
 }
 
 .code-panel .tok-flag {
-  color: hsl(var(--nx-link));
+  /* Not --nx-link: the accent blue means "you can act here", and a flag is not a link. */
+  color: hsl(var(--nx-fg-muted));
 }
 
 .dev-steps {
