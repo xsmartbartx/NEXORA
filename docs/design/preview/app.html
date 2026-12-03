@@ -1052,6 +1052,17 @@
     });
   });
   window.addEventListener("resize", placeInd);
+  /* The page header sticks from 1024px: keep focused and anchored items clear of it (WCAG 2.4.11). */
+  var pageHeader = doc.querySelector(".page-header");
+  function padForHeader() {
+    var sticky = getComputedStyle(pageHeader).position === "sticky";
+    doc.documentElement.style.scrollPaddingTop = sticky
+      ? (doc.getElementById("nx-topbar").offsetHeight + pageHeader.offsetHeight + 16) + "px"
+      : "";
+  }
+  if ("ResizeObserver" in window) new ResizeObserver(padForHeader).observe(pageHeader);
+  window.addEventListener("resize", padForHeader);
+  padForHeader();
   /* Overflowing tab list: fade the edge that has more tabs behind it. */
   var tabList = doc.getElementById("tabs");
   function fadeTabs() {
