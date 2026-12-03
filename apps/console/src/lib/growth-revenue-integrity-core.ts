@@ -86,7 +86,7 @@ export function assessRevenueDataIntegrity(input: {
     .map((stream) => byStream.get(stream)?.lastSuccessAt)
     .filter((date): date is Date => date instanceof Date && Number.isFinite(date.getTime()));
   const freshnessStatus =
-    validHeartbeats.length === 0
+    validHeartbeats.length !== requiredStreams.length
       ? "unknown"
       : validHeartbeats.some((date) => now.getTime() - date.getTime() > staleAfterMs)
         ? "stale"
@@ -103,10 +103,10 @@ export function assessRevenueDataIntegrity(input: {
   const operationalStatus =
     criticalExceptionCount > 0
       ? "critical"
-      : coverageStatus === "unknown" || freshnessStatus === "unknown"
-        ? "unknown"
-        : coverageStatus !== "complete" || freshnessStatus === "stale" || openExceptions.length > 0
-          ? "warning"
+      : coverageStatus === "incomplete" || freshnessStatus === "stale" || openExceptions.length > 0
+        ? "warning"
+        : coverageStatus === "unknown" || freshnessStatus === "unknown"
+          ? "unknown"
           : "healthy";
 
   const oldestOpenExceptionAt = openExceptions.length
