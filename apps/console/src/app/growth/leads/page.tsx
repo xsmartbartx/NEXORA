@@ -140,6 +140,27 @@ export default async function GrowthLeadsPage() {
               <option value="not_required">Not required (document basis)</option>
             </select>
           </label>
+          <label className="grid gap-1.5 text-sm">
+            <span className="font-medium">Analytics consent status</span>
+            <select
+              name="analyticsConsentStatus"
+              defaultValue="unknown"
+              className="rounded-lg border border-border bg-background px-3 py-2"
+            >
+              <option value="unknown">Unknown / not recorded</option>
+              <option value="granted">Granted</option>
+              <option value="denied">Denied</option>
+            </select>
+          </label>
+          <label className="grid gap-1.5 text-sm">
+            <span className="font-medium">Analytics consent evidence / source</span>
+            <input
+              name="analyticsConsentSource"
+              maxLength={200}
+              placeholder="e.g. analytics consent record reference"
+              className="rounded-lg border border-border bg-background px-3 py-2"
+            />
+          </label>
           <label className="grid gap-1.5 text-sm md:col-span-2">
             <span className="font-medium">Consent evidence / source</span>
             <input
@@ -159,8 +180,10 @@ export default async function GrowthLeadsPage() {
           </div>
         </form>
         <p className="mt-3 text-xs leading-5 text-muted-foreground">
-          Consent is stored as evidence, not inferred. A granted status requires a recorded source
-          and timestamp. Registering a lead does not authorise a marketing send.
+          Marketing-message consent and analytics consent are separate records. Neither is inferred
+          from campaign membership. Attribution references can be created only when analytics
+          consent is explicitly recorded as granted with an evidence source. Registering a lead
+          does not authorise a marketing send.
         </p>
       </section>
 
@@ -185,7 +208,8 @@ export default async function GrowthLeadsPage() {
                   <th className="px-4 py-3 font-medium">Company</th>
                   <th className="px-4 py-3 font-medium">Stage</th>
                   <th className="px-4 py-3 font-medium">Acquisition</th>
-                  <th className="px-4 py-3 font-medium">Consent</th>
+                  <th className="px-4 py-3 font-medium">Marketing consent</th>
+                  <th className="px-4 py-3 font-medium">Analytics consent</th>
                   <th className="px-4 py-3 font-medium">Created</th>
                   <th className="px-4 py-3 font-medium">Record touchpoint</th>
                 </tr>
@@ -235,6 +259,9 @@ export default async function GrowthLeadsPage() {
                       ) : null}
                     </td>
                     <td className="px-4 py-3 capitalize">{lead.consentStatus.replace("_", " ")}</td>
+                    <td className="px-4 py-3 capitalize">
+                      {lead.analyticsConsentStatus.replace("_", " ")}
+                    </td>
                     <td className="px-4 py-3 text-muted-foreground">
                       {new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(
                         new Date(lead.createdAt),
