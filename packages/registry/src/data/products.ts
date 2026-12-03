@@ -16,6 +16,7 @@ export const products: Product[] = [
   {
     id: "prod_sentinel",
     slug: "sentinel",
+    path: "linegist",
     name: "Linegist",
     short_name: "Linegist",
     tagline: "Paste a log sample, find the ten lines worth reading.",
@@ -26,8 +27,11 @@ export const products: Product[] = [
     lifecycle: "beta",
     visibility: "public",
     featured: true,
-    url: "https://linegist.onenexora.com/go",
-    app_url: "https://linegist.onenexora.com/app",
+    url: "https://linegist.onenexora.com",
+    // No app_url yet: /app answers 500 for every visitor because the live build has no
+    // Clerk keys. Add it back once /app signs a visitor in; until then the landing page
+    // is the only working entry point.
+    docs_url: "https://linegist.onenexora.com/docs",
     health_source: "https://linegist.onenexora.com/api/health",
     icon: "sentinel",
     owner: "Platform Team",
@@ -35,6 +39,7 @@ export const products: Product[] = [
   {
     id: "prod_cspm",
     slug: "cspm",
+    path: "cspm",
     name: "NEXORA CSPM",
     short_name: "CSPM",
     tagline: "Paste your cloud config, get real findings back.",
@@ -46,14 +51,16 @@ export const products: Product[] = [
     visibility: "public",
     featured: true,
     url: "https://cspm.onenexora.com",
-    app_url: "https://cspm.onenexora.com/app",
-    health_source: "https://cspm.onenexora.com/api/health",
+    app_url: "https://app.cspm.onenexora.com",
+    docs_url: "https://cspm.onenexora.com/docs",
+    health_source: "https://api.cspm.onenexora.com/api/healthz",
     icon: "cspm",
     owner: "Platform Team",
   },
   {
     id: "prod_gateway",
     slug: "gateway",
+    path: "gateway",
     name: "Secure AI Gateway",
     short_name: "Gateway",
     tagline: "A governed front door for every model call your org makes.",
@@ -66,6 +73,9 @@ export const products: Product[] = [
     featured: true,
     url: "https://gateway.onenexora.com",
     app_url: "https://gateway.onenexora.com/app",
+    // Gateway has no docs of its own; its landing page's "Read the quickstart" links here.
+    docs_url: "https://docs.onenexora.com/products#gateway",
+    api_url: "https://gateway-next-api.onenexora.com",
     health_source: "https://gateway-next-api.onenexora.com/v1/health",
     icon: "gateway",
     owner: "Platform Team",
@@ -73,6 +83,7 @@ export const products: Product[] = [
   {
     id: "prod_vigilo",
     slug: "vigilo",
+    path: "vigilo",
     name: "Vigilo",
     short_name: "Vigilo",
     tagline: "Scan any live URL, get a real security and compliance report back.",
@@ -84,6 +95,7 @@ export const products: Product[] = [
     visibility: "public",
     featured: true,
     url: "https://vigilo.onenexora.com",
+    app_url: "https://vigilo.onenexora.com/dashboard",
     health_source: "https://vigilo-api.onenexora.com/healthz",
     icon: "vigilo",
     owner: "Platform Team",
@@ -91,6 +103,7 @@ export const products: Product[] = [
   {
     id: "prod_neurawall",
     slug: "neurawall",
+    path: "neurawall",
     name: "NeuraWall",
     short_name: "NeuraWall",
     tagline: "An AI-assisted firewall that never lets a model silently drop your traffic.",
@@ -102,6 +115,8 @@ export const products: Product[] = [
     visibility: "public",
     featured: true,
     url: "https://neurawall.onenexora.com",
+    app_url: "https://neurawall.onenexora.com/app/",
+    docs_url: "https://neurawall.onenexora.com/docs/",
     health_source: "https://neurawall.onenexora.com/readyz",
     icon: "neurawall",
     owner: "Platform Team",
@@ -109,6 +124,7 @@ export const products: Product[] = [
   {
     id: "prod_codereviewer",
     slug: "codereviewer",
+    path: "codereviewer",
     name: "CodeReviewer",
     short_name: "CodeReviewer",
     tagline: "A Claude review on every GitHub pull request.",
@@ -130,6 +146,7 @@ export const products: Product[] = [
   {
     id: "prod_prism",
     slug: "prism",
+    path: "prism",
     name: "Prism",
     short_name: "Prism",
     tagline: "Spreadsheet reporting you can trust: files in, versioned datasets and charts out.",
@@ -151,6 +168,7 @@ export const products: Product[] = [
   {
     id: "prod_aurex",
     slug: "aurex",
+    path: "aurex",
     name: "AUREX",
     short_name: "AUREX",
     tagline: "A financial research terminal where every number and answer shows its source.",
@@ -167,6 +185,32 @@ export const products: Product[] = [
     pricing_url: "https://aurex.onenexora.com/pricing",
     health_source: "https://aurex.onenexora.com/api/v1/health",
     icon: "aurex",
+    owner: "Platform Team",
+  },
+  // OmniFlow's own site says "In development · early access soon" and that NEXORA sign-in
+  // and billing "arrive with the beta"; its app has public sign-up switched off and its
+  // only call to action is "Request early access" (onenexora.com/company#contact). That is
+  // `alpha` (§5.3: no external accounts yet), kept `internal` like every pre-beta record,
+  // so it shows in Labs and Console, and its product page offers the same contact link.
+  {
+    id: "prod_omniflow",
+    slug: "omniflow",
+    path: "omniflow",
+    name: "OmniFlow",
+    short_name: "OmniFlow",
+    tagline: "Durable workflows without the cluster.",
+    description:
+      "OmniFlow runs workflows that must happen exactly once: each one is a short manifest, checked before it runs, executed from a single container with one SQLite file, and recorded so every step can be explained. Effectful steps carry an idempotency key, so a retry or a crash does not repeat a charge, an email or a deploy; a step can wait for a person's approval; and it keeps a hash-chained audit log. It does not scale across machines. It is in development with early access by request: there is no public sign-up yet and prices are still to be announced. Independently built and hosted with its own accounts — not yet on Core identity/entitlements.",
+    category: "cloud",
+    platform_pillar: "cloud",
+    lifecycle: "alpha",
+    visibility: "internal",
+    featured: false,
+    url: "https://www.omniflow.onenexora.com",
+    app_url: "https://omniflow.onenexora.com",
+    pricing_url: "https://www.omniflow.onenexora.com/pricing.html",
+    health_source: "https://omniflow.onenexora.com/healthz",
+    icon: "omniflow",
     owner: "Platform Team",
   },
 ];
