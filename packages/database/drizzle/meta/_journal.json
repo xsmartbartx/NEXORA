@@ -92,6 +92,55 @@
       "when": 1795615200000,
       "tag": "0012_growth_integrations_workflows",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1795801080000,
+      "tag": "0013_growth_product_profiles",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1795801800000,
+      "tag": "0014_growth_customer_intelligence",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1795802400000,
+      "tag": "0015_growth_segment_product_fits",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1795803000000,
+      "tag": "0016_growth_strategy_recommendations",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1795803600000,
+      "tag": "0017_growth_experiments",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796061600000,
+      "tag": "0018_growth_report_snapshots",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796061660000,
+      "tag": "0019_growth_workflow_leases",
+      "breakpoints": true
     }
   ]
 }

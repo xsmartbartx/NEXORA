@@ -20,7 +20,7 @@ const modules: GrowthModule[] = [
     name: "Products",
     description: "Portfolio context, ICP, positioning and approved product claims.",
     status: "Available",
-    href: "/products",
+    href: "/growth/products",
   },
   {
     name: "Campaigns",
@@ -54,9 +54,46 @@ const modules: GrowthModule[] = [
     href: "/growth/leads",
   },
   {
+    name: "Customer Intelligence",
+    description: "Manage customer segments, buyer personas, pain points and buying signals.",
+    status: "Available",
+    href: "/growth/customer-intelligence",
+  },
+  {
+    name: "Product–Segment Fit",
+    description: "Compare product fit with segment needs and documented evidence.",
+    status: "Available",
+    href: "/growth/product-fit",
+  },
+  {
+    name: "Strategy Intelligence",
+    description: "Generate explainable product and segment strategy recommendations.",
+    status: "Available",
+    href: "/growth/strategy",
+  },
+  {
+    name: "Experimentation",
+    description: "Design approval-gated growth experiments and record measured outcomes.",
+    status: "Available",
+    href: "/growth/experiments",
+  },
+  {
+    name: "Integration Hub",
+    description: "Manage provider inventory and organisation-scoped integration setup requests.",
+    status: "Available",
+    href: "/growth/integrations",
+  },
+  {
+    name: "Workflow Runtime",
+    description: "Inspect workflow queues, worker leases, retries and dead-letter runs.",
+    status: "Available",
+    href: "/growth/automation",
+  },
+  {
     name: "Reports",
-    description: "Generate reproducible weekly and monthly growth snapshots.",
-    status: "Next",
+    description: "Generate immutable weekly, monthly and custom-period growth snapshots.",
+    status: "Available",
+    href: "/growth/reports",
   },
 ];
 
