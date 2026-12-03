@@ -364,12 +364,12 @@
   --nx-text-display-2-tracking: -0.028em;
   --nx-text-display-2-weight: 700;
 
-  --nx-text-headline-size: clamp(2rem, 1.5rem + 2.1vw, 3.5rem); /* 32 -> 56px, section titles */
+  --nx-text-headline-size: clamp(2rem, 1.472rem + 2.254vw, 3.5rem); /* 32px at 375 -> 56px at 1440, section titles */
   --nx-text-headline-line: 1.08;
   --nx-text-headline-tracking: -0.024em;
   --nx-text-headline-weight: 700;
 
-  --nx-text-title-1-size: clamp(1.5rem, 1.25rem + 1.05vw, 2.25rem); /* 24 -> 36px */
+  --nx-text-title-1-size: clamp(1.5rem, 1.236rem + 1.127vw, 2.25rem); /* 24px at 375 -> 36px at 1440 */
   --nx-text-title-1-line: 1.15;
   --nx-text-title-1-tracking: -0.018em;
   --nx-text-title-1-weight: 600;

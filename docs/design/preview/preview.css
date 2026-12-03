@@ -2122,7 +2122,9 @@ kbd {
 
 .segmented__opt[aria-checked="true"] {
   background: hsl(var(--nx-bg-raised));
-  box-shadow: var(--nx-shadow-xs);
+  box-shadow:
+    inset 0 0 0 1px hsl(var(--nx-border-control)),
+    var(--nx-shadow-xs);
   font-weight: 500;
 }
 

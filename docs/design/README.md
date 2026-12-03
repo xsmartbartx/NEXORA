@@ -749,7 +749,8 @@ lists scroll horizontally with fade edges.
 
 For 2–5 mutually exclusive views or values (Monthly/Yearly, Day/Week/Month). Pill track
 `--nx-fill-secondary`, 32px (36 on marketing), 2px inset; the selected segment is a
-`--nx-bg-raised` pill with `--nx-shadow-xs` and `--nx-fg` 500 label; others `--nx-fg` 400. Built as
+`--nx-bg-raised` pill with `--nx-shadow-xs`, a 1px `--nx-border-control` inset outline and a `--nx-fg` 500 label; others `--nx-fg` 400.
+The outline is what meets WCAG 1.4.11 (>= 3:1 against the track); fill, weight and shadow alone do not. Built as
 a radio group (`role="radiogroup"`) when it changes a value, as tabs when it switches panels.
 
 ### Toast
