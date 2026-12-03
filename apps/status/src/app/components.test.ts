@@ -23,7 +23,9 @@ describe("status components", () => {
     for (const product of hidden) {
       expect(products.map((component) => component.name)).not.toContain(product.short_name);
       if (product.health_source) {
-        expect(products.map((component) => component.checkUrl)).not.toContain(product.health_source);
+        expect(products.map((component) => component.checkUrl)).not.toContain(
+          product.health_source,
+        );
       }
     }
   });
