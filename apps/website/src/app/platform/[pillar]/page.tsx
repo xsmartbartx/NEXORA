@@ -46,7 +46,7 @@ export default async function PillarPage(props: PageProps<"/platform/[pillar]">)
 
       {pillar === "security" ? (
         <p className="mt-6 max-w-2xl text-muted-foreground">
-          Sentinel, Vigilo and NeuraWall each cover a different layer — log anomalies, live URL
+          Linegist, Vigilo and NeuraWall each cover a different layer — log anomalies, live URL
           scans, and inference-time traffic — rather than one tool trying to do all three. They are
           separate products today, each with its own setup and billing; nothing here implies a
           shared pipeline between them.

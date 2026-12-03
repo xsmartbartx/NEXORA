@@ -27,7 +27,7 @@ export default function CompanyPage() {
         </p>
         <p>
           NEXORA is early, and says so plainly. The platform foundation, console, billing and the
-          first products — Sentinel, CSPM and Gateway — are live in beta, with deliberately narrow,
+          first products — Linegist, CSPM and Gateway — are live in beta, with deliberately narrow,
           honestly-scoped feature sets. Vigilo, NeuraWall, CodeReviewer, Prism and AUREX are
           independently built and hosted, and further work is in Labs. There is no SLA yet, and we
           publish what is and is not in place on the{" "}

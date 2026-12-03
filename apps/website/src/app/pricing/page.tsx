@@ -5,10 +5,13 @@ import { getPlansForProduct, type NativeProductId, type PlanTier } from "@nexora
 import { getProductBySlug, type Product } from "@nexora/registry";
 import { buttonVariants, cn } from "@nexora/ui";
 
+/** Display names come from the registry: the slug stays "sentinel", the visible name is Linegist. */
+const nameOf = (slug: string): string => registryProduct(slug).short_name;
+
 export const metadata: Metadata = {
   title: "Pricing",
   description:
-    "Sentinel, CSPM and Gateway are each free to start, with independent Starter, Pro, Business and Scale tiers. Vigilo, CodeReviewer, Prism and AUREX start at $0; NeuraWall plans run from $149 a month to dedicated enterprise deployments. Yearly billing saves up to 20%.",
+    "Linegist, CSPM and Gateway are each free to start, with independent Starter, Pro, Business and Scale tiers. Vigilo, CodeReviewer, Prism and AUREX start at $0; NeuraWall plans run from $149 a month to dedicated enterprise deployments. Yearly billing saves up to 20%.",
 };
 
 const consoleUrl = process.env.NEXT_PUBLIC_CONSOLE_URL ?? "https://console.onenexora.com";
@@ -56,6 +59,8 @@ interface Tier {
 }
 
 interface ProductPricing {
+  /** Registry slug: the section's anchor (/pricing#sentinel), so links keep working. */
+  slug: string;
   product: string;
   summary: string;
   tiers: Tier[];
@@ -69,10 +74,10 @@ function formatLimit(limit: number | null | undefined, unit: string): string {
     : `${limit.toLocaleString("en-US")} ${unit} / month`;
 }
 
-const productFeatureLabel: Record<NativeProductId, string> = {
-  sentinel: "Sentinel scans",
-  cspm: "CSPM scans",
-  gateway: "Gateway requests",
+const productFeatureUnit: Record<NativeProductId, string> = {
+  sentinel: "scans",
+  cspm: "scans",
+  gateway: "requests",
 };
 
 const productSummary: Record<NativeProductId, string> = {
@@ -89,14 +94,15 @@ function productTiers(product: NativeProductId): ProductPricing {
   const plans = getPlansForProduct(product);
   const feature = `${product}.scan` in plans[0]!.limits ? `${product}.scan` : "gateway.proxy";
   return {
-    product: productLabel[product],
+    slug: product,
+    product: nameOf(product),
     summary: productSummary[product],
     tiers: plans.map((plan) => ({
       name: plan.name,
       monthlyCents: plan.priceCents.month,
       yearlyCents: plan.priceCents.year,
       features: [
-        formatLimit(plan.limits[feature], productFeatureLabel[product]),
+        formatLimit(plan.limits[feature], `${nameOf(product)} ${productFeatureUnit[product]}`),
         ...(plan.id === "business" ? ["Priority support"] : []),
         ...(plan.id === "scale" ? ["Priority support", "SLA available"] : []),
       ],
@@ -109,12 +115,6 @@ function productTiers(product: NativeProductId): ProductPricing {
   };
 }
 
-const productLabel: Record<NativeProductId, string> = {
-  sentinel: "Sentinel",
-  cspm: "CSPM",
-  gateway: "Gateway",
-};
-
 // Vigilo has its own richer feature list here, but the same two plans and prices as the
 // catalogue (PLANS.vigilo in @nexora/billing and the Vigilo repo's
 // packages/billing/src/vigilo_billing/plans.py). It can be bought in Vigilo itself
@@ -124,7 +124,8 @@ const products: ProductPricing[] = [
   productTiers("cspm"),
   productTiers("gateway"),
   {
-    product: "Vigilo",
+    slug: "vigilo",
+    product: nameOf("vigilo"),
     summary: "Security and compliance scanning for your live web apps.",
     tiers: [
       {
@@ -158,7 +159,8 @@ const products: ProductPricing[] = [
   // Claude: Community uses the offline advisor, Pro the customer's own Anthropic key, Business
   // and Enterprise a monthly call budget (the number is not published until it is decided).
   {
-    product: "NeuraWall",
+    slug: "neurawall",
+    product: nameOf("neurawall"),
     summary: "AI-assisted firewall with human-approved, signed enforcement policy.",
     tiers: [
       {
@@ -235,7 +237,8 @@ const products: ProductPricing[] = [
   // CodeReviewer repository), which bills them through Stripe and enforces the review quota.
   // A plan is per GitHub account (user or organisation) that installs the app. Monthly only.
   {
-    product: "CodeReviewer",
+    slug: "codereviewer",
+    product: nameOf("codereviewer"),
     summary: "A Claude review on every GitHub pull request, with inline fixes and merge checks.",
     tiers: [
       {
@@ -275,7 +278,8 @@ const products: ProductPricing[] = [
   // Prism's plans mirror its own plan table (PLANS in server/services/licensing.py in the Prism
   // repository). A plan is per Prism instance and unlocked with an offline license key.
   {
-    product: "Prism",
+    slug: "prism",
+    product: nameOf("prism"),
     summary:
       "Excel and CSV files in; typed, versioned datasets, charts and share links out — self-hosted or at prism.onenexora.com.",
     tiers: [
@@ -324,7 +328,8 @@ const products: ProductPricing[] = [
   // AUREX's plans mirror its own plan table (PLANS in security/plans.py in the Aurex repository)
   // and the prices it shows on aurex.onenexora.com/pricing. Quant and Enterprise are priced by sales.
   {
-    product: "AUREX",
+    slug: "aurex",
+    product: nameOf("aurex"),
     summary:
       "A financial research terminal: sourced market data, evidence-first answers, portfolios, backtests and an impact graph — at aurex.onenexora.com.",
     tiers: [
@@ -380,91 +385,107 @@ function yearlyDiscountPct(monthlyCents: number, yearlyCents: number): number {
 }
 
 export default function PricingPage() {
+  const bundled = (["sentinel", "cspm", "gateway"] as const).map(nameOf);
   return (
-    <div className="mx-auto max-w-5xl px-6 py-20">
-      <span className="text-sm font-medium text-link">Pricing</span>
-      <h1 className="mt-3 text-4xl font-semibold tracking-tight">Pricing</h1>
-      <p className="mt-4 max-w-2xl text-lg text-pretty text-muted-foreground">
-        Start free. Upgrade when you need more — monthly, or yearly for a discount. Prices in US
-        dollars; cancel anytime.
-      </p>
-      <p className="mt-4 text-sm text-muted-foreground">
-        Using two or three of Sentinel, CSPM and Gateway together?{" "}
-        <Link href="/bundles" className="text-link underline underline-offset-2">
-          Build a bundle
-        </Link>{" "}
-        and check out for one combined, discounted price.
-      </p>
+    <>
+      <section className="p-hero" data-nx-surface="light" aria-labelledby="pricing-title">
+        <div className="nx-container center">
+          <p className="t-eyebrow">{siteConfig.name}</p>
+          <h1 className="t-display-2 mt-3" id="pricing-title">
+            Pricing.
+          </h1>
+          <p className="t-lead mt-6">
+            Start free. Upgrade when you need more — monthly, or yearly for a discount. Prices in US
+            dollars; cancel anytime.
+          </p>
+          <p className="t-body t-muted mt-6">
+            Using two or three of {bundled[0]}, {bundled[1]} and {bundled[2]} together?{" "}
+            <Link href="/bundles" className="text-link underline underline-offset-2">
+              Build a bundle
+            </Link>{" "}
+            and check out for one combined, discounted price.
+          </p>
+        </div>
+      </section>
 
-      <div className="mt-12 flex flex-col gap-16">
-        {products.map((product) => (
-          <section
-            key={product.product}
-            id={product.product.toLowerCase()}
-            className="scroll-mt-24"
-          >
-            <h2 className="text-2xl font-semibold tracking-tight">{product.product}</h2>
-            <p className="mt-2 text-muted-foreground">{product.summary}</p>
-            <div
-              className={cn(
-                "mt-6 grid gap-4 sm:grid-cols-2",
-                product.tiers.length >= 5
-                  ? "lg:grid-cols-5"
-                  : product.tiers.length > 2 && "lg:grid-cols-3",
-              )}
+      <section className="section pt-0" data-nx-surface="light" aria-label="Plans by product">
+        <div className="nx-container flex flex-col gap-16">
+          {products.map((product) => (
+            <section
+              key={product.slug}
+              id={product.slug}
+              className="scroll-mt-28"
+              aria-labelledby={`${product.slug}-title`}
             >
-              {product.tiers.map((tier) => (
-                <div
-                  key={tier.name}
-                  className={cn(
-                    "flex flex-col rounded-xl border bg-card p-6",
-                    tier.highlighted ? "border-primary/60" : "border-border",
-                  )}
-                >
-                  <h3 className="text-lg font-semibold">{tier.name}</h3>
-                  <p className="mt-3">
-                    <span className="text-4xl font-semibold tracking-tight">
-                      {tier.priceLabel ?? formatUsd(tier.monthlyCents)}
-                    </span>
-                    <span className="text-muted-foreground"> / month</span>
-                  </p>
-                  <p className="mt-1 h-5 text-sm text-muted-foreground">
-                    {tier.yearlyNote ??
-                      (tier.yearlyCents > 0
-                        ? `or ${formatUsd(tier.yearlyCents)} / year — save ${yearlyDiscountPct(tier.monthlyCents, tier.yearlyCents)}%`
-                        : "")}
-                  </p>
-                  <ul className="mt-6 flex flex-1 flex-col gap-2 text-sm">
-                    {tier.features.map((feature) => (
-                      <li key={feature} className="flex gap-2">
-                        <span aria-hidden className="text-link">
-                          ✓
-                        </span>
-                        {feature}
-                      </li>
-                    ))}
-                  </ul>
-                  <a
-                    href={tier.cta.href}
+              <h2 className="t-title-1" id={`${product.slug}-title`}>
+                {product.product}
+              </h2>
+              <p className="mt-2 max-w-[var(--nx-container-text)] text-muted-foreground">
+                {product.summary}
+              </p>
+              <div
+                className={cn(
+                  "mt-6 grid gap-4 sm:grid-cols-2",
+                  // Five plans squeeze below ~1200px: wrap them three to a row.
+                  product.tiers.length > 2 && "lg:grid-cols-3",
+                )}
+              >
+                {product.tiers.map((tier) => (
+                  <div
+                    key={tier.name}
                     className={cn(
-                      "mt-6",
-                      buttonVariants({
-                        size: "md",
-                        variant: tier.highlighted ? "primary" : "outline",
-                      }),
-                      // Five tiers to a row leave a narrow card: wrap a long label.
-                      "h-auto min-h-10 px-3 py-2 text-center whitespace-normal",
+                      "flex flex-col rounded-xl border bg-card p-6",
+                      tier.highlighted ? "border-primary/60" : "border-border",
                     )}
                   >
-                    {tier.cta.label}
-                  </a>
-                </div>
-              ))}
-            </div>
-            {product.note && <p className="mt-4 text-sm text-muted-foreground">{product.note}</p>}
-          </section>
-        ))}
-      </div>
-    </div>
+                    <h3 className="text-lg font-semibold">{tier.name}</h3>
+                    <p className="mt-3">
+                      <span className="text-4xl font-semibold tracking-tight">
+                        {tier.priceLabel ?? formatUsd(tier.monthlyCents)}
+                      </span>
+                      <span className="whitespace-nowrap text-muted-foreground"> / month</span>
+                    </p>
+                    <p className="mt-1 min-h-5 text-sm text-muted-foreground">
+                      {tier.yearlyNote ??
+                        (tier.yearlyCents > 0
+                          ? `or ${formatUsd(tier.yearlyCents)} / year — save ${yearlyDiscountPct(tier.monthlyCents, tier.yearlyCents)}%`
+                          : "")}
+                    </p>
+                    <ul className="mt-6 flex flex-1 flex-col gap-2 text-sm">
+                      {tier.features.map((feature) => (
+                        <li key={feature} className="flex gap-2">
+                          <span aria-hidden className="text-link">
+                            ✓
+                          </span>
+                          {feature}
+                        </li>
+                      ))}
+                    </ul>
+                    <a
+                      href={tier.cta.href}
+                      className={cn(
+                        "mt-6",
+                        buttonVariants({
+                          size: "md",
+                          variant: tier.highlighted ? "primary" : "outline",
+                        }),
+                        "h-auto min-h-10 px-3 py-2 text-center whitespace-normal",
+                      )}
+                    >
+                      {tier.cta.label}
+                    </a>
+                  </div>
+                ))}
+              </div>
+              {product.note && (
+                <p className="mt-4 max-w-[var(--nx-container-text)] text-sm text-muted-foreground">
+                  {product.note}
+                </p>
+              )}
+            </section>
+          ))}
+        </div>
+      </section>
+    </>
   );
 }
