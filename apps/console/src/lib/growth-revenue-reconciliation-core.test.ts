@@ -56,6 +56,20 @@ describe("Growth revenue reconciliation", () => {
     });
   });
 
+  it("uses prior-period invoices only to validate refunds, not to inflate period gross", () => {
+    const result = reconcileGrowthRevenue(
+      [{ invoiceId: "in_old", amountPaidMinor: 9_000, currency: "usd", includeInGross: false }],
+      [{ invoiceId: "in_old", adjustmentType: "refund", status: "succeeded", amountMinor: 1_000, currency: "usd" }],
+    );
+
+    expect(result.invoiceCount).toBe(0);
+    expect(result.currencies[0]).toMatchObject({
+      grossPaidMinor: 0,
+      succeededRefundMinor: 1_000,
+      netCashCollectedMinor: -1_000,
+    });
+  });
+
   it("does not represent an empty ledger as verified zero revenue", () => {
     expect(reconcileGrowthRevenue([], [])).toMatchObject({
       quality: "unavailable",
