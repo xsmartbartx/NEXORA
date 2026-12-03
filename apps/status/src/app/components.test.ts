@@ -1,21 +1,37 @@
 import { describe, expect, it } from "vitest";
-import { getAllProducts } from "@nexora/registry";
+import { getAllProducts, getPublicProducts } from "@nexora/registry";
 import { components } from "./components";
 
 const products = components.filter((component) => component.category === "products");
 
 describe("status components", () => {
-  it("lists every registry product that declares a health source", () => {
-    const expected = getAllProducts().filter((p) => p.health_source && p.lifecycle !== "retired");
+  it("lists every public beta or production product that declares a health source", () => {
+    const expected = getPublicProducts().filter(
+      (p) => p.health_source && (p.lifecycle === "beta" || p.lifecycle === "production"),
+    );
     expect(expected.length).toBeGreaterThan(0);
     for (const product of expected) {
       expect(products).toContainEqual(expect.objectContaining({ checkUrl: product.health_source }));
     }
   });
 
+  it("keeps alpha and internal products off the public page", () => {
+    const hidden = getAllProducts().filter(
+      (p) => p.visibility !== "public" || (p.lifecycle !== "beta" && p.lifecycle !== "production"),
+    );
+    expect(hidden.map((p) => p.slug)).toContain("omniflow");
+    for (const product of hidden) {
+      expect(products.map((component) => component.name)).not.toContain(product.short_name);
+      if (product.health_source) {
+        expect(products.map((component) => component.checkUrl)).not.toContain(
+          product.health_source,
+        );
+      }
+    }
+  });
+
   it("probes each product at its registry health source", () => {
     const byName = new Map(products.map((component) => [component.name, component.checkUrl]));
-    expect(byName.get("OmniFlow")).toBe("https://omniflow.onenexora.com/healthz");
     expect(byName.get("CSPM")).toBe("https://api.cspm.onenexora.com/api/healthz");
     // Vigilo's site and API are separate apps, so both stay probed, as before.
     expect(byName.get("Vigilo")).toBe("https://vigilo.onenexora.com");
