@@ -687,7 +687,7 @@
     fly.addEventListener("mouseenter", cancelClose);
     fly.addEventListener("mouseleave", function () { if (flyOpen()) scheduleClose(); });
   }
-  scrim.addEventListener("click", function () { setFly(false); setSearch(false); });
+  scrim.addEventListener("click", function () { setFly(false, true); setSearch(false, true); }); /* the scrim returns focus to the trigger, like Esc */
 
   /* 4. Search: combobox + listbox, opened by the button, "/" or Ctrl/Cmd+K. */
   var sBtn = doc.querySelector("[data-nx-search-open]");
