@@ -38,6 +38,23 @@ describe("Revenue data integrity", () => {
     expect(result.operationalStatus).toBe("warning");
   });
 
+  it("does not mark freshness as fresh when one required stream has no heartbeat", () => {
+    const result = assessRevenueDataIntegrity({
+      periodEnd,
+      now,
+      watermarks: [
+        { stream: "invoice_paid", status: "healthy", coveredThrough: periodEnd, lastSuccessAt: now, consecutiveFailures: 0 },
+        { stream: "revenue_adjustment", status: "unknown", coveredThrough: null, lastSuccessAt: null, consecutiveFailures: 1 },
+      ],
+      exceptions: [],
+    });
+    expect(result).toMatchObject({
+      coverageStatus: "incomplete",
+      freshnessStatus: "unknown",
+      operationalStatus: "warning",
+    });
+  });
+
   it("reports unknown when no source watermarks exist", () => {
     const result = assessRevenueDataIntegrity({ periodEnd, now, watermarks: [], exceptions: [] });
     expect(result).toMatchObject({
