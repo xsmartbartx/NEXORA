@@ -15,6 +15,13 @@ type WatermarkRow = {
   consecutive_failures: number;
 };
 
+type ExceptionSummaryRow = {
+  open_exception_count: string | number;
+  critical_exception_count: string | number;
+  oldest_open_exception_at: Date | string | null;
+  exception_counts_by_type: Record<string, number> | null;
+};
+
 type ExceptionRow = {
   exception_type: string;
   severity: "info" | "warning" | "critical";
@@ -36,7 +43,7 @@ export async function getGrowthRevenueIntegrity(periodEnd: Date) {
   }
   const { orgId } = await requireOrg();
 
-  const [watermarkRows, exceptionRows] = await Promise.all([
+  const [watermarkRows, exceptionRows, summaryRows] = await Promise.all([
     db.execute<WatermarkRow>(sql`
       select stream, status, covered_through, last_success_at, consecutive_failures
       from growth_revenue_ingestion_watermarks
