@@ -120,11 +120,11 @@ export default function SecurityArchitecturePage() {
 
       <p className="mt-12 text-sm text-muted-foreground">
         See the{" "}
-        <Link href="/legal/security" className="text-link hover:underline">
+        <Link href="/legal/security" className="text-link underline underline-offset-2">
           Security Statement
         </Link>{" "}
         for the vulnerability-reporting policy, or the live{" "}
-        <a href="https://status.onenexora.com" className="text-link hover:underline">
+        <a href="https://status.onenexora.com" className="text-link underline underline-offset-2">
           status page
         </a>
         .

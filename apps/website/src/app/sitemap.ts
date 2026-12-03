@@ -29,12 +29,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const pillarRoutes = platformPillarSlugs.map((pillar) => `/platform/${pillar}`);
   const solutionRoutes = solutions.map((solution) => `/solutions/${solution.slug}`);
-  // Vigilo's and NeuraWall's pages redirect to their own sites (next.config.ts), so they are
-  // not listed here.
-  const productRoutes = getPublicProducts()
-    .filter((product) => product.slug !== "vigilo" && product.slug !== "neurawall")
-    .map((product) => productHref(product));
-  const experimentRoutes = getExperiments().map((experiment) => experiment.link);
+  // Every public product's page, at /<path> (ADR-0018).
+  const productRoutes = getPublicProducts().map((product) => productHref(product));
+  // Only experiments on this site: the rest link out (e.g. to GitHub) and are not our URLs.
+  const experimentRoutes = getExperiments()
+    .map((experiment) => experiment.link)
+    .filter((link) => link.startsWith("/") && !link.startsWith("//"));
 
   const routes = [
     ...staticRoutes,
