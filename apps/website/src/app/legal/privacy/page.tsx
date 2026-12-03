@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { siteConfig } from "@/lib/site-config";
 import { LegalDraftNotice } from "@/components/legal-draft-notice";
 
@@ -170,9 +171,9 @@ export default function PrivacyPage() {
       <h2 className={h2}>7. Security</h2>
       <p className={p}>
         See our{" "}
-        <a href="/legal/security" className="text-link hover:underline">
+        <Link href="/legal/security" className="text-link hover:underline">
           Security Statement
-        </a>{" "}
+        </Link>{" "}
         for the concrete practices in place. No method of transmission or storage is completely
         secure, and we cannot guarantee absolute security.
       </p>

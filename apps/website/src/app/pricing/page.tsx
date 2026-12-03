@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { siteConfig } from "@/lib/site-config";
 import { getPlansForProduct, type NativeProductId, type PlanTier } from "@nexora/billing/plans";
 import { getProductBySlug, type Product } from "@nexora/registry";
@@ -389,9 +390,9 @@ export default function PricingPage() {
       </p>
       <p className="mt-4 text-sm text-muted-foreground">
         Using two or three of Sentinel, CSPM and Gateway together?{" "}
-        <a href="/bundles" className="text-link hover:underline">
+        <Link href="/bundles" className="text-link hover:underline">
           Build a bundle
-        </a>{" "}
+        </Link>{" "}
         and check out for one combined, discounted price.
       </p>
 

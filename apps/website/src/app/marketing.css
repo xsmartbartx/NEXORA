@@ -1118,3 +1118,64 @@
     letter-spacing: var(--nx-text-title-1-tracking);
   }
 }
+
+/*
+ * Additions for the registry-driven product template (app/[product]): the
+ * preview hand-drew one page (Vigilo); these let the same sections take any
+ * product's record.
+ */
+@layer components {
+  /* Hero visual for products without a full-size drawing: the tile art on a stage. */
+  .p-stage {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--nx-radius-2xl);
+    background:
+      radial-gradient(120% 90% at 50% 100%, hsl(var(--art) / 0.18), hsl(var(--art) / 0) 70%),
+      hsl(var(--nx-bg-subtle));
+    box-shadow: var(--nx-shadow-lg);
+    overflow: hidden;
+  }
+
+  .p-stage > svg {
+    width: 72%;
+    height: auto;
+  }
+
+  .oversized.is-stage {
+    max-width: 56rem;
+  }
+
+  @media (min-width: 1024px) {
+    .highlights.is-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .resources.is-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .resources.is-4 {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  .rcard .mono {
+    overflow-wrap: anywhere;
+  }
+
+  /* Inline `code` in registry prose (descriptions use Markdown backticks). */
+  .prose-code code {
+    padding: 0.1em 0.35em;
+    border-radius: var(--nx-radius-xs);
+    background: hsl(var(--nx-fill-secondary));
+    font-family: var(--nx-font-mono);
+    font-size: 0.875em;
+  }
+
+  .pillar .badge {
+    margin-left: var(--nx-space-2);
+    vertical-align: middle;
+  }
+}

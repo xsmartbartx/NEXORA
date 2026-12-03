@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import { GoogleAnalytics } from "@next/third-parties/google";
+import Link from "next/link";
+import { GlobalBar, GlobalFooter } from "@nexora/chrome";
 import "./globals.css";
-import { SiteHeader } from "@/components/site-header";
-import { SiteFooter } from "@/components/site-footer";
+import { inter, interExtended } from "./fonts";
 import { JsonLd } from "@/components/json-ld";
+import { RevealObserver } from "@/components/reveal-observer";
+import { chromeConfig } from "@/lib/chrome-config";
 import { siteConfig } from "@/lib/site-config";
 
 // Unset locally/in preview builds — GoogleAnalytics is only rendered when
@@ -33,8 +36,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className="h-full antialiased">
-      <body className="flex min-h-full flex-col bg-background text-foreground">
+    <html lang="en" className={`${inter.variable} ${interExtended.variable}`}>
+      <body className="flex min-h-dvh flex-col">
         <JsonLd
           data={{
             "@context": "https://schema.org",
@@ -52,9 +55,20 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             url: siteConfig.siteUrl,
           }}
         />
-        <SiteHeader />
-        <main className="flex flex-1 flex-col">{children}</main>
-        <SiteFooter />
+        <GlobalBar config={chromeConfig} />
+        <main id="main" className="flex flex-1 flex-col">
+          {children}
+        </main>
+        <GlobalFooter
+          config={chromeConfig}
+          notice={
+            <>
+              <Link href="/legal/terms">Terms</Link> and <Link href="/legal/privacy">Privacy</Link>{" "}
+              are drafts, not yet reviewed by a lawyer.
+            </>
+          }
+        />
+        <RevealObserver />
       </body>
       {gaMeasurementId ? <GoogleAnalytics gaId={gaMeasurementId} /> : null}
     </html>

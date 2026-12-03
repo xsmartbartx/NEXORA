@@ -127,11 +127,11 @@ export function getProductDocSections(productSlug: string): ProductDocSection[] 
 }
 
 /**
- * Internal route for a product's detail page. Distinct from `product.url`
- * (the product's eventual subdomain root, per R-1/R-2) which is not live
- * until the subdomain is provisioned and the product passes the Tenant
- * Contract (§4.3) — until then every internal link uses this route instead.
+ * Route of a product's page on the apex site. A public product's page is
+ * onenexora.com/<path> (ADR-0017); records that are not public (Labs-stage
+ * products) keep their page at /products/<slug>. Distinct from `product.url`,
+ * the product's own site.
  */
 export function productHref(product: Product): string {
-  return `/products/${product.slug}`;
+  return isPublic(product) ? `/${product.path}` : `/products/${product.slug}`;
 }
