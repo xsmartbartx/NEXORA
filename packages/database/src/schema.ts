@@ -1111,9 +1111,24 @@ export const growthRevenueAdjustments = pgTable(
     check(
       "growth_revenue_adjustments_currency_chk",
       sql`${table.currency} ~ '^[a-z]{3}
-`,
+    ),
+  ],
+);
+export type GrowthRevenueAdjustment = typeof growthRevenueAdjustments.$inferSelect;
+export type NewGrowthRevenueAdjustment = typeof growthRevenueAdjustments.$inferInsert;`,
     ),
   ],
 );
 export type GrowthRevenueAdjustment = typeof growthRevenueAdjustments.$inferSelect;
 export type NewGrowthRevenueAdjustment = typeof growthRevenueAdjustments.$inferInsert;
+
+export {
+  growthRevenueIngestionWatermarks,
+  growthRevenueIntegrityExceptions,
+} from "./growth-revenue-integrity-schema";
+export type {
+  GrowthRevenueIngestionWatermark,
+  NewGrowthRevenueIngestionWatermark,
+  GrowthRevenueIntegrityException,
+  NewGrowthRevenueIntegrityException,
+} from "./growth-revenue-integrity-schema";
