@@ -1192,7 +1192,7 @@
     if (ink) { app.setAttribute("data-nx-surface", "ink"); topbar.setAttribute("data-nx-surface", "dark"); topbar.setAttribute("data-nx-lock", ""); }
     else { app.removeAttribute("data-nx-surface"); topbar.removeAttribute("data-nx-surface"); topbar.removeAttribute("data-nx-lock"); }
     doc.documentElement.style.colorScheme = ink ? "dark" : "light";
-    doc.body.style.backgroundColor = ink ? "hsl(228 9.8% 10%)" : "";
+    doc.body.style.backgroundColor = ink ? getComputedStyle(app).backgroundColor : "";
     store("nx-preview-surface", v);
   }
   var seg = doc.getElementById("surface");
