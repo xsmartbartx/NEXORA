@@ -1,0 +1,26 @@
+/**
+ * Inter Variable for products that are not Next apps (plain CSS, Vite, static
+ * sites). Serve the files from the product's own origin under /fonts/ so a
+ * strict CSP (font-src 'self') passes: copy
+ * @fontsource-variable/inter/files/inter-latin-opsz-normal.woff2 and
+ * inter-latin-opsz-italic.woff2 as InterVariable.woff2 and
+ * InterVariable-Italic.woff2, with the package's LICENSE as OFL.txt.
+ *
+ * Next apps do not import this file: they use next/font/local (see
+ * apps/website/src/app/fonts.ts), which self-hosts the same file.
+ */
+@font-face {
+  font-family: "Inter Variable";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/InterVariable.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Inter Variable";
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/InterVariable-Italic.woff2") format("woff2");
+}

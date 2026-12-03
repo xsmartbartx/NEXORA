@@ -1,0 +1,648 @@
+/**
+ * NEXORA design tokens (design language v1).
+ *
+ * One token set serves the marketing site, the product pages and every dense
+ * dashboard. Spec: docs/design/README.md on the design/nexora-design-language
+ * branch; ADR-0017. Contrast proof: packages/chrome/contrast.json (regenerate
+ * with `node scripts/contrast.mjs` in packages/chrome after changing any
+ * colour; CI runs it with --check through src/contrast.test.ts).
+ *
+ * Conventions
+ * - Every token is a `--nx-*` custom property.
+ * - Colours are HSL triplets without the hsl() wrapper, so they compose as
+ *   `hsl(var(--nx-fg))` and take opacity as `hsl(var(--nx-fg) / 0.5)`.
+ *   The hex in each comment is the exact sRGB value of the triplet.
+ * - The page is light. Sections opt into another surface with
+ *   data-nx-surface="light" | "grey" | "dark" | "ink". Every colour token is
+ *   redeclared on each scope, so anything nested inside a scope (including
+ *   Tailwind utilities from theme.css) picks the right value. There is no
+ *   prefers-color-scheme switching anywhere.
+ * - Colour tokens never reference other tokens with var(): custom properties
+ *   resolve where they are declared, so a derived token on :root would keep the
+ *   light value inside a dark section.
+ * - Font files are self-hosted (Inter Variable, SIL OFL 1.1). Next apps load
+ *   it with next/font/local from @fontsource-variable/inter and put its
+ *   family first in --nx-font-sans; plain-CSS apps use fonts.css. No system
+ *   font file is ever shipped.
+ */
+
+/* ------------------------------------------------------------------------- */
+/* Colour: light (the default page and the explicit light scope)              */
+/* ------------------------------------------------------------------------- */
+:root,
+[data-nx-surface="light"] {
+  color-scheme: light;
+
+  /* Surfaces */
+  --nx-bg: 0 0% 100%; /* #ffffff */
+  --nx-bg-subtle: 220 17.6% 96.7%; /* #f5f6f8 */
+  --nx-bg-raised: 0 0% 100%; /* #ffffff */
+  --nx-bg-hover: 220 18.7% 93.7%; /* #eceef2 */
+  --nx-bg-selected: 221.1 70.4% 94.7%; /* #e8eefb */
+  --nx-fill-secondary: 220 18.7% 93.7%; /* #eceef2 */
+  --nx-fill-secondary-hover: 217.5 16% 90.2%; /* #e2e5ea */
+
+  /* Text and lines */
+  --nx-fg: 240 7.9% 12.4%; /* #1d1d22 */
+  --nx-fg-muted: 226.7 4.2% 41.8%; /* #66686f */
+  --nx-fg-disabled: 222 5.9% 66.7%; /* #a5a8af */
+  --nx-hairline: 222.9 12.3% 88.8%; /* #dfe1e6 */
+  --nx-control-border: 221.5 5.5% 53.5%; /* #82868f */
+
+  /* The one accent: links, primary buttons, focus, selection */
+  --nx-accent: 216.4 91.2% 44.3%; /* #0a5bd8 */
+  --nx-accent-hover: 215.3 100% 39%; /* #0052c7 */
+  --nx-accent-fg: 0 0% 100%; /* #ffffff */
+  --nx-accent-tint: 221.1 70.4% 94.7%; /* #e8eefb */
+  --nx-link: 216.4 91.2% 44.3%; /* #0a5bd8 */
+  --nx-link-hover: 215.3 100% 39%; /* #0052c7 */
+  --nx-focus: 216.4 91.2% 44.3%; /* #0a5bd8 */
+
+  /* Status */
+  --nx-success: 142.7 71.4% 26.1%; /* #137237 */
+  --nx-success-tint: 143.1 35.1% 92.7%; /* #e6f3eb */
+  --nx-warning: 33.5 100% 30.2%; /* #9a5600 */
+  --nx-warning-tint: 34.6 76.5% 93.3%; /* #fbf0e1 */
+  --nx-danger: 1.8 73.2% 45.3%; /* #c8241f */
+  --nx-danger-tint: 3.3 75% 95.3%; /* #fcebea */
+  --nx-danger-fill: 1.8 73.2% 45.3%; /* #c8241f */
+  --nx-danger-fill-hover: 1.7 74.1% 37.8%; /* #a81d19 */
+  --nx-danger-fill-fg: 0 0% 100%; /* #ffffff */
+  --nx-danger-on: 0 0% 100%; /* #ffffff */
+
+  /* Severity (findings, alerts); always paired with a label or icon */
+  --nx-sev-critical: 350.7 81.7% 38.6%; /* #b3122b */
+  --nx-sev-critical-tint: 350.5 70.4% 94.7%; /* #fbe8eb */
+  --nx-sev-high: 17.2 88.8% 38.4%; /* #b93d0b */
+  --nx-sev-high-tint: 20.9 85.2% 94.7%; /* #fdeee6 */
+  --nx-sev-medium: 33.5 100% 30.2%; /* #9a5600 */
+  --nx-sev-medium-tint: 34.6 76.5% 93.3%; /* #fbf0e1 */
+  --nx-sev-low: 216.4 91.2% 44.3%; /* #0a5bd8 */
+  --nx-sev-low-tint: 221.1 70.4% 94.7%; /* #e8eefb */
+  --nx-sev-info: 226.7 4.2% 41.8%; /* #66686f */
+  --nx-sev-info-tint: 220 10.3% 94.3%; /* #eff0f2 */
+
+  /* Chart series, in this order */
+  --nx-chart-1: 216.4 91.2% 44.3%; /* #0a5bd8 */
+  --nx-chart-2: 172.2 80.4% 30%; /* #0f8a7a */
+  --nx-chart-3: 17.2 88.8% 38.4%; /* #b93d0b */
+  --nx-chart-4: 259.1 62.2% 57.5%; /* #7a4fd6 */
+  --nx-chart-5: 329.8 66.8% 41.4%; /* #b0236a */
+  --nx-chart-6: 47.4 100% 27.1%; /* #8a6d00 */
+
+  /* Chrome */
+  --nx-topbar-bg: 0 0% 100%; /* #ffffff */
+  --nx-scrim: 240 12% 4.9%; /* #0b0b0e */
+}
+
+/* Grey band: alternating marketing sections, app canvas behind white cards. */
+[data-nx-surface="grey"] {
+  color-scheme: light;
+
+  /* Surfaces */
+  --nx-bg: 220 17.6% 96.7%; /* #f5f6f8 */
+  --nx-bg-subtle: 220 18.7% 93.7%; /* #eceef2 */
+  --nx-bg-raised: 0 0% 100%; /* #ffffff */
+  --nx-bg-hover: 222.9 16.3% 91.6%; /* #e6e8ed */
+  --nx-bg-selected: 222.9 60% 93.1%; /* #e3e9f8 */
+  --nx-fill-secondary: 222.9 16.3% 91.6%; /* #e6e8ed */
+  --nx-fill-secondary-hover: 220 14.8% 88%; /* #dcdfe5 */
+
+  /* Text and lines */
+  --nx-fg: 240 7.9% 12.4%; /* #1d1d22 */
+  --nx-fg-muted: 226.7 4.5% 39.4%; /* #606269 */
+  --nx-fg-disabled: 222 5.7% 65.5%; /* #a2a5ac */
+  --nx-hairline: 220 13.4% 86.9%; /* #d9dce2 */
+  --nx-control-border: 221.5 5.3% 52%; /* #7e828b */
+
+  /* The one accent: links, primary buttons, focus, selection */
+  --nx-accent: 216.4 91.2% 44.3%; /* #0a5bd8 */
+  --nx-accent-hover: 215.3 100% 39%; /* #0052c7 */
+  --nx-accent-fg: 0 0% 100%; /* #ffffff */
+  --nx-accent-tint: 221.1 70.4% 94.7%; /* #e8eefb */
+  --nx-link: 216.4 91.2% 44.3%; /* #0a5bd8 */
+  --nx-link-hover: 215.3 100% 39%; /* #0052c7 */
+  --nx-focus: 216.4 91.2% 44.3%; /* #0a5bd8 */
+
+  /* Status */
+  --nx-success: 142.7 71.4% 26.1%; /* #137237 */
+  --nx-success-tint: 143.1 35.1% 92.7%; /* #e6f3eb */
+  --nx-warning: 33.5 100% 30.2%; /* #9a5600 */
+  --nx-warning-tint: 34.6 76.5% 93.3%; /* #fbf0e1 */
+  --nx-danger: 1.8 73.2% 45.3%; /* #c8241f */
+  --nx-danger-tint: 3.3 75% 95.3%; /* #fcebea */
+  --nx-danger-fill: 1.8 73.2% 45.3%; /* #c8241f */
+  --nx-danger-fill-hover: 1.7 74.1% 37.8%; /* #a81d19 */
+  --nx-danger-fill-fg: 0 0% 100%; /* #ffffff */
+  --nx-danger-on: 0 0% 100%; /* #ffffff */
+
+  /* Severity (findings, alerts); always paired with a label or icon */
+  --nx-sev-critical: 350.7 81.7% 38.6%; /* #b3122b */
+  --nx-sev-critical-tint: 350.5 70.4% 94.7%; /* #fbe8eb */
+  --nx-sev-high: 17.2 88.8% 38.4%; /* #b93d0b */
+  --nx-sev-high-tint: 20.9 85.2% 94.7%; /* #fdeee6 */
+  --nx-sev-medium: 33.5 100% 30.2%; /* #9a5600 */
+  --nx-sev-medium-tint: 34.6 76.5% 93.3%; /* #fbf0e1 */
+  --nx-sev-low: 216.4 91.2% 44.3%; /* #0a5bd8 */
+  --nx-sev-low-tint: 221.1 70.4% 94.7%; /* #e8eefb */
+  --nx-sev-info: 226.7 4.5% 39.4%; /* #606269 */
+  --nx-sev-info-tint: 220 18.7% 93.7%; /* #eceef2 */
+
+  /* Chart series, in this order */
+  --nx-chart-1: 216.4 91.2% 44.3%; /* #0a5bd8 */
+  --nx-chart-2: 172.2 80.4% 30%; /* #0f8a7a */
+  --nx-chart-3: 17.2 88.8% 38.4%; /* #b93d0b */
+  --nx-chart-4: 259.1 62.2% 57.5%; /* #7a4fd6 */
+  --nx-chart-5: 329.8 66.8% 41.4%; /* #b0236a */
+  --nx-chart-6: 47.4 100% 27.1%; /* #8a6d00 */
+
+  /* Chrome */
+  --nx-topbar-bg: 0 0% 100%; /* #ffffff */
+  --nx-scrim: 240 12% 4.9%; /* #0b0b0e */
+}
+
+/* Dark band: marketing feature sections and immersive hero visuals. */
+[data-nx-surface="dark"] {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --nx-bg: 240 12% 4.9%; /* #0b0b0e */
+  --nx-bg-subtle: 228 11.1% 8.8%; /* #141519 */
+  --nx-bg-raised: 228 9.8% 10%; /* #17181c */
+  --nx-bg-hover: 230 7.7% 15.3%; /* #24252a */
+  --nx-bg-selected: 220 47% 16.3%; /* #16233d */
+  --nx-fill-secondary: 230 7.7% 15.3%; /* #24252a */
+  --nx-fill-secondary-hover: 225 8% 19.6%; /* #2e3036 */
+
+  /* Text and lines */
+  --nx-fg: 220 13% 95.5%; /* #f2f3f5 */
+  --nx-fg-muted: 223.6 6.4% 66.1%; /* #a3a6ae */
+  --nx-fg-disabled: 222 5.2% 38%; /* #5c5f66 */
+  --nx-hairline: 231.4 7.4% 18.6%; /* #2c2d33 */
+  --nx-control-border: 221.5 5.6% 45.7%; /* #6e727b */
+
+  /* The one accent: links, primary buttons, focus, selection */
+  --nx-accent: 219.1 86.8% 55.3%; /* #2a6ff0 */
+  --nx-accent-hover: 219 75.5% 49.6%; /* #1f62de */
+  --nx-accent-fg: 0 0% 100%; /* #ffffff */
+  --nx-accent-tint: 220 47% 16.3%; /* #16233d */
+  --nx-link: 216.6 100% 67.8%; /* #5b9bff */
+  --nx-link-hover: 216.9 100% 76.1%; /* #85b4ff */
+  --nx-focus: 216.6 100% 67.8%; /* #5b9bff */
+
+  /* Status */
+  --nx-success: 142.8 57.7% 48.2%; /* #34c26a */
+  --nx-success-tint: 144.4 47.4% 11.2%; /* #0f2a1a */
+  --nx-warning: 36.3 85.8% 58.4%; /* #f0a83a */
+  --nx-warning-tint: 36 48.4% 12.2%; /* #2e2210 */
+  --nx-danger: 3.1 100% 69.4%; /* #ff6b63 */
+  --nx-danger-tint: 3.6 45.2% 14.3%; /* #351614 */
+  --nx-danger-fill: 2 71.5% 49.6%; /* #d92a24 */
+  --nx-danger-fill-hover: 1.8 73.2% 45.3%; /* #c8241f */
+  --nx-danger-fill-fg: 0 0% 100%; /* #ffffff */
+  --nx-danger-on: 240 12% 4.9%; /* #0b0b0e */
+
+  /* Severity (findings, alerts); always paired with a label or icon */
+  --nx-sev-critical: 351.1 100% 71%; /* #ff6b81 */
+  --nx-sev-critical-tint: 349.5 52.6% 14.9%; /* #3a1219 */
+  --nx-sev-high: 20.8 100% 64.9%; /* #ff8a4c */
+  --nx-sev-high-tint: 18.6 63.6% 12.9%; /* #36190c */
+  --nx-sev-medium: 36.3 85.8% 58.4%; /* #f0a83a */
+  --nx-sev-medium-tint: 36 48.4% 12.2%; /* #2e2210 */
+  --nx-sev-low: 216.6 100% 67.8%; /* #5b9bff */
+  --nx-sev-low-tint: 220 47% 16.3%; /* #16233d */
+  --nx-sev-info: 223.6 6.4% 66.1%; /* #a3a6ae */
+  --nx-sev-info-tint: 230 7.7% 15.3%; /* #24252a */
+
+  /* Chart series, in this order */
+  --nx-chart-1: 216.6 100% 67.8%; /* #5b9bff */
+  --nx-chart-2: 171.1 61.3% 47.6%; /* #2fc4ae */
+  --nx-chart-3: 20.8 100% 64.9%; /* #ff8a4c */
+  --nx-chart-4: 254.4 100% 77.1%; /* #a68aff */
+  --nx-chart-5: 332.2 84% 68.2%; /* #f26aa9 */
+  --nx-chart-6: 46.8 65.3% 53.7%; /* #d6b43c */
+
+  /* Chrome */
+  --nx-topbar-bg: 228 9.8% 10%; /* #17181c */
+  --nx-scrim: 0 0% 0%; /* #000000 */
+}
+
+/* Ink band: softer dark used for security sections, code panels and terminals. */
+[data-nx-surface="ink"] {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --nx-bg: 228 9.8% 10%; /* #17181c */
+  --nx-bg-subtle: 230 9.4% 12.5%; /* #1d1e23 */
+  --nx-bg-raised: 230 7.7% 15.3%; /* #24252a */
+  --nx-bg-hover: 225 8.7% 18%; /* #2a2c32, lighter would drop the accent below 3:1 */
+  --nx-bg-selected: 218.6 44.7% 18.4%; /* #1a2944 */
+  --nx-fill-secondary: 225 8% 19.6%; /* #2e3036 */
+  --nx-fill-secondary-hover: 226.7 7.4% 23.7%; /* #383a41 */
+
+  /* Text and lines */
+  --nx-fg: 220 13% 95.5%; /* #f2f3f5 */
+  --nx-fg-muted: 223.6 6.7% 68%; /* #a8abb3 */
+  --nx-fg-disabled: 222 4.9% 40.4%; /* #62656c */
+  --nx-hairline: 225 7.1% 22%; /* #34363c */
+  --nx-control-border: 221.5 5.1% 50.4%; /* #7a7e87 */
+
+  /* The one accent: links, primary buttons, focus, selection */
+  --nx-accent: 219.1 86.8% 55.3%; /* #2a6ff0 */
+  --nx-accent-hover: 219 75.5% 49.6%; /* #1f62de */
+  --nx-accent-fg: 0 0% 100%; /* #ffffff */
+  --nx-accent-tint: 220 47% 16.3%; /* #16233d */
+  --nx-link: 216.6 100% 67.8%; /* #5b9bff */
+  --nx-link-hover: 216.9 100% 76.1%; /* #85b4ff */
+  --nx-focus: 216.6 100% 67.8%; /* #5b9bff */
+
+  /* Status */
+  --nx-success: 142.8 57.7% 48.2%; /* #34c26a */
+  --nx-success-tint: 144.4 47.4% 11.2%; /* #0f2a1a */
+  --nx-warning: 36.3 85.8% 58.4%; /* #f0a83a */
+  --nx-warning-tint: 36 48.4% 12.2%; /* #2e2210 */
+  --nx-danger: 3.1 100% 69.4%; /* #ff6b63 */
+  --nx-danger-tint: 3.6 45.2% 14.3%; /* #351614 */
+  --nx-danger-fill: 2 71.5% 49.6%; /* #d92a24 */
+  --nx-danger-fill-hover: 1.8 73.2% 45.3%; /* #c8241f */
+  --nx-danger-fill-fg: 0 0% 100%; /* #ffffff */
+  --nx-danger-on: 240 12% 4.9%; /* #0b0b0e */
+
+  /* Severity (findings, alerts); always paired with a label or icon */
+  --nx-sev-critical: 351.1 100% 71%; /* #ff6b81 */
+  --nx-sev-critical-tint: 349.5 52.6% 14.9%; /* #3a1219 */
+  --nx-sev-high: 20.8 100% 64.9%; /* #ff8a4c */
+  --nx-sev-high-tint: 18.6 63.6% 12.9%; /* #36190c */
+  --nx-sev-medium: 36.3 85.8% 58.4%; /* #f0a83a */
+  --nx-sev-medium-tint: 36 48.4% 12.2%; /* #2e2210 */
+  --nx-sev-low: 216.6 100% 67.8%; /* #5b9bff */
+  --nx-sev-low-tint: 220 47% 16.3%; /* #16233d */
+  --nx-sev-info: 223.6 6.7% 68%; /* #a8abb3 */
+  --nx-sev-info-tint: 225 8% 19.6%; /* #2e3036 */
+
+  /* Chart series, in this order */
+  --nx-chart-1: 216.6 100% 67.8%; /* #5b9bff */
+  --nx-chart-2: 171.1 61.3% 47.6%; /* #2fc4ae */
+  --nx-chart-3: 20.8 100% 64.9%; /* #ff8a4c */
+  --nx-chart-4: 254.4 100% 77.1%; /* #a68aff */
+  --nx-chart-5: 332.2 84% 68.2%; /* #f26aa9 */
+  --nx-chart-6: 46.8 65.3% 53.7%; /* #d6b43c */
+
+  /* Chrome */
+  --nx-topbar-bg: 228 9.8% 10%; /* #17181c */
+  --nx-scrim: 0 0% 0%; /* #000000 */
+}
+
+/*
+ * Every scope paints itself, so a section never inherits the wrong background.
+ * The rule sits in the `base` cascade layer on purpose: unlayered CSS beats
+ * every layer, so an unlayered rule here would override Tailwind utilities
+ * (which live in `@layer utilities`) on the same element, e.g. the translucent
+ * `bg-...` of a top bar that carries data-nx-surface="dark", or a code panel
+ * with data-nx-surface="ink" and its own background. In a Tailwind v4 app this
+ * block joins Tailwind's base layer; in plain-CSS apps any unlayered rule of the
+ * app still overrides it.
+ */
+@layer base {
+  [data-nx-surface] {
+    background-color: hsl(var(--nx-bg));
+    color: hsl(var(--nx-fg));
+  }
+}
+
+/* ------------------------------------------------------------------------- */
+/* Surface-independent tokens                                                 */
+/* ------------------------------------------------------------------------- */
+:root {
+  /*
+   * Product art hues. Decorative only: illustrations, product visuals, icon
+   * tiles, the hero glow of a product page. Never text, links, buttons, focus,
+   * status or chart series (the one accent and the semantic colours own those).
+   */
+  --nx-art-vigilo: 172.2 80.4% 30%; /* #0f8a7a */
+  --nx-art-neurawall: 259.1 62.2% 57.5%; /* #7a4fd6 */
+  --nx-art-linegist: 131.4 54.1% 40.2%; /* #2f9e44 */
+  --nx-art-omniflow: 195.6 85.3% 37.3%; /* #0e86b0 */
+  --nx-art-codereviewer: 245 70% 59.4%; /* #5b4fe0 */
+  --nx-art-gateway: 18.2 78.6% 47.6%; /* #d9541a */
+  --nx-art-aurex: 44.4 72% 42%; /* #b8901e */
+  --nx-art-prism: 331.3 55.2% 49%; /* #c2387a */
+  --nx-art-cspm: 83.4 66.5% 36.3%; /* #6a9a1f */
+
+  /* Tooltips are always dark, on every surface (border on dark scopes). */
+  --nx-tooltip-bg: 231.4 7.4% 18.6%; /* #2c2d33 */
+  --nx-tooltip-fg: 220 13% 95.5%; /* #f2f3f5 */
+
+  /* Translucency of the top bar and of dialog scrims. */
+  --nx-topbar-alpha: 0.85;
+  --nx-topbar-blur: 20px;
+  --nx-scrim-alpha: 0.48;
+
+  /* ----------------------------------------------------------------------- */
+  /* Type                                                                     */
+  /* ----------------------------------------------------------------------- */
+  --nx-font-sans:
+    "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --nx-font-mono:
+    ui-monospace, Menlo, Consolas, "Cascadia Mono", "Liberation Mono", "DejaVu Sans Mono", monospace;
+  /* Tables, KPIs, prices and the whole AUREX terminal use tabular figures. */
+  --nx-numeric: tabular-nums;
+
+  --nx-weight-regular: 400;
+  --nx-weight-medium: 500;
+  --nx-weight-semibold: 600;
+  --nx-weight-bold: 700; /* display sizes only */
+
+  /*
+   * Marketing scale. Fluid between 375px and 1440px viewports; the clamp()
+   * floors keep 200% zoom readable. Tracking tightens as size grows.
+   */
+  --nx-text-display-1-size: clamp(3rem, 1.9rem + 4.7vw, 6rem); /* 48 -> 96px, hero headline */
+  --nx-text-display-1-line: 1.04;
+  --nx-text-display-1-tracking: -0.03em;
+  --nx-text-display-1-weight: 700;
+
+  --nx-text-display-2-size: clamp(2.5rem, 1.75rem + 3.2vw, 4.5rem); /* 40 -> 72px, product hero */
+  --nx-text-display-2-line: 1.06;
+  --nx-text-display-2-tracking: -0.028em;
+  --nx-text-display-2-weight: 700;
+
+  --nx-text-headline-size: clamp(2rem, 1.5rem + 2.1vw, 3.5rem); /* 32 -> 56px, section titles */
+  --nx-text-headline-line: 1.08;
+  --nx-text-headline-tracking: -0.024em;
+  --nx-text-headline-weight: 700;
+
+  --nx-text-title-1-size: clamp(1.5rem, 1.25rem + 1.05vw, 2.25rem); /* 24 -> 36px */
+  --nx-text-title-1-line: 1.15;
+  --nx-text-title-1-tracking: -0.018em;
+  --nx-text-title-1-weight: 600;
+
+  --nx-text-title-2-size: clamp(1.25rem, 1.15rem + 0.45vw, 1.5rem); /* 20 -> 24px, tile titles */
+  --nx-text-title-2-line: 1.25;
+  --nx-text-title-2-tracking: -0.012em;
+  --nx-text-title-2-weight: 600;
+
+  --nx-text-lead-size: clamp(1.1875rem, 1.07rem + 0.5vw, 1.5rem); /* 19 -> 24px, intro paragraphs */
+  --nx-text-lead-line: 1.4;
+  --nx-text-lead-tracking: -0.008em;
+  --nx-text-lead-weight: 400;
+
+  --nx-text-body-lg-size: 1.0625rem; /* 17px, marketing body */
+  --nx-text-body-lg-line: 1.53;
+  --nx-text-body-lg-tracking: -0.004em;
+
+  --nx-text-eyebrow-size: 0.875rem; /* 14px, product name above a headline */
+  --nx-text-eyebrow-line: 1.3;
+  --nx-text-eyebrow-tracking: 0;
+  --nx-text-eyebrow-weight: 600;
+
+  --nx-text-nav-size: 0.8125rem; /* 13px, top bar links */
+  --nx-text-nav-line: 1;
+  --nx-text-nav-tracking: 0;
+
+  /* App density scale (dashboards, docs chrome, forms, AUREX). 12px floor. */
+  --nx-text-app-title-size: 1.375rem; /* 22px, page title */
+  --nx-text-app-title-line: 1.75rem;
+  --nx-text-app-title-tracking: -0.012em;
+
+  --nx-text-app-heading-size: 1.0625rem; /* 17px, card and section headings */
+  --nx-text-app-heading-line: 1.5rem;
+  --nx-text-app-heading-tracking: -0.006em;
+
+  --nx-text-app-subheading-size: 0.9375rem; /* 15px */
+  --nx-text-app-subheading-line: 1.375rem;
+
+  --nx-text-app-body-size: 0.875rem; /* 14px, default app text */
+  --nx-text-app-body-line: 1.25rem;
+
+  --nx-text-app-dense-size: 0.8125rem; /* 13px, dense tables, AUREX body */
+  --nx-text-app-dense-line: 1.125rem;
+
+  --nx-text-app-caption-size: 0.75rem; /* 12px, the floor: captions, axis labels */
+  --nx-text-app-caption-line: 1rem;
+
+  --nx-text-app-label-size: 0.75rem; /* 12px, column headers and form hints */
+  --nx-text-app-label-line: 1rem;
+  --nx-text-app-label-tracking: 0.01em;
+
+  --nx-text-app-kpi-size: 1.75rem; /* 28px, KPI values, tabular */
+  --nx-text-app-kpi-line: 2rem;
+  --nx-text-app-kpi-tracking: -0.02em;
+
+  --nx-text-code-size: 0.8125rem; /* 13px mono */
+  --nx-text-code-line: 1.25rem;
+
+  /* ----------------------------------------------------------------------- */
+  /* Layout                                                                   */
+  /* ----------------------------------------------------------------------- */
+  /* Breakpoints for reference in JS; CSS media queries use the literals. */
+  --nx-bp-sm: 640px;
+  --nx-bp-md: 1024px;
+  --nx-bp-lg: 1440px;
+
+  --nx-container: 75rem; /* 1200px, standard content width */
+  --nx-container-wide: 90rem; /* 1440px, full-bleed visuals and app shells */
+  --nx-container-text: 42.5rem; /* 680px, long-form copy (about 70 characters) */
+  --nx-gutter: 1rem; /* 16px; 24 / 32 / 40px at the breakpoints below */
+  --nx-grid-columns: 4; /* 8 at 640px, 12 at 1024px */
+  --nx-grid-gap: 1rem; /* 16px; 24px at 1024px */
+  --nx-section-pad-y: clamp(4rem, 2.6rem + 6vw, 10rem); /* 64 -> 160px marketing sections */
+  --nx-section-gap: clamp(2.5rem, 1.9rem + 2.5vw, 5rem); /* headline block to visual */
+
+  --nx-topbar-height: 48px;
+  --nx-localnav-height: 52px;
+  --nx-sidenav-width: 248px;
+  --nx-sidenav-width-collapsed: 56px;
+  --nx-page-header-height: 64px;
+
+  --nx-control-h-sm: 28px;
+  --nx-control-h-md: 36px;
+  --nx-control-h-lg: 44px;
+  --nx-target-min: 24px; /* WCAG 2.2 target size; touch layouts use 44px */
+
+  --nx-row-h: 40px; /* table rows, default density */
+  --nx-row-h-compact: 32px;
+  --nx-row-h-comfortable: 48px;
+
+  --nx-icon-sm: 16px;
+  --nx-icon-md: 20px;
+  --nx-icon-lg: 24px;
+
+  /* ----------------------------------------------------------------------- */
+  /* Spacing (4px base)                                                       */
+  /* ----------------------------------------------------------------------- */
+  --nx-space-0: 0;
+  --nx-space-px: 1px;
+  --nx-space-0-5: 0.125rem; /* 2px */
+  --nx-space-1: 0.25rem; /* 4px */
+  --nx-space-1-5: 0.375rem; /* 6px */
+  --nx-space-2: 0.5rem; /* 8px */
+  --nx-space-3: 0.75rem; /* 12px */
+  --nx-space-4: 1rem; /* 16px */
+  --nx-space-5: 1.25rem; /* 20px */
+  --nx-space-6: 1.5rem; /* 24px */
+  --nx-space-8: 2rem; /* 32px */
+  --nx-space-10: 2.5rem; /* 40px */
+  --nx-space-12: 3rem; /* 48px */
+  --nx-space-16: 4rem; /* 64px */
+  --nx-space-20: 5rem; /* 80px */
+  --nx-space-24: 6rem; /* 96px */
+  --nx-space-32: 8rem; /* 128px */
+  --nx-space-40: 10rem; /* 160px */
+
+  /* ----------------------------------------------------------------------- */
+  /* Radii                                                                    */
+  /* ----------------------------------------------------------------------- */
+  --nx-radius-xs: 4px; /* badges, checkboxes */
+  --nx-radius-sm: 6px; /* small controls, table cell chips */
+  --nx-radius-md: 8px; /* buttons and inputs in apps */
+  --nx-radius-lg: 12px; /* app cards, menus, popovers */
+  --nx-radius-xl: 18px; /* dialogs, product cards */
+  --nx-radius-2xl: 28px; /* marketing tiles and big product visuals */
+  --nx-radius-pill: 999px; /* marketing buttons, segmented controls, search */
+
+  /* ----------------------------------------------------------------------- */
+  /* Shadows (light scopes; dark scopes override below)                       */
+  /* ----------------------------------------------------------------------- */
+  --nx-shadow-xs: 0 1px 2px hsl(240 8% 12% / 0.06);
+  --nx-shadow-sm: 0 1px 2px hsl(240 8% 12% / 0.06), 0 2px 6px hsl(240 8% 12% / 0.05);
+  --nx-shadow-md: 0 1px 3px hsl(240 8% 12% / 0.06), 0 6px 16px hsl(240 8% 12% / 0.08);
+  --nx-shadow-lg: 0 2px 6px hsl(240 8% 12% / 0.06), 0 16px 40px hsl(240 8% 12% / 0.12);
+  --nx-shadow-overlay: 0 4px 12px hsl(240 8% 12% / 0.08), 0 24px 64px hsl(240 8% 12% / 0.18);
+
+  /* Focus: a 2px outline in --nx-focus, 2px away from the element. */
+  --nx-focus-width: 2px;
+  --nx-focus-offset: 2px;
+
+  /* ----------------------------------------------------------------------- */
+  /* Motion                                                                   */
+  /* ----------------------------------------------------------------------- */
+  --nx-duration-fast: 120ms; /* hover, press, colour changes */
+  --nx-duration-base: 200ms; /* menus, tooltips, toggles */
+  --nx-duration-moderate: 280ms; /* flyouts, sheets, toasts */
+  --nx-duration-slow: 400ms; /* dialogs, page-level transitions */
+  --nx-duration-reveal: 700ms; /* scroll-in of marketing visuals */
+  --nx-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --nx-ease-out: cubic-bezier(0.16, 1, 0.3, 1); /* things arriving */
+  --nx-ease-in: cubic-bezier(0.4, 0, 1, 1); /* things leaving */
+  --nx-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --nx-reveal-distance: 24px; /* scroll-in translate */
+  --nx-reveal-scale: 0.97; /* scroll-in scale of product visuals */
+  --nx-press-scale: 0.98; /* button press */
+  --nx-enter-distance: 8px; /* flyouts, mobile menu, toasts: slide in by this much */
+  --nx-enter-scale: 0.97; /* dialogs scale in from this */
+  --nx-lift-distance: 2px; /* interactive cards rise on hover */
+  --nx-duration-move: 200ms; /* transform of things that travel: tab indicator, segmented pill, drawers */
+  --nx-scroll-behavior: smooth;
+
+  /* ----------------------------------------------------------------------- */
+  /* Stacking                                                                 */
+  /* ----------------------------------------------------------------------- */
+  --nx-z-base: 0;
+  --nx-z-raised: 10; /* sticky table headers, chart tooltips inside cards */
+  --nx-z-sticky: 100; /* local nav on product pages, app page headers */
+  --nx-z-topbar: 1000;
+  --nx-z-flyout: 1010; /* Products flyout, search panel, mobile sheet */
+  --nx-z-popover: 1050; /* menus, selects, date pickers */
+  --nx-z-scrim: 1100;
+  --nx-z-dialog: 1110;
+  --nx-z-toast: 1200;
+  --nx-z-tooltip: 1300;
+  --nx-z-skiplink: 1400;
+}
+
+/* Shadows on dark scopes: deeper, plus a faint top hairline so edges read. */
+[data-nx-surface="dark"],
+[data-nx-surface="ink"] {
+  --nx-shadow-xs: 0 0 0 1px hsl(0 0% 100% / 0.05), 0 1px 2px hsl(0 0% 0% / 0.4);
+  --nx-shadow-sm: 0 0 0 1px hsl(0 0% 100% / 0.06), 0 2px 6px hsl(0 0% 0% / 0.4);
+  --nx-shadow-md: 0 0 0 1px hsl(0 0% 100% / 0.06), 0 6px 16px hsl(0 0% 0% / 0.45);
+  --nx-shadow-lg: 0 0 0 1px hsl(0 0% 100% / 0.07), 0 16px 40px hsl(0 0% 0% / 0.5);
+  --nx-shadow-overlay: 0 0 0 1px hsl(0 0% 100% / 0.08), 0 24px 64px hsl(0 0% 0% / 0.6);
+}
+
+[data-nx-surface="light"],
+[data-nx-surface="grey"] {
+  --nx-shadow-xs: 0 1px 2px hsl(240 8% 12% / 0.06);
+  --nx-shadow-sm: 0 1px 2px hsl(240 8% 12% / 0.06), 0 2px 6px hsl(240 8% 12% / 0.05);
+  --nx-shadow-md: 0 1px 3px hsl(240 8% 12% / 0.06), 0 6px 16px hsl(240 8% 12% / 0.08);
+  --nx-shadow-lg: 0 2px 6px hsl(240 8% 12% / 0.06), 0 16px 40px hsl(240 8% 12% / 0.12);
+  --nx-shadow-overlay: 0 4px 12px hsl(240 8% 12% / 0.08), 0 24px 64px hsl(240 8% 12% / 0.18);
+}
+
+/* ------------------------------------------------------------------------- */
+/* Density (apps only). Set on the app shell or a single table.               */
+/* ------------------------------------------------------------------------- */
+[data-nx-density="compact"] {
+  --nx-row-h: 32px;
+  --nx-control-h-md: 32px;
+  --nx-text-app-body-size: 0.8125rem; /* 13px */
+  --nx-text-app-body-line: 1.125rem;
+}
+
+[data-nx-density="comfortable"] {
+  --nx-row-h: 48px;
+  --nx-control-h-md: 40px;
+}
+
+/* ------------------------------------------------------------------------- */
+/* Responsive layout tokens (breakpoints 640 / 1024 / 1440)                   */
+/* ------------------------------------------------------------------------- */
+@media (min-width: 640px) {
+  :root {
+    --nx-gutter: 1.5rem; /* 24px */
+    --nx-grid-columns: 8;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --nx-gutter: 2rem; /* 32px */
+    --nx-grid-columns: 12;
+    --nx-grid-gap: 1.5rem; /* 24px */
+  }
+}
+
+@media (min-width: 1440px) {
+  :root {
+    --nx-gutter: 2.5rem; /* 40px */
+  }
+}
+
+/* ------------------------------------------------------------------------- */
+/* Reduced motion and transparency                                            */
+/* ------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    /* Colour and opacity still change, quickly; nothing moves or scales. */
+    --nx-duration-base: 120ms;
+    --nx-duration-moderate: 120ms;
+    --nx-duration-slow: 120ms;
+    --nx-duration-reveal: 0ms;
+    --nx-reveal-distance: 0px;
+    --nx-reveal-scale: 1;
+    --nx-press-scale: 1;
+    --nx-enter-distance: 0px;
+    --nx-enter-scale: 1;
+    --nx-lift-distance: 0px;
+    --nx-duration-move: 0ms; /* indicators and drawers jump; their fade keeps its duration */
+    --nx-scroll-behavior: auto;
+  }
+
+  /* Safety net for third-party or forgotten keyframe animations. */
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --nx-topbar-alpha: 1;
+    --nx-topbar-blur: 0px;
+  }
+}
