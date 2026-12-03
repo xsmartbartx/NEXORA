@@ -397,7 +397,10 @@ export const growthLeads = pgTable(
       sql`${table.consentStatus} <> 'granted' or ${table.consentAt} is not null`,
     ),
     foreignKey({
-      columns: [table.campaignId],      foreignColumns: [growthCampaigns.id],      name: "growth_lead_campaign_fk",    }).onDelete("set null"),
+      columns: [table.campaignId],
+      foreignColumns: [growthCampaigns.id],
+      name: "growth_lead_campaign_fk",
+    }).onDelete("set null"),
   ],
 );
 
@@ -794,9 +797,12 @@ export const growthSegmentProductFits = pgTable(
     ),
     check(
       "growth_segment_product_fits_urgency_score_chk",
-      sql`${table.urgencyScore} is null or ${table.urgencyScore} between 0 and 5`,    ),
-    check(      "growth_segment_product_fits_budget_score_chk",
-      sql`${table.budgetReadinessScore} is null or ${table.budgetReadinessScore} between 0 and 5`,    ),
+      sql`${table.urgencyScore} is null or ${table.urgencyScore} between 0 and 5`,
+    ),
+    check(
+      "growth_segment_product_fits_budget_score_chk",
+      sql`${table.budgetReadinessScore} is null or ${table.budgetReadinessScore} between 0 and 5`,
+    ),
     check(
       "growth_segment_product_fits_committee_score_chk",
       sql`${table.buyingCommitteeFitScore} is null or ${table.buyingCommitteeFitScore} between 0 and 5`,
@@ -1105,53 +1111,11 @@ export const growthRevenueAdjustments = pgTable(
     check(
       "growth_revenue_adjustments_currency_chk",
       sql`${table.currency} ~ '^[a-z]{3}
-  ],
-);
-export type GrowthRevenueAdjustment = typeof growthRevenueAdjustments.$inferSelect;
-export type NewGrowthRevenueAdjustment = typeof growthRevenueAdjustments.$inferInsert;
-
-export {
-  growthRevenueIngestionWatermarks,
-  growthRevenueIntegrityExceptions,
-} from "./growth-revenue-integrity-schema";
-export type {
-  GrowthRevenueIngestionWatermark,
-  NewGrowthRevenueIngestionWatermark,
-  GrowthRevenueIntegrityException,
-  NewGrowthRevenueIntegrityException,
-} from "./growth-revenue-integrity-schema";`,
     ),
   ],
 );
 export type GrowthRevenueAdjustment = typeof growthRevenueAdjustments.$inferSelect;
-export type NewGrowthRevenueAdjustment = typeof growthRevenueAdjustments.$inferInsert;
-
-export {
-  growthRevenueIngestionWatermarks,
-  growthRevenueIntegrityExceptions,
-} from "./growth-revenue-integrity-schema";
-export type {
-  GrowthRevenueIngestionWatermark,
-  NewGrowthRevenueIngestionWatermark,
-  GrowthRevenueIntegrityException,
-  NewGrowthRevenueIntegrityException,
-} from "./growth-revenue-integrity-schema";`,
-    ),
-  ],
-);
-export type GrowthRevenueAdjustment = typeof growthRevenueAdjustments.$inferSelect;
-export type NewGrowthRevenueAdjustment = typeof growthRevenueAdjustments.$inferInsert;
-
-export {
-  growthRevenueIngestionWatermarks,
-  growthRevenueIntegrityExceptions,
-} from "./growth-revenue-integrity-schema";
-export type {
-  GrowthRevenueIngestionWatermark,
-  NewGrowthRevenueIngestionWatermark,
-  GrowthRevenueIntegrityException,
-  NewGrowthRevenueIntegrityException,
-} from "./growth-revenue-integrity-schema";`,
+export type NewGrowthRevenueAdjustment = typeof growthRevenueAdjustments.$inferInsert;`,
     ),
   ],
 );
