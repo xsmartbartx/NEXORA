@@ -376,7 +376,12 @@ const products: ProductPricing[] = [
 ];
 
 function formatUsd(cents: number): string {
-  return `$${(cents / 100).toLocaleString("en-US")}`;
+  // Cents only when there are any: $86.40, not $86.4; $29, not $29.00.
+  const amount = (cents / 100).toLocaleString("en-US", {
+    minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
+    maximumFractionDigits: 2,
+  });
+  return `$${amount}`;
 }
 
 /** Computed from the actual numbers rather than a hardcoded "two months free"/"20% off" string, since different products round their annual discount slightly differently. */
@@ -398,7 +403,7 @@ export default function PricingPage() {
             Start free. Upgrade when you need more — monthly, or yearly for a discount. Prices in US
             dollars; cancel anytime.
           </p>
-          <p className="t-body t-muted mt-6">
+          <p className="t-body t-muted center mt-6 max-w-[var(--nx-container-text)]">
             Using two or three of {bundled[0]}, {bundled[1]} and {bundled[2]} together?{" "}
             <Link href="/bundles" className="text-link underline underline-offset-2">
               Build a bundle
