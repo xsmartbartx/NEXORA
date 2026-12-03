@@ -2,6 +2,8 @@ export type RevenueInvoiceInput = {
   invoiceId: string;
   amountPaidMinor: number;
   currency: string;
+  /** False only for verified invoice rows loaded solely to validate an adjustment reference. */
+  includeInGross?: boolean;
 };
 
 export type RevenueAdjustmentInput = {
@@ -59,8 +61,10 @@ export function reconcileGrowthRevenue(
       throw new Error("Duplicate invoice in reconciliation input");
     }
     invoiceCurrencies.set(invoice.invoiceId, invoice.currency);
-    const bucket = getBucket(buckets, invoice.currency);
-    bucket.grossPaidMinor += invoice.amountPaidMinor;
+    if (invoice.includeInGross !== false) {
+      const bucket = getBucket(buckets, invoice.currency);
+      bucket.grossPaidMinor += invoice.amountPaidMinor;
+    }
   }
 
   let unassignedAdjustmentCount = 0;
@@ -118,7 +122,7 @@ export function reconcileGrowthRevenue(
     quality: invoices.length === 0 && adjustments.length === 0 ? "unavailable" : "provisional",
     sourceCoverage: "not_certified",
     currencies,
-    invoiceCount: invoices.length,
+    invoiceCount: invoices.filter((invoice) => invoice.includeInGross !== false).length,
     adjustmentCount: adjustments.length,
     unassignedAdjustmentCount,
   };
