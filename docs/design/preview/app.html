@@ -313,7 +313,17 @@
     </div>
 
     <div class="content">
-      <p class="banner" role="note"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-info"/></svg><span>Design preview with sample data. Every number, finding and setting on this screen is a placeholder, not output from a real Vigilo scan.</span></p>
+      <div class="banner has-switch">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-info"/></svg>
+        <p role="note">Design preview with sample data. Every number, finding and setting on this screen is a placeholder, not output from a real Vigilo scan.</p>
+        <div class="preview-switch" role="group" aria-label="Preview surface">
+          <span id="surface-label">Surface</span>
+          <div class="segmented" role="radiogroup" aria-labelledby="surface-label" id="surface">
+            <button type="button" class="segmented__opt" role="radio" aria-checked="true" tabindex="0" data-value="light">Light</button>
+            <button type="button" class="segmented__opt" role="radio" aria-checked="false" tabindex="-1" data-value="ink">Ink</button>
+          </div>
+        </div>
+      </div>
 
       <section aria-labelledby="kpi-title">
         <h2 class="visually-hidden" id="kpi-title">Summary of the latest scan</h2>
@@ -589,13 +599,6 @@
       </div>
     </div>
   </main>
-</div>
-<div class="preview-switch" role="group" aria-label="Preview surface">
-  <span id="surface-label">Surface</span>
-  <div class="segmented" role="radiogroup" aria-labelledby="surface-label" id="surface">
-    <button type="button" class="segmented__opt" role="radio" aria-checked="true" tabindex="0" data-value="light">Light</button>
-    <button type="button" class="segmented__opt" role="radio" aria-checked="false" tabindex="-1" data-value="ink">Ink</button>
-  </div>
 </div>
 <div id="toast-region" aria-live="polite"></div>
 
