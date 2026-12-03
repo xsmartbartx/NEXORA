@@ -312,7 +312,7 @@ export default async function ProductPage(props: PageProps<"/[product]">) {
             <p className="t-lead">
               {plans.length > 0
                 ? `${product.short_name} plans, from the ${chromeConfig.brand} product registry.`
-                : `${product.name} is billed by the product itself, so its plans are not in the ${chromeConfig.brand} product registry yet.`}
+                : `${product.name} plans and prices are on the ${chromeConfig.brand} pricing page.`}
             </p>
           </div>
           {plans.length > 0 ? (
@@ -336,14 +336,16 @@ export default async function ProductPage(props: PageProps<"/[product]">) {
               <a className="link-more" href={ownPricing}>
                 Pricing on {hostOf(ownPricing)}
               </a>
-            ) : plans.length === 0 ? (
-              <a className="link-more" href={product.url}>
-                Visit {hostOf(product.url)}
-              </a>
             ) : null}
-            <Link className="link-more" href="/pricing">
-              Compare all plans
-            </Link>
+            {plans.length === 0 ? (
+              <Link className="link-more" href={`/pricing#${product.slug}`}>
+                See {product.short_name} plans
+              </Link>
+            ) : (
+              <Link className="link-more" href="/pricing">
+                Compare all plans
+              </Link>
+            )}
           </div>
         </div>
       </section>

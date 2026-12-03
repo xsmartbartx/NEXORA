@@ -427,9 +427,8 @@ export default function Home() {
                       <div>
                         <dt>Plans</dt>
                         <dd>
-                          Billed by {product.name} itself:{" "}
-                          <Link href={product.href} className="underline">
-                            see its page
+                          <Link href={`/pricing#${product.slug}`} className="underline">
+                            See the pricing page
                           </Link>
                         </dd>
                       </div>

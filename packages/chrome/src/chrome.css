@@ -1025,7 +1025,11 @@
   }
 
   .nx-localnav__name {
+    min-width: 0;
     margin-right: auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-size: var(--nx-text-title-2-size);
     line-height: 1;
     letter-spacing: var(--nx-text-title-2-tracking);
@@ -1112,6 +1116,8 @@
   }
 
   .nx-localnav__open {
+    flex-shrink: 0;
+    white-space: nowrap;
     min-height: 28px;
     padding: 0 var(--nx-space-3);
     font-size: 0.8125rem;

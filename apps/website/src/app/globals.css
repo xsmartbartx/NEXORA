@@ -28,3 +28,13 @@
     var(--nx-font-inter), var(--nx-font-inter-ext), -apple-system, BlinkMacSystemFont, "Segoe UI",
     Roboto, "Helvetica Neue", Arial, sans-serif;
 }
+
+/*
+ * <main> is a flex column (so a short page still pushes the footer down);
+ * page wrappers like "mx-auto max-w-3xl" would otherwise shrink to their
+ * content's width there, and a wide code block would widen the page.
+ */
+#main > * {
+  width: 100%;
+  min-width: 0;
+}

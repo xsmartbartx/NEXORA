@@ -398,7 +398,11 @@ export default function PricingPage() {
 
       <div className="mt-12 flex flex-col gap-16">
         {products.map((product) => (
-          <section key={product.product}>
+          <section
+            key={product.product}
+            id={product.product.toLowerCase()}
+            className="scroll-mt-24"
+          >
             <h2 className="text-2xl font-semibold tracking-tight">{product.product}</h2>
             <p className="mt-2 text-muted-foreground">{product.summary}</p>
             <div
@@ -448,6 +452,8 @@ export default function PricingPage() {
                         size: "md",
                         variant: tier.highlighted ? "primary" : "outline",
                       }),
+                      // Five tiers to a row leave a narrow card: wrap a long label.
+                      "h-auto min-h-10 px-3 py-2 text-center whitespace-normal",
                     )}
                   >
                     {tier.cta.label}
