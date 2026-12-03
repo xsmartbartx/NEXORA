@@ -8,8 +8,8 @@ export type RevenueInvoiceInput = {
 
 export type RevenueAdjustmentInput = {
   invoiceId: string;
-  adjustmentType: "refund" | "credit_note" | "dispute";
-  status: "succeeded" | "pending" | "won" | "lost" | "closed" | "issued" | "void";
+  adjustmentType: string;
+  status: string;
   amountMinor: number;
   currency: string;
 };
@@ -78,6 +78,13 @@ export function reconcileGrowthRevenue(
       throw new Error("Invalid revenue adjustment row");
     }
 
+    if (!["refund", "credit_note", "dispute"].includes(adjustment.adjustmentType)) {
+      throw new Error("Unsupported revenue adjustment type");
+    }
+    if (!["succeeded", "pending", "won", "lost", "closed", "issued", "void"].includes(adjustment.status)) {
+      throw new Error("Unsupported revenue adjustment status");
+    }
+
     const bucket = getBucket(buckets, adjustment.currency);
     const invoiceCurrency = invoiceCurrencies.get(adjustment.invoiceId);
     if (!invoiceCurrency || invoiceCurrency !== adjustment.currency) {
@@ -104,10 +111,8 @@ export function reconcileGrowthRevenue(
         bucket.disputeAmountMinor += adjustment.amountMinor;
         bucket.disputeCount += 1;
         break;
-      default: {
-        const exhaustive: never = adjustment.adjustmentType;
-        throw new Error(`Unsupported adjustment type: ${exhaustive}`);
-      }
+      default:
+        throw new Error("Unsupported revenue adjustment type");
     }
   }
 
