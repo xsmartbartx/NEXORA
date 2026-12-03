@@ -895,6 +895,7 @@ export async function listGrowthLeads() {
       utmMedium: growthLeads.utmMedium,
       utmCampaign: growthLeads.utmCampaign,
       consentStatus: growthLeads.consentStatus,
+      analyticsConsentStatus: growthLeads.analyticsConsentStatus,
       createdAt: growthLeads.createdAt,
     })
     .from(growthLeads)
@@ -933,6 +934,21 @@ export async function createGrowthLeadFromForm(formData: FormData): Promise<void
   const consentAt = consentStatus === "granted" || consentStatus === "denied" ? new Date() : null;
   if ((consentStatus === "granted" || consentStatus === "not_required") && !consentSource) {
     throw new Error("Consent evidence is required for granted or not-required status");
+  }
+
+  // Analytics consent is deliberately independent from marketing-message consent.
+  const analyticsConsentStatus = String(formData.get("analyticsConsentStatus") ?? "unknown");
+  if (!["unknown", "granted", "denied"].includes(analyticsConsentStatus)) {
+    throw new Error("Unsupported analytics consent status");
+  }
+  const analyticsConsentSource = optionalText(
+    formData.get("analyticsConsentSource"),
+    "Analytics consent evidence",
+    200,
+  );
+  const analyticsConsentAt = analyticsConsentStatus === "granted" ? new Date() : null;
+  if (analyticsConsentStatus === "granted" && !analyticsConsentSource) {
+    throw new Error("Analytics consent evidence is required for granted status");
   }
 
   const campaignId = String(formData.get("campaignId") ?? "").trim() || null;
@@ -975,6 +991,9 @@ export async function createGrowthLeadFromForm(formData: FormData): Promise<void
         consentStatus,
         consentAt,
         consentSource,
+        analyticsConsentStatus,
+        analyticsConsentAt,
+        analyticsConsentSource,
         idempotencyKey,
         createdBy: userId,
       })
@@ -1016,7 +1035,7 @@ export async function createGrowthLeadFromForm(formData: FormData): Promise<void
       action: "console.growth.lead.created",
       resourceType: "growth_lead",
       resourceId: result.leadId,
-      metadata: { source, medium, campaignId, consentStatus },
+      metadata: { source, medium, campaignId, consentStatus, analyticsConsentStatus },
     });
   }
 
