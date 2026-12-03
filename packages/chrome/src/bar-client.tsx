@@ -45,11 +45,6 @@ function useBar(): BarState {
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-function isTyping(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  return target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
-}
-
 /** Path of an href, so "/vigilo" and "https://onenexora.com/vigilo" both compare by path. */
 function pathOf(href: string): string {
   try {
@@ -81,7 +76,9 @@ export function BarProvider({ children }: { children: ReactNode }) {
     setLayer(null);
   }
 
-  // Escape closes the open layer; "/" and Ctrl/Cmd+K open search.
+  // Escape closes the open layer; Ctrl/Cmd+K opens search. The spec's bare "/"
+  // shortcut is left out: a single-character shortcut that cannot be turned
+  // off fails WCAG 2.1.4 (Character Key Shortcuts) for speech-input users.
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape" && layer) {
@@ -91,9 +88,6 @@ export function BarProvider({ children }: { children: ReactNode }) {
       }
       const searchButton = document.querySelector<HTMLElement>("[data-nx-search-open]");
       if ((event.key === "k" || event.key === "K") && (event.metaKey || event.ctrlKey)) {
-        event.preventDefault();
-        open("search", searchButton);
-      } else if (event.key === "/" && !isTyping(event.target) && layer !== "sheet") {
         event.preventDefault();
         open("search", searchButton);
       }
@@ -250,6 +244,16 @@ export function ProductsFlyout({
 
   const finePointer = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
+  // Products is the current section on a product page and on /products (spec §7):
+  // weight 500 and the indicator, marked with data-current (aria-current does
+  // not belong on a disclosure button).
+  const within = (path: string) => pathname === path || pathname.startsWith(`${path}/`);
+  const sectionCurrent =
+    within("/products") ||
+    categories.some((category) =>
+      category.products.some((product) => within(pathOf(product.href))),
+    );
+
   function onEnter() {
     if (!finePointer()) return;
     window.clearTimeout(timers.current.close);
@@ -278,7 +282,8 @@ export function ProductsFlyout({
       <button
         ref={buttonRef}
         type="button"
-        className="nx-nav__link"
+        className={sectionCurrent ? "nx-nav__link is-current" : "nx-nav__link"}
+        data-current={sectionCurrent ? "true" : undefined}
         aria-expanded={isOpen}
         aria-controls={panelId}
         onClick={onClick}
@@ -452,7 +457,7 @@ export function SearchPanel({ index }: { index: SearchEntry[] }) {
         aria-label="Search"
         aria-expanded={isOpen}
         aria-controls={panelId}
-        aria-keyshortcuts="/ Control+K Meta+K"
+        aria-keyshortcuts="Control+K Meta+K"
         onClick={() => (isOpen ? close(true) : open("search", buttonRef.current))}
       >
         <Icon name="search" />
@@ -720,11 +725,17 @@ export function LocalNavSections({ children }: { children: ReactNode }) {
     function onPointer(event: MouseEvent) {
       if (!wrapRef.current?.contains(event.target as Node)) setOpen(false);
     }
+    // Like the flyout and search: focus leaving the menu closes it, without moving focus.
+    function onFocusIn(event: FocusEvent) {
+      if (!wrapRef.current?.contains(event.target as Node)) setOpen(false);
+    }
     document.addEventListener("keydown", onKey);
     document.addEventListener("click", onPointer);
+    document.addEventListener("focusin", onFocusIn);
     return () => {
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("click", onPointer);
+      document.removeEventListener("focusin", onFocusIn);
     };
   }, [isOpen]);
 

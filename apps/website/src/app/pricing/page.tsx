@@ -390,7 +390,7 @@ export default function PricingPage() {
       </p>
       <p className="mt-4 text-sm text-muted-foreground">
         Using two or three of Sentinel, CSPM and Gateway together?{" "}
-        <Link href="/bundles" className="text-link hover:underline">
+        <Link href="/bundles" className="text-link underline underline-offset-2">
           Build a bundle
         </Link>{" "}
         and check out for one combined, discounted price.

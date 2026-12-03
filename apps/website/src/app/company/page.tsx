@@ -31,7 +31,7 @@ export default function CompanyPage() {
           honestly-scoped feature sets. Vigilo, NeuraWall, CodeReviewer, Prism and AUREX are
           independently built and hosted, and further work is in Labs. There is no SLA yet, and we
           publish what is and is not in place on the{" "}
-          <Link href="/security/architecture" className="text-link hover:underline">
+          <Link href="/security/architecture" className="text-link underline underline-offset-2">
             security architecture
           </Link>{" "}
           page.

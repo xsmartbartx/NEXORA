@@ -64,7 +64,7 @@ export default async function PillarPage(props: PageProps<"/platform/[pillar]">)
         ) : (
           <p className="mt-4 text-muted-foreground">
             No public product in this pillar yet. See{" "}
-            <Link href="/labs" className="text-link hover:underline">
+            <Link href="/labs" className="text-link underline underline-offset-2">
               Labs
             </Link>{" "}
             for what is in progress.

@@ -1381,6 +1381,7 @@
       border: 1px solid CanvasText;
     }
 
+    .nx-nav__link.is-current::after,
     .nx-nav__link[aria-current="page"]::after {
       background: Highlight;
     }

@@ -171,7 +171,7 @@ export default function PrivacyPage() {
       <h2 className={h2}>7. Security</h2>
       <p className={p}>
         See our{" "}
-        <Link href="/legal/security" className="text-link hover:underline">
+        <Link href="/legal/security" className="text-link underline underline-offset-2">
           Security Statement
         </Link>{" "}
         for the concrete practices in place. No method of transmission or storage is completely
