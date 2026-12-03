@@ -1052,6 +1052,16 @@
     });
   });
   window.addEventListener("resize", placeInd);
+  /* Overflowing tab list: fade the edge that has more tabs behind it. */
+  var tabList = doc.getElementById("tabs");
+  function fadeTabs() {
+    var max = tabList.scrollWidth - tabList.clientWidth;
+    tabList.classList.toggle("is-fade-start", tabList.scrollLeft > 1);
+    tabList.classList.toggle("is-fade-end", tabList.scrollLeft < max - 1);
+  }
+  tabList.addEventListener("scroll", fadeTabs, { passive: true });
+  window.addEventListener("resize", fadeTabs);
+  fadeTabs();
 
   /* Form: validate on submit, then on blur; error summary links to fields. */
   var form = doc.getElementById("settings"), submitted = false;
