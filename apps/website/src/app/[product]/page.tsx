@@ -16,10 +16,28 @@ import {
 } from "@nexora/registry";
 import { gatewayDiagram, tileArt, vigiloReport, type SvgArt } from "@/components/art/svg-art";
 import { SvgArtwork } from "@/components/art/svg-artwork";
+import { Faq } from "@/components/faq";
 import { JsonLd } from "@/components/json-ld";
 import { RegistryText } from "@/components/registry-text";
 import { chromeConfig } from "@/lib/chrome-config";
 import { hostOf } from "@/lib/format";
+import { getProductPageContent } from "@/lib/product-pages";
+
+type Surface = "light" | "grey" | "dark" | "ink";
+
+/**
+ * Bands alternate: each optional band takes the first of its preferred
+ * surfaces that differs from the band above it, so two neighbours never share
+ * a surface whichever bands a product has content for.
+ */
+function surfaces() {
+  let previous: Surface = "light";
+  return (...preferred: Surface[]): Surface => {
+    const surface = preferred.find((candidate) => candidate !== previous) ?? preferred[0]!;
+    previous = surface;
+    return surface;
+  };
+}
 
 /** Only the registry's public products have a page; any other path is a 404. */
 export const dynamicParams = false;
@@ -77,6 +95,9 @@ export default async function ProductPage(props: PageProps<"/[product]">) {
   const openLabel = `Open ${product.short_name}`;
   const art = heroArt[product.path];
   const stage = tileArt[product.path];
+  const content = getProductPageContent(product.slug);
+  const features = content.features ?? [];
+  const pricingHref = `/pricing#${product.slug}`;
   const ownPricing =
     product.pricing_url && !product.pricing_url.startsWith(`${chromeConfig.apexUrl}/pricing`)
       ? product.pricing_url
@@ -84,10 +105,16 @@ export default async function ProductPage(props: PageProps<"/[product]">) {
 
   const sections: NavLink[] = [
     { label: "Overview", href: "#overview" },
-    ...(capabilities.length > 0 ? [{ label: "Capabilities", href: "#capabilities" }] : []),
+    ...(features.length > 0
+      ? [{ label: "Features", href: "#features" }]
+      : capabilities.length > 0
+        ? [{ label: "Capabilities", href: "#capabilities" }]
+        : []),
     { label: "Status", href: "#status" },
-    { label: "Pricing", href: "#pricing" },
+    // No registry plans: the pricing link sits in Resources instead of its own band.
+    ...(plans.length > 0 ? [{ label: "Pricing", href: "#pricing" }] : []),
     { label: "Resources", href: "#resources" },
+    ...(content.faq?.length ? [{ label: "FAQ", href: "#faq" }] : []),
   ];
 
   const resources: { icon: IconName; title: string; href?: string; body: ReactNode }[] = [
@@ -120,6 +147,18 @@ export default async function ProductPage(props: PageProps<"/[product]">) {
           },
         ]
       : []),
+    ...(plans.length === 0
+      ? [
+          {
+            icon: "card" as const,
+            title: "Pricing",
+            href: ownPricing ?? pricingHref,
+            body: ownPricing
+              ? `${product.short_name} plans and prices on ${hostOf(ownPricing)}.`
+              : `${product.short_name} plans and prices on the ${chromeConfig.brand} pricing page.`,
+          },
+        ]
+      : []),
     {
       icon: "history" as const,
       title: "Changelog",
@@ -142,6 +181,16 @@ export default async function ProductPage(props: PageProps<"/[product]">) {
       body: `${product.short_name} on ${hostOf(product.url)}.`,
     },
   ];
+
+  const surface = surfaces();
+  const aboutSurface = surface("grey");
+  // Feature bands cycle dark, light, grey (spec §10: alternate grey / dark / light).
+  const cycle: Surface[] = ["dark", "light", "grey"];
+  const featureSurfaces = features.map((_, index) =>
+    surface(cycle[index % 3]!, cycle[(index + 1) % 3]!, cycle[(index + 2) % 3]!),
+  );
+  const stepsSurface = content.steps ? surface("light", "grey") : null;
+  const platformSurface = content.platform ? surface("grey", "light") : null;
 
   return (
     <>
@@ -176,16 +225,22 @@ export default async function ProductPage(props: PageProps<"/[product]">) {
             {category} {badge ? <span className="badge badge-neutral">{badge}</span> : null}
           </p>
           <h1 className="t-display-2 mt-3" id="p-title">
-            {product.name}
+            {content.promise ?? product.name}
           </h1>
           <p className="t-lead mt-6">{product.tagline}</p>
           <div className="cta-row">
             <a className="btn btn-primary btn-lg btn-pill" href={openHref}>
               {openLabel}
             </a>
-            <a className="link-more is-lg" href="#pricing">
-              See pricing
-            </a>
+            {plans.length > 0 ? (
+              <a className="link-more is-lg" href="#pricing">
+                See pricing
+              </a>
+            ) : (
+              <Link className="link-more is-lg" href={ownPricing ?? pricingHref}>
+                See pricing
+              </Link>
+            )}
           </div>
         </div>
         <div className="nx-container">
@@ -228,9 +283,9 @@ export default async function ProductPage(props: PageProps<"/[product]">) {
       ) : null}
 
       {/* What it does today */}
-      <section className="section" data-nx-surface="grey" aria-labelledby="about-title">
-        <div className="nx-container-text">
-          <div className="section-head">
+      <section className="section" data-nx-surface={aboutSurface} aria-labelledby="about-title">
+        <div className="nx-container">
+          <div className="section-head max-w-[var(--nx-container-text)]">
             <p className="t-eyebrow">{product.name} today</p>
             <h2 className="t-headline" id="about-title">
               What it does, and what is next.
@@ -241,6 +296,102 @@ export default async function ProductPage(props: PageProps<"/[product]">) {
           </div>
         </div>
       </section>
+
+      {/* Features (only with owner-supplied copy) */}
+      {features.map((feature, index) => (
+        <section
+          className="section"
+          key={feature.title}
+          id={index === 0 ? "features" : undefined}
+          data-nx-surface={featureSurfaces[index]}
+          aria-labelledby={`feature-${index}`}
+        >
+          <div className="nx-container">
+            <div className={index % 2 === 1 ? "feature is-flip" : "feature"}>
+              <div className="feature__text">
+                <p className="t-eyebrow">{feature.eyebrow}</p>
+                <h2 className="t-headline" id={`feature-${index}`}>
+                  {feature.title}
+                </h2>
+                <p className="t-body text-[1.1875rem]">{feature.body}</p>
+              </div>
+              {feature.visual ? (
+                <figure className="feature__visual art glow reveal" data-art={product.path}>
+                  <div className="visual-frame">
+                    <SvgArtwork art={feature.visual} />
+                  </div>
+                </figure>
+              ) : null}
+            </div>
+          </div>
+        </section>
+      ))}
+
+      {/* How it works */}
+      {content.steps && stepsSurface ? (
+        <section
+          className="section"
+          data-nx-surface={stepsSurface}
+          data-art={product.path}
+          aria-labelledby="how-title"
+        >
+          <div className="nx-container">
+            <div className="section-head center">
+              <h2 className="t-headline" id="how-title">
+                How it works.
+              </h2>
+              <p className="t-lead">{content.steps.lead}</p>
+            </div>
+            <ol className="steps">
+              {content.steps.items.map((step) => (
+                <li className="step" key={step.title}>
+                  {step.art ? (
+                    <div className="step__art art">
+                      <SvgArtwork art={step.art} />
+                    </div>
+                  ) : null}
+                  <h3>{step.title}</h3>
+                  <p>{step.body}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+      ) : null}
+
+      {/* Part of the platform */}
+      {content.platform && platformSurface ? (
+        <section className="section" data-nx-surface={platformSurface} aria-labelledby="plat-title">
+          <div className="nx-container">
+            <div className="section-head">
+              <p className="t-eyebrow">Part of the platform</p>
+              <h2 className="t-headline" id="plat-title">
+                {content.platform.title}
+              </h2>
+              <p className="t-lead">{content.platform.lead}</p>
+            </div>
+            <ul className="inherit-list">
+              {content.platform.items.map((item) => (
+                <li key={item.title}>
+                  <Icon name={item.icon} />
+                  <h3>
+                    {item.title}{" "}
+                    {item.listed ? (
+                      <span className="badge badge-success">
+                        <Icon name="check" />
+                        Listed
+                      </span>
+                    ) : (
+                      <span className="badge badge-neutral">Not yet</span>
+                    )}
+                  </h3>
+                  <p>{item.body}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      ) : null}
 
       {/* Lifecycle, status and security */}
       <section className="section" id="status" data-nx-surface="ink" aria-labelledby="status-title">
@@ -297,25 +448,23 @@ export default async function ProductPage(props: PageProps<"/[product]">) {
         </div>
       </section>
 
-      {/* Pricing */}
-      <section
-        className="section"
-        id="pricing"
-        data-nx-surface="light"
-        aria-labelledby="price-title"
-      >
-        <div className="nx-container center">
-          <div className="section-head center">
-            <h2 className="t-headline" id="price-title">
-              {plans.some((plan) => plan.price_reference === "$0") ? "Start free." : "Pricing."}
-            </h2>
-            <p className="t-lead">
-              {plans.length > 0
-                ? `${product.short_name} plans, from the ${chromeConfig.brand} product registry.`
-                : `${product.name} plans and prices are on the ${chromeConfig.brand} pricing page.`}
-            </p>
-          </div>
-          {plans.length > 0 ? (
+      {/* Pricing (registry plans; otherwise the link is in Resources) */}
+      {plans.length > 0 ? (
+        <section
+          className="section"
+          id="pricing"
+          data-nx-surface="light"
+          aria-labelledby="price-title"
+        >
+          <div className="nx-container center">
+            <div className="section-head center">
+              <h2 className="t-headline" id="price-title">
+                {plans.some((plan) => plan.price_reference === "$0") ? "Start free." : "Pricing."}
+              </h2>
+              <p className="t-lead">
+                {`${product.short_name} plans, from the ${chromeConfig.brand} product registry.`}
+              </p>
+            </div>
             <div className="plans mx-auto max-w-[52rem] [grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr))]">
               {plans.map((plan) => (
                 <article className="plan text-left" key={plan.name}>
@@ -330,25 +479,19 @@ export default async function ProductPage(props: PageProps<"/[product]">) {
                 </article>
               ))}
             </div>
-          ) : null}
-          <div className="links-row justify-center">
-            {ownPricing ? (
-              <a className="link-more" href={ownPricing}>
-                Pricing on {hostOf(ownPricing)}
-              </a>
-            ) : null}
-            {plans.length === 0 ? (
-              <Link className="link-more" href={`/pricing#${product.slug}`}>
-                See {product.short_name} plans
-              </Link>
-            ) : (
+            <div className="links-row justify-center">
+              {ownPricing ? (
+                <a className="link-more" href={ownPricing}>
+                  Pricing on {hostOf(ownPricing)}
+                </a>
+              ) : null}
               <Link className="link-more" href="/pricing">
                 Compare all plans
               </Link>
-            )}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      ) : null}
 
       {/* Resources */}
       <section
@@ -392,6 +535,20 @@ export default async function ProductPage(props: PageProps<"/[product]">) {
           </ul>
         </div>
       </section>
+
+      {/* FAQ */}
+      {content.faq?.length ? (
+        <section className="section" id="faq" data-nx-surface="light" aria-labelledby="faq-title">
+          <div className="nx-container">
+            <div className="max-w-[var(--nx-container-text)]">
+              <h2 className="t-headline" id="faq-title">
+                Questions.
+              </h2>
+              <Faq entries={content.faq} />
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       {/* Final call to action */}
       <section
