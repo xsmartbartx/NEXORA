@@ -631,6 +631,14 @@ pre,
   transform: none;
 }
 
+/* Visuals below the fold were never scrolled into view when a page is printed. */
+@media print {
+  .js .reveal {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 /* ------------------------------------------------------------------------- */
 /* Global top bar                                                             */
 /* ------------------------------------------------------------------------- */
