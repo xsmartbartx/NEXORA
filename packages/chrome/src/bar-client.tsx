@@ -54,6 +54,36 @@ function pathOf(href: string): string {
   }
 }
 
+/**
+ * Listens on a container for events from the elements inside it that match `selector` (links in
+ * a menu, options in the search list). Pressing Enter on a link fires the same click, so keyboard
+ * users are covered. Attaching the listener here, not as a JSX handler on the container, keeps the
+ * container from reading as a clickable non-interactive element. `when` re-attaches the listener
+ * when the container's content appears.
+ */
+function useDelegated(
+  ref: RefObject<HTMLElement | null>,
+  type: "click" | "mousemove",
+  selector: string,
+  handler: (match: HTMLElement) => void,
+  when: boolean,
+) {
+  const latest = useRef(handler);
+  useEffect(() => {
+    latest.current = handler;
+  });
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    function onEvent(event: Event) {
+      const match = (event.target as Element | null)?.closest<HTMLElement>(selector);
+      if (match && node?.contains(match)) latest.current(match);
+    }
+    node.addEventListener(type, onEvent);
+    return () => node.removeEventListener(type, onEvent);
+  }, [ref, type, selector, when]);
+}
+
 export function BarProvider({ children }: { children: ReactNode }) {
   const [layer, setLayer] = useState<Layer>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
@@ -233,6 +263,9 @@ export function ProductsFlyout({
   const closeQuietly = useCallback(() => close(), [close]);
   const focusRefs = useMemo(() => [itemRef], []);
   useCloseOnFocusOut(isOpen, focusRefs, closeQuietly);
+  // A link to the page already open does not navigate, so close here too.
+  const flyoutRef = useRef<HTMLDivElement>(null);
+  useDelegated(flyoutRef, "click", "a", closeQuietly, isOpen);
 
   useEffect(() => {
     const pending = timers.current;
@@ -292,13 +325,10 @@ export function ProductsFlyout({
         <Icon name="chevron-down" />
       </button>
       <div
+        ref={flyoutRef}
         className={isOpen ? "nx-flyout is-open" : "nx-flyout"}
         id={panelId}
         data-nx-surface="light"
-        onClick={(event) => {
-          // A link to the page already open does not navigate, so close here too.
-          if ((event.target as HTMLElement).closest("a")) close();
-        }}
       >
         <div className="nx-flyout__inner">
           {flyoutColumns(categories).map((column, index) => (
@@ -423,6 +453,8 @@ export function SearchPanel({ index }: { index: SearchEntry[] }) {
     else groups.push({ name: entry.group, entries: [entry] });
   }
   const optionId = (position: number) => `${listId}-option-${position}`;
+  // Options are numbered in display order (grouped), so keys, clicks and hover all use this list.
+  const ordered = groups.flatMap((group) => group.entries);
 
   function go(entry: SearchEntry | undefined) {
     if (entry) window.location.assign(entry.href);
@@ -431,13 +463,13 @@ export function SearchPanel({ index }: { index: SearchEntry[] }) {
   function onKeyDown(event: ReactKeyboardEvent<HTMLInputElement>) {
     if (event.key === "ArrowDown") {
       event.preventDefault();
-      if (results.length) setActive((current) => (current + 1) % results.length);
+      if (ordered.length) setActive((current) => (current + 1) % ordered.length);
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
-      if (results.length) setActive((current) => (current <= 0 ? results.length - 1 : current - 1));
+      if (ordered.length) setActive((current) => (current <= 0 ? ordered.length - 1 : current - 1));
     } else if (event.key === "Enter" && active > -1) {
       event.preventDefault();
-      go(results[active]);
+      go(ordered[active]);
     }
   }
 
@@ -445,6 +477,23 @@ export function SearchPanel({ index }: { index: SearchEntry[] }) {
     if (active < 0) return;
     document.getElementById(optionId(active))?.scrollIntoView({ block: "nearest" });
   });
+
+  const listRef = useRef<HTMLDivElement>(null);
+  const optionAt = (element: HTMLElement) => Number(element.dataset.position);
+  useDelegated(
+    listRef,
+    "click",
+    '[role="option"]',
+    (option) => go(ordered[optionAt(option)]),
+    isOpen,
+  );
+  useDelegated(
+    listRef,
+    "mousemove",
+    '[role="option"]',
+    (option) => setActive(optionAt(option)),
+    isOpen,
+  );
 
   let position = -1;
   return (
@@ -496,6 +545,7 @@ export function SearchPanel({ index }: { index: SearchEntry[] }) {
             />
           </div>
           <div
+            ref={listRef}
             className="nx-search__results"
             id={listId}
             role="listbox"
@@ -521,8 +571,7 @@ export function SearchPanel({ index }: { index: SearchEntry[] }) {
                       role="option"
                       aria-selected={mine === active}
                       className={mine === active ? "nx-search__opt is-active" : "nx-search__opt"}
-                      onMouseMove={() => setActive(mine)}
-                      onClick={() => go(entry)}
+                      data-position={mine}
                     >
                       {entry.art ? <IconTile art={entry.art} /> : null}
                       <span>{entry.title}</span>
@@ -595,6 +644,8 @@ export function MobileSheet({
   const closeRef = useRef<HTMLButtonElement>(null);
   const productsId = useId();
   const [productsOpen, setProductsOpen] = useState(false);
+  const bodyRef = useRef<HTMLElement>(null);
+  useDelegated(bodyRef, "click", "a", () => close(), isOpen);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -643,13 +694,7 @@ export function MobileSheet({
           <Icon name="close" />
         </button>
       </div>
-      <nav
-        className="nx-sheet__body"
-        aria-label="Global menu"
-        onClick={(event) => {
-          if ((event.target as HTMLElement).closest("a")) close();
-        }}
-      >
+      <nav ref={bodyRef} className="nx-sheet__body" aria-label="Global menu">
         <ul>
           <li>
             <button
@@ -706,7 +751,9 @@ export function LocalNavSections({ children }: { children: ReactNode }) {
   const menuId = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
+  useDelegated(menuRef, "click", "a", () => setOpen(false), isOpen);
 
   const [lastPath, setLastPath] = useState(pathname);
   if (lastPath !== pathname) {
@@ -753,13 +800,11 @@ export function LocalNavSections({ children }: { children: ReactNode }) {
         <Icon name="chevron-down" />
       </button>
       <div
+        ref={menuRef}
         className="nx-localnav__menu"
         id={menuId}
         data-nx-surface="light"
         hidden={!isOpen}
-        onClick={(event) => {
-          if ((event.target as HTMLElement).closest("a")) setOpen(false);
-        }}
       >
         {children}
       </div>
