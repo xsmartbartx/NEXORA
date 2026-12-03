@@ -77,6 +77,7 @@ export async function getGrowthRevenueReconciliation(
           invoiceId: growthRevenueEvents.stripeInvoiceId,
           amountPaidMinor: growthRevenueEvents.amountPaidMinor,
           currency: growthRevenueEvents.currency,
+          includeInGross: false,
         })
         .from(growthRevenueEvents)
         .where(
