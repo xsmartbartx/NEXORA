@@ -15,19 +15,19 @@ type WatermarkRow = {
   consecutive_failures: number;
 };
 
-type ExceptionSummaryRow = {
-  open_exception_count: string | number;
-  critical_exception_count: string | number;
-  oldest_open_exception_at: Date | string | null;
-  exception_counts_by_type: Record<string, number> | null;
-};
-
 type ExceptionRow = {
   exception_type: string;
   severity: "info" | "warning" | "critical";
   status: "open" | "acknowledged" | "resolved";
   occurrences: number;
   last_seen_at: Date | string;
+};
+
+type ExceptionSummaryRow = {
+  open_exception_count: string | number;
+  critical_exception_count: string | number;
+  oldest_open_exception_at: Date | string | null;
+  exception_counts_by_type: Record<string, number> | null;
 };
 
 function asDate(value: Date | string | null): Date | null {
@@ -52,9 +52,26 @@ export async function getGrowthRevenueIntegrity(periodEnd: Date) {
     db.execute<ExceptionRow>(sql`
       select exception_type, severity, status, occurrences, last_seen_at
       from growth_revenue_integrity_exceptions
-      where org_id = ${orgId}
-      order by last_seen_at desc
-      limit 500
+      where org_id = ${orgId} and status <> 'resolved'
+      order by (severity = 'critical') desc, last_seen_at desc
+      limit 100
+    `),
+    db.execute<ExceptionSummaryRow>(sql`
+      select
+        count(*) as open_exception_count,
+        count(*) filter (where severity = 'critical') as critical_exception_count,
+        min(last_seen_at) as oldest_open_exception_at,
+        coalesce((
+          select jsonb_object_agg(exception_type, total_occurrences)
+          from (
+            select exception_type, sum(occurrences)::integer as total_occurrences
+            from growth_revenue_integrity_exceptions
+            where org_id = ${orgId} and status <> 'resolved'
+            group by exception_type
+          ) grouped_exceptions
+        ), '{}'::jsonb) as exception_counts_by_type
+      from growth_revenue_integrity_exceptions
+      where org_id = ${orgId} and status <> 'resolved'
     `),
   ]);
 
@@ -72,12 +89,30 @@ export async function getGrowthRevenueIntegrity(periodEnd: Date) {
     occurrences: Number(row.occurrences),
     lastSeenAt: asDate(row.last_seen_at) ?? new Date(0),
   }));
+  const summary = summaryRows[0];
+  const assessment = assessRevenueDataIntegrity({ periodEnd, watermarks, exceptions });
+  const openExceptionCount = Number(summary?.open_exception_count ?? 0);
+  const criticalExceptionCount = Number(summary?.critical_exception_count ?? 0);
 
   return {
     organisationScoped: true,
     source: "stripe",
     periodEnd: periodEnd.toISOString(),
-    assessment: assessRevenueDataIntegrity({ periodEnd, watermarks, exceptions }),
-    exceptionSampleLimit: 500,
+    assessment: {
+      ...assessment,
+      operationalStatus:
+        criticalExceptionCount > 0
+          ? "critical"
+          : openExceptionCount > 0 && assessment.operationalStatus === "healthy"
+            ? "warning"
+            : assessment.operationalStatus,
+      openExceptionCount,
+      criticalExceptionCount,
+      exceptionCountsByType: summary?.exception_counts_by_type ?? {},
+      oldestOpenExceptionAt:
+        asDate(summary?.oldest_open_exception_at ?? null)?.toISOString() ?? null,
+    },
+    exceptionSample: exceptions,
+    exceptionSampleLimit: 100,
   };
 }
