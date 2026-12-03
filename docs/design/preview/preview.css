@@ -924,7 +924,7 @@ pre,
   content: "";
   position: absolute;
   inset: 0;
-  border-radius: inherit;
+  border-radius: var(--nx-radius-lg);
 }
 
 .nx-pitem__name:hover {
