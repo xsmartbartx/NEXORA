@@ -31,6 +31,15 @@ describe("navigation model", () => {
     expect(ids).toEqual(order.filter((id) => ids.includes(id as never)));
   });
 
+  it("orders products within a category as the spec lists them", () => {
+    const security = model.categories.find((category) => category.id === "security");
+    const slugs = security?.products.map((product) => product.slug) ?? [];
+    const expected = ["vigilo", "neurawall", "sentinel", "cspm"].filter((slug) =>
+      slugs.includes(slug),
+    );
+    expect(slugs.slice(0, expected.length)).toEqual(expected);
+  });
+
   it("links each product to its page by path and opens its app in the same site", () => {
     const linegist = products.find((product) => product.slug === "sentinel");
     expect(linegist?.href).toBe("/linegist");

@@ -110,12 +110,37 @@ export interface SearchEntry {
 /** Category order of the flyout, the sheet and the footer (design spec §7). */
 export const categoryOrder: ProductCategory[] = ["security", "ai", "developer", "cloud"];
 
+/**
+ * Product order within a category (design spec §7), by registry slug:
+ * Security is Vigilo, NeuraWall, Linegist ("sentinel"), CSPM; AI is the
+ * Gateway, then AUREX. Products not listed here follow in registry order.
+ */
+export const productOrder: string[] = [
+  "vigilo",
+  "neurawall",
+  "sentinel",
+  "cspm",
+  "gateway",
+  "aurex",
+  "codereviewer",
+  "prism",
+];
+
+function orderRank(slug: string): number {
+  const rank = productOrder.indexOf(slug);
+  return rank === -1 ? productOrder.length : rank;
+}
+
 /** Lifecycle stages that never appear in the global navigation. */
 const hiddenLifecycles: ProductLifecycle[] = ["concept", "alpha", "retired"];
 
-/** Products the global navigation lists: public, and past alpha. */
+/** Products the global navigation lists: public, past alpha, in `productOrder`. */
 export function getNavProducts(): Product[] {
-  return getPublicProducts().filter((product) => !hiddenLifecycles.includes(product.lifecycle));
+  return getPublicProducts()
+    .filter((product) => !hiddenLifecycles.includes(product.lifecycle))
+    .map((product, index) => ({ product, index }))
+    .sort((a, b) => orderRank(a.product.slug) - orderRank(b.product.slug) || a.index - b.index)
+    .map(({ product }) => product);
 }
 
 function apex(config: ChromeConfig, path: string): string {

@@ -10,6 +10,7 @@ export {
   getNavModel,
   getNavProducts,
   getSearchIndex,
+  productOrder,
   type ChromeConfig,
   type FooterColumn,
   type NavCategory,
