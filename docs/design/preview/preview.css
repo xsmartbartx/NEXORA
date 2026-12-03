@@ -1476,6 +1476,16 @@ kbd {
   gap: var(--nx-space-16);
 }
 
+/* Equal tile heights across the two single-product groups. */
+.family__row > .family__group {
+  display: flex;
+  flex-direction: column;
+}
+
+.family__row > .family__group > .tiles {
+  flex: 1;
+}
+
 .tiles {
   display: grid;
   gap: var(--nx-grid-gap);
@@ -1490,9 +1500,9 @@ kbd {
   .tiles.is-1up {
     grid-template-columns: minmax(0, 1fr);
   }
-}
 
-@media (min-width: 1024px) {
+  /* Developer and Cloud hold one product each: side by side from 640px, so
+     their tiles match the two-up tiles above instead of doubling in size. */
   .family__row {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--nx-grid-gap);
