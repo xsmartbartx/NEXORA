@@ -448,7 +448,7 @@ pre,
 .link-out {
   display: inline-flex;
   align-items: center;
-  gap: 0.3em;
+  gap: 0.35em;
   color: hsl(var(--nx-link));
   text-decoration: none;
 }
@@ -458,9 +458,15 @@ pre,
   color: hsl(var(--nx-link-hover));
 }
 
-.link-out svg {
-  width: 0.9em;
-  height: 0.9em;
+.link-out::after,
+.nx-pitem__open::after {
+  content: "";
+  width: 0.42em;
+  height: 0.42em;
+  margin-top: 0.05em;
+  border-top: 1.5px solid currentColor;
+  border-right: 1.5px solid currentColor;
+  transform: rotate(45deg);
 }
 
 .cta-row {
@@ -951,7 +957,7 @@ pre,
   z-index: 1;
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: 0.35em;
   min-height: 24px;
   margin: var(--nx-space-1) 0 0 calc(-1 * var(--nx-space-1));
   padding: 0 var(--nx-space-1);
@@ -963,11 +969,6 @@ pre,
 
 .nx-pitem__open:hover {
   text-decoration: underline;
-}
-
-.nx-pitem__open svg {
-  width: 12px;
-  height: 12px;
 }
 
 .nx-flyout__side {
