@@ -1292,6 +1292,14 @@
     text-decoration: underline;
   }
 
+  /* Links inside a footnote or notice sentence are inline links: always underlined (WCAG 1.4.1). */
+  .nx-footer__notes a,
+  .nx-footer__notice a {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
+  }
+
   .nx-footer__list .ph {
     font-size: 0.75rem;
   }
