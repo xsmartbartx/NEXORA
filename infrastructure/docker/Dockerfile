@@ -68,17 +68,18 @@ ENV PORT=${APP_PORT}
 # container, where the request arrives from outside it.
 ENV HOSTNAME=0.0.0.0
 
-# Base-image OS packages lag behind Alpine fixes (busybox, OpenSSL), and the
-# image scan fails on any fixed HIGH/CRITICAL. Upgrade them in place.
+# One layer, three jobs:
+# - Base-image OS packages lag behind Alpine fixes (busybox, OpenSSL), and the image scan fails
+#   on any fixed HIGH/CRITICAL, so upgrade them in place.
+# - Create the unprivileged user the app runs as.
+# - The app starts with `node`, never npm. The npm that ships in the Node image carries its own
+#   bundled dependencies (brace-expansion, pacote, sigstore, ...), which is where every HIGH
+#   finding Trivy reports in these images lives. Removing it clears them and drops a package
+#   manager from the runtime image.
 RUN apk upgrade --no-cache \
   && addgroup --system --gid 1001 nodejs \
-  && adduser --system --uid 1001 nextjs
-
-# The app starts with `node`, never npm. The npm that ships in the Node image carries its own
-# bundled dependencies (brace-expansion, pacote, sigstore, ...), which is where every HIGH
-# finding Trivy reports in these images lives. Removing it clears them and drops a package
-# manager from the runtime image.
-RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
+  && adduser --system --uid 1001 nextjs \
+  && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 # `next.config.ts`'s `output: "standalone"` + `outputFileTracingRoot`
 # (pointed at the monorepo root) traces exactly the node_modules this app
