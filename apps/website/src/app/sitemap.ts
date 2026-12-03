@@ -29,9 +29,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const pillarRoutes = platformPillarSlugs.map((pillar) => `/platform/${pillar}`);
   const solutionRoutes = solutions.map((solution) => `/solutions/${solution.slug}`);
-  // Every public product's page, at /<path> (ADR-0017).
+  // Every public product's page, at /<path> (ADR-0018).
   const productRoutes = getPublicProducts().map((product) => productHref(product));
-  const experimentRoutes = getExperiments().map((experiment) => experiment.link);
+  // Only experiments on this site: the rest link out (e.g. to GitHub) and are not our URLs.
+  const experimentRoutes = getExperiments()
+    .map((experiment) => experiment.link)
+    .filter((link) => link.startsWith("/") && !link.startsWith("//"));
 
   const routes = [
     ...staticRoutes,

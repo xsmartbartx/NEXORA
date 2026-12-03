@@ -1,6 +1,6 @@
 @import "tailwindcss";
 /*
- * The NEXORA design language (ADR-0017): tokens on :root and every
+ * The NEXORA design language (ADR-0018): tokens on :root and every
  * data-nx-surface scope, the Tailwind @theme mapping (with the @nexora/ui
  * names as aliases, so existing utilities like bg-background and
  * text-muted-foreground resolve to the new values), the global bar and

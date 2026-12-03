@@ -128,7 +128,7 @@ export function getProductDocSections(productSlug: string): ProductDocSection[] 
 
 /**
  * Route of a product's page on the apex site. A public product's page is
- * onenexora.com/<path> (ADR-0017); records that are not public (Labs-stage
+ * onenexora.com/<path> (ADR-0018); records that are not public (Labs-stage
  * products) keep their page at /products/<slug>. Distinct from `product.url`,
  * the product's own site.
  */

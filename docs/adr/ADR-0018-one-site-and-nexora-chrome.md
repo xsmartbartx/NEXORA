@@ -1,4 +1,4 @@
-# ADR-0017: One site, one chrome: product pages on the apex and `@nexora/chrome`
+# ADR-0018: One site, one chrome: product pages on the apex and `@nexora/chrome`
 
 Status: accepted, 2026-12-03. The website is the first adopter; the other apps and the product
 repositories follow in their own PRs. The look is approved for now and may change later.
@@ -56,5 +56,24 @@ How it is built:
 - Product pages are generated from the registry (capabilities, plans, lifecycle, links), so a new
   public record gets a page, a nav entry, a footer link and a sitemap entry with no page code. The
   registry's path test keeps a product path from colliding with a site route.
-- Copy on product pages is limited to what the registry says. Per-product headlines, feature
-  visuals and FAQs from the preview need registry fields (or reviewed per-product content) first.
+- `productHref()` in `@nexora/registry` returns `/<path>` for public products, so the registry
+  stays the single source of a product's route. Only the website calls it today.
+- Product pages follow the spec §10 template. The bands the registry cannot fill (the hero
+  promise, feature bands, how it works, part of the platform, FAQ) come from optional per-product
+  copy in `apps/website/src/lib/product-pages.ts` and render only when it exists; without it the
+  page falls back to the registry-only layout (product name as the headline). Every line must be
+  real and verifiable. **Only Vigilo has copy today** (the approved preview's text, which restates
+  its registry record). Linegist, NeuraWall, CSPM, Secure AI Gateway, AUREX, CodeReviewer and
+  Prism need copy from their owners before their pages match the preview.
+- When a product has no plan records in the registry (Vigilo, NeuraWall), its page has no pricing
+  band: the pricing link sits in Resources and the hero's "See pricing" goes to `/pricing#<slug>`.
+
+## Deviations from the spec
+
+- **No bare `/` search shortcut.** Spec §7 asks for `/` as well as Ctrl/⌘+K. A single-character
+  shortcut that cannot be turned off or remapped fails WCAG 2.1.4 (Character Key Shortcuts,
+  Level A), so the chrome ships Ctrl/⌘+K only (`aria-keyshortcuts="Control+K Meta+K"`).
+- **Inline links are underlined** in running text (footer notes and notices, body paragraphs), not
+  only on hover, so they are distinguishable without colour (WCAG 1.4.1).
+- **Products marks the current section** with `data-current` (weight 500 and the 2px indicator) on
+  product pages and `/products`; `aria-current` is not used on the disclosure button.

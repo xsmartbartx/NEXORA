@@ -18,7 +18,7 @@ const nextConfig: NextConfig = {
   reactCompiler: true,
   async redirects() {
     return [
-      // Every public product has its page at /<path> (ADR-0017); the old
+      // Every public product has its page at /<path> (ADR-0018); the old
       // /products/<slug> URLs move there for good (308). Linegist keeps the
       // slug "sentinel", so /products/sentinel goes to /linegist.
       ...getPublicProducts().flatMap((product) =>

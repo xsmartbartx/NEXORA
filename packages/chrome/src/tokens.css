@@ -3,7 +3,7 @@
  *
  * One token set serves the marketing site, the product pages and every dense
  * dashboard. Spec: docs/design/README.md on the design/nexora-design-language
- * branch; ADR-0017. Contrast proof: packages/chrome/contrast.json (regenerate
+ * branch; ADR-0018. Contrast proof: packages/chrome/contrast.json (regenerate
  * with `node scripts/contrast.mjs` in packages/chrome after changing any
  * colour; CI runs it with --check through src/contrast.test.ts).
  *
