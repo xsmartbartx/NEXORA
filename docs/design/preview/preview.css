@@ -2449,6 +2449,13 @@ kbd {
   text-decoration: underline;
 }
 
+/* Links inside a footnote sentence are inline links: always underlined. */
+.nx-footer__notes a {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
 .nx-footer__list .ph {
   font-size: 0.75rem;
 }
