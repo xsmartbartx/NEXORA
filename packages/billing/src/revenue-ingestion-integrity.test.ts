@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createRevenueIntegrityExceptionKey } from "./revenue-ingestion-integrity";
+import { createRevenueIntegrityExceptionKey } from "./revenue-ingestion-integrity-core";
 
 describe("Revenue ingestion integrity keys", () => {
   it("creates deterministic SHA-256 keys for the same tenant and exception identity", () => {
