@@ -268,6 +268,7 @@ async function recordRevenueAdjustment(input: {
       ? input.occurredAt
       : event.created;
   if (!invoiceId || !objectId || typeof event.id !== "string") return;
+  if (type === "refund" && status !== "pending" && status !== "succeeded") return;
 
   const [invoice] = await db
     .select({
@@ -331,7 +332,7 @@ async function recordRevenueAdjustment(input: {
         status,
         amountMinor: amount as number,
         currency,
-        occurredAt: new Date(occurredAt * 1000),
+        occurredAt: new Date(event.created * 1000),
       })
       .onConflictDoNothing()
       .returning({ id: growthRevenueRefundStatusEvents.id });
@@ -363,7 +364,7 @@ async function recordRevenueAdjustment(input: {
           existingStatusEvent.status === status &&
           existingStatusEvent.amountMinor === amount &&
           existingStatusEvent.currency === currency &&
-          existingStatusEvent.occurredAt.getTime() === occurredAt * 1000,
+          existingStatusEvent.occurredAt.getTime() === event.created * 1000,
       );
       if (!refundStatusObservationAccepted) {
         await recordRevenueIntegrityException({
