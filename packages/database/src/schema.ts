@@ -1110,12 +1110,7 @@ export const growthRevenueAdjustments = pgTable(
     check("growth_revenue_adjustments_amount_chk", sql`${table.amountMinor} >= 0`),
     check(
       "growth_revenue_adjustments_currency_chk",
-      sql`${table.currency} ~ '^[a-z]{3}
-    ),
-  ],
-);
-export type GrowthRevenueAdjustment = typeof growthRevenueAdjustments.$inferSelect;
-export type NewGrowthRevenueAdjustment = typeof growthRevenueAdjustments.$inferInsert;`,
+      sql`${table.currency} ~ '^[a-z]{3}$'`,
     ),
   ],
 );
