@@ -159,22 +159,28 @@ async function recordPaidInvoice(event: StripeEvent): Promise<void> {
       : event.created;
   const billingReason = typeof invoice.billing_reason === "string" ? invoice.billing_reason : null;
 
-  const [recorded] = await db
-    .insert(growthRevenueEvents)
-    .values({
-      orgId,
-      stripeEventId: event.id,
-      stripeInvoiceId: invoiceId,
-      stripeSubscriptionId: subscriptionId,
-      stripeCustomerId: customerId,
-      amountPaidMinor: amountPaid as number,
-      currency,
-      billingReason,
-      invoiceCreatedAt: new Date((invoiceCreated as number) * 1000),
-      paidAt: new Date(paidAtSeconds * 1000),
-    })
-    .onConflictDoNothing()
-    .returning({ id: growthRevenueEvents.id });
+  let recorded: { id: string } | undefined;
+  try {
+    [recorded] = await db
+      .insert(growthRevenueEvents)
+      .values({
+        orgId,
+        stripeEventId: event.id,
+        stripeInvoiceId: invoiceId,
+        stripeSubscriptionId: subscriptionId,
+        stripeCustomerId: customerId,
+        amountPaidMinor: amountPaid as number,
+        currency,
+        billingReason,
+        invoiceCreatedAt: new Date((invoiceCreated as number) * 1000),
+        paidAt: new Date(paidAtSeconds * 1000),
+      })
+      .onConflictDoNothing()
+      .returning({ id: growthRevenueEvents.id });
+  } catch (error) {
+    await recordRevenueIngestionFailure(orgId, "invoice_paid", "invoice_write_failed");
+    throw error;
+  }
 
   if (recorded) {
     await logEvent({
@@ -213,7 +219,7 @@ async function recordPaidInvoice(event: StripeEvent): Promise<void> {
         existingByInvoice.stripeCustomerId === customerId &&
         existingByInvoice.amountPaidMinor === amountPaid &&
         existingByInvoice.currency === currency &&
-        !existingByEvent?.stripeInvoiceId?.localeCompare(invoiceId),
+        existingByEvent?.stripeInvoiceId === invoiceId,
     );
     if (!exactDuplicate) {
       await recordRevenueIntegrityException({
