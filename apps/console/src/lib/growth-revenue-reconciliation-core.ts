@@ -19,6 +19,8 @@ export type RevenueCurrencyReconciliation = {
   grossPaidMinor: number;
   succeededRefundMinor: number;
   pendingRefundMinor: number;
+  ambiguousRefundMinor: number;
+  ambiguousRefundCount: number;
   netCashCollectedMinor: number;
   issuedCreditNoteMinor: number;
   disputeAmountMinor: number;
@@ -81,7 +83,7 @@ export function reconcileGrowthRevenue(
     if (!["refund", "credit_note", "dispute"].includes(adjustment.adjustmentType)) {
       throw new Error("Unsupported revenue adjustment type");
     }
-    if (!["succeeded", "pending", "won", "lost", "closed", "issued", "void"].includes(adjustment.status)) {
+    if (!["succeeded", "pending", "ambiguous", "won", "lost", "closed", "issued", "void"].includes(adjustment.status)) {
       throw new Error("Unsupported revenue adjustment status");
     }
 
@@ -100,6 +102,9 @@ export function reconcileGrowthRevenue(
           bucket.succeededRefundMinor += adjustment.amountMinor;
         } else if (adjustment.status === "pending") {
           bucket.pendingRefundMinor += adjustment.amountMinor;
+        } else if (adjustment.status === "ambiguous") {
+          bucket.ambiguousRefundMinor += adjustment.amountMinor;
+          bucket.ambiguousRefundCount += 1;
         }
         break;
       case "credit_note":
@@ -144,6 +149,8 @@ function getBucket(
       grossPaidMinor: 0,
       succeededRefundMinor: 0,
       pendingRefundMinor: 0,
+      ambiguousRefundMinor: 0,
+      ambiguousRefundCount: 0,
       netCashCollectedMinor: 0,
       issuedCreditNoteMinor: 0,
       disputeAmountMinor: 0,
