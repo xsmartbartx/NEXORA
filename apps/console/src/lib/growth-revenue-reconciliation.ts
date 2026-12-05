@@ -1,7 +1,13 @@
 import { and, eq, gte, inArray, lt } from "drizzle-orm";
 import { requireOrg } from "@nexora/auth/server";
-import { db, growthRevenueAdjustments, growthRevenueEvents } from "@nexora/database";
+import {
+  db,
+  growthRevenueAdjustments,
+  growthRevenueEvents,
+  growthRevenueRefundStatusEvents,
+} from "@nexora/database";
 import { reconcileGrowthRevenue } from "./growth-revenue-reconciliation-core";
+import { resolveRefundLifecycleEvents } from "./growth-revenue-refund-lifecycle-core";
 
 export type GrowthRevenueReconciliationPeriod = {
   start: Date;
@@ -51,6 +57,7 @@ export async function getGrowthRevenueReconciliation(
   const adjustments = await db
     .select({
       invoiceId: growthRevenueAdjustments.stripeInvoiceId,
+      stripeObjectId: growthRevenueAdjustments.stripeObjectId,
       adjustmentType: growthRevenueAdjustments.adjustmentType,
       status: growthRevenueAdjustments.status,
       amountMinor: growthRevenueAdjustments.amountMinor,
@@ -64,6 +71,65 @@ export async function getGrowthRevenueReconciliation(
         lt(growthRevenueAdjustments.occurredAt, period.end),
       ),
     );
+
+  const refundStatusEvents = await db
+    .select({
+      stripeObjectId: growthRevenueRefundStatusEvents.stripeObjectId,
+      invoiceId: growthRevenueRefundStatusEvents.stripeInvoiceId,
+      status: growthRevenueRefundStatusEvents.status,
+      amountMinor: growthRevenueRefundStatusEvents.amountMinor,
+      currency: growthRevenueRefundStatusEvents.currency,
+      occurredAt: growthRevenueRefundStatusEvents.occurredAt,
+    })
+    .from(growthRevenueRefundStatusEvents)
+    .where(
+      and(
+        eq(growthRevenueRefundStatusEvents.orgId, orgId),
+        gte(growthRevenueRefundStatusEvents.occurredAt, period.start),
+        lt(growthRevenueRefundStatusEvents.occurredAt, period.end),
+      ),
+    );
+
+  const resolvedRefunds = resolveRefundLifecycleEvents(
+    refundStatusEvents.map((event) => ({
+      stripeObjectId: event.stripeObjectId,
+      invoiceId: event.invoiceId,
+      status: event.status as "pending" | "succeeded",
+      amountMinor: event.amountMinor,
+      currency: event.currency,
+      occurredAt: event.occurredAt.getTime(),
+    })),
+  ).map((event) => ({
+    invoiceId: event.invoiceId,
+    adjustmentType: "refund",
+    status: event.status,
+    amountMinor: event.amountMinor,
+    currency: event.currency,
+  }));
+
+  const lifecycleRefundIds = new Set(refundStatusEvents.map((event) => event.stripeObjectId));
+  const legacyRefunds = adjustments
+    .filter(
+      (adjustment) =>
+        adjustment.adjustmentType === "refund" &&
+        !lifecycleRefundIds.has(adjustment.stripeObjectId),
+    )
+    .map(({ invoiceId, adjustmentType, status, amountMinor, currency }) => ({
+      invoiceId,
+      adjustmentType,
+      status,
+      amountMinor,
+      currency,
+    }));
+  const nonRefundAdjustments = adjustments
+    .filter((adjustment) => adjustment.adjustmentType !== "refund")
+    .map(({ invoiceId, adjustmentType, status, amountMinor, currency }) => ({
+      invoiceId,
+      adjustmentType,
+      status,
+      amountMinor,
+      currency,
+    }));
 
   // A refund may refer to an invoice paid in an earlier period. Resolve those
   // invoice IDs against the same organisation's immutable invoice ledger.
@@ -101,7 +167,7 @@ export async function getGrowthRevenueReconciliation(
     generatedAt: new Date().toISOString(),
     ...reconcileGrowthRevenue(
       [...invoices, ...priorOrOutOfPeriodInvoices],
-      adjustments,
+      [...nonRefundAdjustments, ...legacyRefunds, ...resolvedRefunds],
     ),
   };
 }
