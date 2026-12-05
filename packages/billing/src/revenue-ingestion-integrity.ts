@@ -1,8 +1,11 @@
 import { sql } from "drizzle-orm";
 import { db } from "@nexora/database";
+import {
+  createRevenueIntegrityExceptionKey,
+  type RevenueIntegrityExceptionType,
+} from "./revenue-ingestion-integrity-core";
 
 export type RevenueIntegrityStream = "invoice_paid" | "revenue_adjustment";
-import { createRevenueIntegrityExceptionKey, type RevenueIntegrityExceptionType } from "./revenue-ingestion-integrity-core";
 export type RevenueIntegritySeverity = "info" | "warning" | "critical";
 
 /** A webhook heartbeat is not a completeness watermark; covered_through is deliberately untouched. */
@@ -30,7 +33,9 @@ export async function recordRevenueIngestionFailure(
   stream: RevenueIntegrityStream,
   errorCode: string,
 ): Promise<void> {
-  const safeErrorCode = /^[a-z0-9_:-]{1,80}$/.test(errorCode) ? errorCode : "webhook_processing_failed";
+  const safeErrorCode = /^[a-z0-9_:-]{1,80}$/.test(errorCode)
+    ? errorCode
+    : "webhook_processing_failed";
   await db.execute(sql`
     insert into growth_revenue_ingestion_watermarks
       (org_id, source, stream, status, last_failure_at, consecutive_failures, last_error_code, updated_at)
