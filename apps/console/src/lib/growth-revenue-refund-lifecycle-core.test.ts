@@ -94,4 +94,27 @@ describe("Refund lifecycle resolution", () => {
       ]),
     ).toThrow("Invalid refund lifecycle event");
   });
+  it("marks same-timestamp amount conflicts as ambiguous", () => {
+    const result = resolveRefundLifecycleEvents([
+      {
+        stripeObjectId: "re_1",
+        invoiceId: "in_1",
+        status: "succeeded",
+        amountMinor: 500,
+        currency: "usd",
+        occurredAt: 200,
+      },
+      {
+        stripeObjectId: "re_1",
+        invoiceId: "in_1",
+        status: "succeeded",
+        amountMinor: 600,
+        currency: "usd",
+        occurredAt: 200,
+      },
+    ]);
+
+    expect(result[0].status).toBe("ambiguous");
+  });
+
 });
