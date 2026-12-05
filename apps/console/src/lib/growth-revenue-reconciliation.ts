@@ -134,7 +134,12 @@ export async function getGrowthRevenueReconciliation(
   // A refund may refer to an invoice paid in an earlier period. Resolve those
   // invoice IDs against the same organisation's immutable invoice ledger.
   const selectedInvoiceIds = new Set(invoices.map((invoice) => invoice.invoiceId));
-  const adjustmentInvoiceIds = [...new Set(adjustments.map((item) => item.invoiceId))];
+  const adjustmentInvoiceIds = [
+    ...new Set([
+      ...adjustments.map((item) => item.invoiceId),
+      ...resolvedRefunds.map((item) => item.invoiceId),
+    ]),
+  ];
   const missingInvoiceIds = adjustmentInvoiceIds.filter((id) => !selectedInvoiceIds.has(id));
 
   const priorInvoiceRows = missingInvoiceIds.length
