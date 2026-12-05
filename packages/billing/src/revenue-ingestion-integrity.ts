@@ -1,27 +1,9 @@
-import { createHash } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { db } from "@nexora/database";
 
 export type RevenueIntegrityStream = "invoice_paid" | "revenue_adjustment";
-export type RevenueIntegrityExceptionType =
-  | "duplicate_event"
-  | "unmatched_adjustment"
-  | "currency_mismatch"
-  | "invalid_amount"
-  | "ingestion_gap"
-  | "stale_source";
-
+import { createRevenueIntegrityExceptionKey, type RevenueIntegrityExceptionType } from "./revenue-ingestion-integrity-core";
 export type RevenueIntegritySeverity = "info" | "warning" | "critical";
-
-export function createRevenueIntegrityExceptionKey(input: {
-  orgId: string;
-  exceptionType: RevenueIntegrityExceptionType;
-  identity: string;
-}): string {
-  return createHash("sha256")
-    .update(["stripe", input.orgId, input.exceptionType, input.identity].join(":"))
-    .digest("hex");
-}
 
 /** A webhook heartbeat is not a completeness watermark; covered_through is deliberately untouched. */
 export async function recordRevenueIngestionSuccess(
