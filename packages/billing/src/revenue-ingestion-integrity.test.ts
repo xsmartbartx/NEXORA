@@ -8,7 +8,9 @@ describe("Revenue ingestion integrity keys", () => {
       exceptionType: "duplicate_event" as const,
       identity: "evt_123:in_123",
     };
-    expect(createRevenueIntegrityExceptionKey(input)).toBe(createRevenueIntegrityExceptionKey(input));
+    expect(createRevenueIntegrityExceptionKey(input)).toBe(
+      createRevenueIntegrityExceptionKey(input),
+    );
     expect(createRevenueIntegrityExceptionKey(input)).toMatch(/^[a-f0-9]{64}$/);
   });
 
