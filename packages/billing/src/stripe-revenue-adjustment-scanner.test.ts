@@ -49,13 +49,14 @@ describe("Stripe revenue adjustment scanner normalization", () => {
     expect(normalizeStripeRefund(refund({ status: "pending" }))?.status).toBe("pending");
     expect(normalizeStripeRefund(refund({ status: "failed" }))?.status).toBe("failed");
     expect(normalizeStripeRefund(refund({ status: "canceled" }))?.status).toBe("canceled");
+    expect(normalizeStripeRefund(refund({ status: "requires_action" }))?.status).toBe("requires_action");
   });
 
   it("rejects malformed refund monetary and temporal facts", () => {
     expect(normalizeStripeRefund(refund({ amount: -1 }))).toBeNull();
     expect(normalizeStripeRefund(refund({ currency: "US D" }))).toBeNull();
     expect(normalizeStripeRefund(refund({ created: 0 }))).toBeNull();
-    expect(normalizeStripeRefund(refund({ status: "requires_action" }))).toBeNull();
+    expect(normalizeStripeRefund(refund({ status: "unknown" }))).toBeNull();
   });
 
   it("normalizes issued and void credit notes using the invoice relation", () => {
