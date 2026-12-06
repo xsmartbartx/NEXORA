@@ -1134,7 +1134,7 @@ export const growthRevenueReconciliationRuns = pgTable(
     comparisonCompletedAt: timestamp("comparison_completed_at", { withTimezone: true }),
     pagesScanned: integer("pages_scanned").notNull().default(0),
     sourceRecordsScanned: integer("source_records_scanned").notNull().default(0),
-    localRecordsMatched: integer("local_records_matched).notNull().default(0),
+    localRecordsMatched: integer("local_records_matched").notNull().default(0),
     missingLocalRecords: integer("missing_local_records").notNull().default(0),
     unmatchedLocalRecords: integer("unmatched_local_records").notNull().default(0),
     conflicts: integer("conflicts").notNull().default(0),
