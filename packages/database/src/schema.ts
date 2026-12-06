@@ -1218,6 +1218,43 @@ export type NewGrowthRevenueRefundStatusEvent =
     check("growth_revenue_reconciliation_runs_finish_chk", sql.raw("(status in ('completed', 'failed') and finished_at is not null) or (status in ('queued', 'running', 'partial') and finished_at is null)")),
   ],
 );
+
+/** Immutable, tenant-scoped Stripe invoice facts staged per reconciliation run. */
+export const growthRevenueReconciliationSourceInvoices = pgTable(
+  "growth_revenue_reconciliation_source_invoices",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: text("org_id").notNull(),
+    runId: uuid("run_id").notNull(),
+    stripeInvoiceId: text("stripe_invoice_id").notNull(),
+    stripeSubscriptionId: text("stripe_subscription_id").notNull(),
+    amountPaidMinor: integer("amount_paid_minor").notNull(),
+    currency: text("currency").notNull(),
+    billingReason: text("billing_reason"),
+    invoiceCreatedAt: timestamp("invoice_created_at", { withTimezone: true }).notNull(),
+    paidAt: timestamp("paid_at", { withTimezone: true }).notNull(),
+    sourceSnapshotAt: timestamp("source_snapshot_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("growth_revenue_reconciliation_source_invoices_org_run_invoice_idx")
+      .on(table.orgId, table.runId, table.stripeInvoiceId),
+    index("growth_revenue_reconciliation_source_invoices_org_run_created_idx")
+      .on(table.orgId, table.runId, table.invoiceCreatedAt),
+    check("growth_revenue_reconciliation_source_invoices_amount_chk", sql`${table.amountPaidMinor} >= 0`),
+    check("growth_revenue_reconciliation_source_invoices_currency_chk", sql`${table.currency} ~ '^[a-z]{3}$'`),
+    foreignKey({
+      columns: [table.orgId, table.runId],
+      foreignColumns: [growthRevenueReconciliationRuns.orgId, growthRevenueReconciliationRuns.id],
+      name: "growth_revenue_reconciliation_source_invoices_run_fk",
+    }).onDelete("restrict"),
+  ],
+);
+export type GrowthRevenueReconciliationSourceInvoice =
+  typeof growthRevenueReconciliationSourceInvoices.$inferSelect;
+export type NewGrowthRevenueReconciliationSourceInvoice =
+  typeof growthRevenueReconciliationSourceInvoices.$inferInsert;
+
 export type GrowthRevenueReconciliationRun = typeof growthRevenueReconciliationRuns.$inferSelect;
 export type NewGrowthRevenueReconciliationRun = typeof growthRevenueReconciliationRuns.$inferInsert;
 

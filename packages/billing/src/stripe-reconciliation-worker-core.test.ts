@@ -9,7 +9,8 @@ import type { ScanStripePaidInvoicePageResult } from "./stripe-invoice-scanner";
 const run: StripeInvoiceWorkerRun = {
   id: "run_1", orgId: "org_1", status: "running",
   window: { startSeconds: 1_790_000_000, endSeconds: 1_790_086_400 },
-  paginationComplete: false, cursorAfter: "in_previous", pagesScanned: 2, sourceRecordsScanned: 200, sourceIntegrityIssueCount: 0,\n  sourceSnapshotAt: new Date(1_790_000_030_000),
+  paginationComplete: false, cursorAfter: "in_previous", pagesScanned: 2, sourceRecordsScanned: 200, sourceIntegrityIssueCount: 0,
+  sourceSnapshotAt: new Date(1_790_000_030_000),
 };
 const page = (overrides: Partial<ScanStripePaidInvoicePageResult> = {}): ScanStripePaidInvoicePageResult => ({
   items: [{
@@ -24,7 +25,9 @@ const page = (overrides: Partial<ScanStripePaidInvoicePageResult> = {}): ScanStr
 });
 function ports(overrides: Partial<StripeInvoiceWorkerPorts> = {}): StripeInvoiceWorkerPorts {
   return {
-    loadRun: vi.fn().mockImplementationOnce(async () => run).mockImplementation(async () => ({\n      ...run, paginationComplete: true, sourceSnapshotAt: page().sourceSnapshotAt,\n    })), scanPage: vi.fn(async () => page()),
+    loadRun: vi.fn().mockImplementationOnce(async () => run).mockImplementation(async () => ({
+      ...run, paginationComplete: true, sourceSnapshotAt: page().sourceSnapshotAt,
+    })), scanPage: vi.fn(async () => page()),
     commitPage: vi.fn(async () => undefined),
     compareCompleteInventory: vi.fn(async () => ({
       localRecordsMatched: 1, missingLocalRecords: 0, unmatchedLocalRecords: 0, conflicts: 0,
@@ -43,14 +46,14 @@ describe("Stripe invoice reconciliation worker tick", () => {
     expect(result.status).toBe("running");
     expect(result.coverageCertified).toBe(false);
   });
-  it("compares only after terminal page commit", async () => {
+  it("compares only after terminal page commit but does not certify unstable source snapshots", async () => {
     const p = ports();
     const result = await runStripeInvoiceReconciliationWorkerTick({ runId: run.id, orgId: run.orgId, ports: p });
     expect(p.commitPage).toHaveBeenCalledTimes(1);
     expect(p.compareCompleteInventory).toHaveBeenCalledTimes(1);
     expect(p.completeRun).toHaveBeenCalledTimes(1);
     expect(result.status).toBe("completed");
-    expect(result.coverageCertified).toBe(true);
+    expect(result.coverageCertified).toBe(false);
   });
   it("does not certify coverage when discrepancies exist", async () => {
     const p = ports({ compareCompleteInventory: vi.fn(async () => ({
