@@ -241,6 +241,9 @@ export function createStripeInvoiceWorkerDatabasePorts(
         if (!lockedRun || lockedRun.status === "completed" || lockedRun.status === "failed") {
           throw new Error("reconciliation_run_not_writable");
         }
+        if (options.leaseTokenHash && lockedRun.workerLeaseTokenHash !== options.leaseTokenHash) {
+          throw new Error("reconciliation_worker_lease_lost");
+        }
         if (!lockedRun.paginationComplete || !lockedRun.sourceSnapshotAt ||
             asDate(lockedRun.sourceSnapshotAt).getTime() !== sourceSnapshotAt.getTime()) {
           throw new Error("reconciliation_source_not_complete");
