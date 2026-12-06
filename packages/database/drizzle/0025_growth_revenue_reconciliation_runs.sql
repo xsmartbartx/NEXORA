@@ -59,7 +59,7 @@ CREATE FUNCTION prevent_growth_revenue_reconciliation_run_rebinding() RETURNS tr
 BEGIN
   IF NEW.id IS DISTINCT FROM OLD.id OR NEW.org_id IS DISTINCT FROM OLD.org_id OR NEW.source IS DISTINCT FROM OLD.source OR NEW.stream IS DISTINCT FROM OLD.stream OR NEW.window_start IS DISTINCT FROM OLD.window_start OR NEW.window_end IS DISTINCT FROM OLD.window_end OR NEW.created_at IS DISTINCT FROM OLD.created_at
     OR NEW.pages_scanned < OLD.pages_scanned OR NEW.source_records_scanned < OLD.source_records_scanned OR NEW.local_records_matched < OLD.local_records_matched OR NEW.missing_local_records < OLD.missing_local_records OR NEW.unmatched_local_records < OLD.unmatched_local_records OR NEW.conflicts < OLD.conflicts OR NEW.failed_pages < OLD.failed_pages
-    OR (OLD.pagination_complete AND NOT NEW.pagination_complete) OR (OLD.comparison_completed_at IS NOT NULL AND NEW.comparison_completed_at IS DISTINCT FROM OLD.comparison_completed_at) OR (OLD.status = 'completed' AND NEW.status <> 'completed') THEN
+    OR (OLD.pagination_complete AND NOT NEW.pagination_complete) OR (OLD.comparison_completed_at IS NOT NULL AND NEW.comparison_completed_at IS DISTINCT FROM OLD.comparison_completed_at) OR (OLD.source_snapshot_at IS NOT NULL AND NEW.source_snapshot_at IS DISTINCT FROM OLD.source_snapshot_at) OR (OLD.status IN ('completed', 'failed')) THEN
     RAISE EXCEPTION 'growth_revenue_reconciliation_runs identity and progress are monotonic';
   END IF;
   RETURN NEW;
@@ -71,3 +71,34 @@ CREATE TRIGGER growth_revenue_reconciliation_runs_no_rebinding BEFORE UPDATE ON 
 CREATE FUNCTION prevent_growth_revenue_reconciliation_run_delete() RETURNS trigger AS $$ BEGIN RAISE EXCEPTION 'growth_revenue_reconciliation_runs are retained for audit'; END; $$ LANGUAGE plpgsql;
 --> statement-breakpoint
 CREATE TRIGGER growth_revenue_reconciliation_runs_no_delete BEFORE DELETE ON "growth_revenue_reconciliation_runs" FOR EACH ROW EXECUTE FUNCTION prevent_growth_revenue_reconciliation_run_delete();
+
+--> statement-breakpoint
+CREATE FUNCTION prevent_growth_revenue_reconciliation_checkpoint_rollback() RETURNS trigger AS $$
+BEGIN
+  IF NEW.id IS DISTINCT FROM OLD.id
+    OR NEW.org_id IS DISTINCT FROM OLD.org_id
+    OR NEW.run_id IS DISTINCT FROM OLD.run_id
+    OR NEW.stream IS DISTINCT FROM OLD.stream
+    OR NEW.pages_scanned < OLD.pages_scanned
+    OR NEW.records_scanned < OLD.records_scanned
+    OR (OLD.pagination_complete AND NOT NEW.pagination_complete)
+  THEN
+    RAISE EXCEPTION 'growth_revenue_reconciliation_checkpoints cannot roll back';
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+--> statement-breakpoint
+CREATE TRIGGER growth_revenue_reconciliation_checkpoints_no_rollback
+  BEFORE UPDATE ON "growth_revenue_reconciliation_checkpoints"
+  FOR EACH ROW EXECUTE FUNCTION prevent_growth_revenue_reconciliation_checkpoint_rollback();
+--> statement-breakpoint
+CREATE FUNCTION prevent_growth_revenue_reconciliation_checkpoint_delete() RETURNS trigger AS $$
+BEGIN
+  RAISE EXCEPTION 'growth_revenue_reconciliation_checkpoints are retained for audit';
+END;
+$$ LANGUAGE plpgsql;
+--> statement-breakpoint
+CREATE TRIGGER growth_revenue_reconciliation_checkpoints_no_delete
+  BEFORE DELETE ON "growth_revenue_reconciliation_checkpoints"
+  FOR EACH ROW EXECUTE FUNCTION prevent_growth_revenue_reconciliation_checkpoint_delete();
