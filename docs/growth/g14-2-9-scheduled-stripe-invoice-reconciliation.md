@@ -5,7 +5,8 @@
 - Fixed the recursive worker-runtime input validator introduced in G14.2.8.
 - Added bounded eligible-tenant discovery in the billing package. The caller cannot supply an organisation list.
 - Added an internal API endpoint:
-  `GET /internal/cron/growth-revenue-reconciliation`
+  `POST /internal/cron/growth-revenue-reconciliation`
+- The endpoint uses POST because it claims worker leases and advances reconciliation state.
 - The endpoint requires an exact Bearer token and uses constant-time comparison.
 - It processes at most 5 organisations per invocation, sequentially.
 - Each organisation gets at most one leased worker claim and one Stripe invoice page per invocation.
@@ -19,7 +20,7 @@ Configure these GitHub Actions repository secrets:
 - `NEXORA_API_URL`: HTTPS base URL of the deployed NEXORA API application, without a required trailing slash.
 - `CRON_SECRET`: a random secret with at least 32 characters. Configure the identical value as an environment variable on the API deployment.
 
-The workflow calls the API route using `Authorization: Bearer <CRON_SECRET>`. The API returns only aggregate job counts; it does not expose organisation identifiers or Stripe data.
+The workflow calls the API route using `POST` and `Authorization: Bearer <CRON_SECRET>`. The API returns only aggregate job counts; it does not expose organisation identifiers or Stripe data.
 
 GitHub scheduled workflows execute from the repository's default branch. The five-minute schedule becomes active only after this workflow is merged into that branch and the deployment secrets are configured. Neither action has been performed by this PR.
 
