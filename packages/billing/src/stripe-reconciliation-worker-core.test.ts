@@ -9,7 +9,7 @@ import type { ScanStripePaidInvoicePageResult } from "./stripe-invoice-scanner";
 const run: StripeInvoiceWorkerRun = {
   id: "run_1", orgId: "org_1", status: "running",
   window: { startSeconds: 1_790_000_000, endSeconds: 1_790_086_400 },
-  paginationComplete: false, cursorAfter: "in_previous", pagesScanned: 2, sourceRecordsScanned: 200,
+  paginationComplete: false, cursorAfter: "in_previous", pagesScanned: 2, sourceRecordsScanned: 200, sourceIntegrityIssueCount: 0,\n  sourceSnapshotAt: new Date(1_790_000_030_000),
 };
 const page = (overrides: Partial<ScanStripePaidInvoicePageResult> = {}): ScanStripePaidInvoicePageResult => ({
   items: [{
