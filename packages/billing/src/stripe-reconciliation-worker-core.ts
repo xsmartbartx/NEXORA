@@ -16,6 +16,8 @@ export interface StripeInvoiceWorkerRun {
   cursorAfter: string | null;
   pagesScanned: number;
   sourceRecordsScanned: number;
+  sourceIntegrityIssueCount: number;
+  sourceSnapshotAt: Date | null;
 }
 export interface StripeInvoiceComparison {
   localRecordsMatched: number;
@@ -124,15 +126,22 @@ export async function runStripeInvoiceReconciliationWorkerTick(input: {
 
   const comparison = await input.ports.compareCompleteInventory({ run });
   const comparisonCompletedAt = new Date();
-  const sourceSnapshotAt = new Date();
-  await input.ports.completeRun({ run, comparison, sourceSnapshotAt, comparisonCompletedAt });
+  const sourceSnapshotAt = run.sourceSnapshotAt;
+  if (!(sourceSnapshotAt instanceof Date) || !Number.isFinite(sourceSnapshotAt.getTime())) {
+    throw new Error("source_snapshot_missing");
+  }
+  const effectiveComparison = {
+    ...comparison,
+    conflicts: comparison.conflicts + run.sourceIntegrityIssueCount,
+  };
+  await input.ports.completeRun({ run, comparison: effectiveComparison, sourceSnapshotAt, comparisonCompletedAt });
   const coverageCertified = canCertifyStripeBackfillCoverage({
     status: "completed", paginationComplete: true, sourceSnapshotAt,
-    comparisonCompletedAt, ...comparison, failedPages: 0,
+    comparisonCompletedAt, ...effectiveComparison, failedPages: 0,
   });
   return {
     runId: run.id, status: "completed", pageCommitted: !run.paginationComplete,
-    paginationComplete: true, comparison, coverageCertified,
+    paginationComplete: true, comparison: effectiveComparison, coverageCertified,
   };
 }
 export type { StripePaidInvoiceSnapshot };
