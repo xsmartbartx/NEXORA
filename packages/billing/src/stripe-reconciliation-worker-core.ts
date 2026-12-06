@@ -66,7 +66,7 @@ function validatePage(page: ScanStripePaidInvoicePageResult, previousCursor: str
     !validCount(page.skippedUnmappedCount) ||
     !validCount(page.rejectedCount) ||
     !validCount(page.customerMismatchCount) ||
-    page.sourceRecordsScanned < page.items.length ||
+    page.sourceRecordsScanned !== page.items.length + page.skippedOtherTenantCount + page.skippedUnmappedCount + page.rejectedCount + page.customerMismatchCount ||
     !(page.sourceSnapshotAt instanceof Date) ||
     !Number.isFinite(page.sourceSnapshotAt.getTime())
   ) throw new Error("invalid_source_page");
@@ -107,6 +107,11 @@ export async function runStripeInvoiceReconciliationWorkerTick(input: {
         orgId: run.orgId, window: run.window, startingAfter: run.cursorAfter, pageSize,
       });
       validatePage(page, run.cursorAfter);
+      if (run.sourceSnapshotAt && page.sourceSnapshotAt < run.sourceSnapshotAt) throw new Error("source_snapshot_regression");
+      if (page.items.some((item) => {
+        const createdSeconds = Math.floor(item.invoiceCreatedAt.getTime() / 1000);
+        return createdSeconds < run.window.startSeconds || createdSeconds >= run.window.endSeconds;
+      })) throw new Error("invoice_outside_scan_window");
       await input.ports.commitPage({ run, page });
       if (!page.paginationComplete) {
         return {
