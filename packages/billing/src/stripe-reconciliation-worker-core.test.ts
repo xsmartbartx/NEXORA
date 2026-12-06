@@ -24,7 +24,7 @@ const page = (overrides: Partial<ScanStripePaidInvoicePageResult> = {}): ScanStr
 });
 function ports(overrides: Partial<StripeInvoiceWorkerPorts> = {}): StripeInvoiceWorkerPorts {
   return {
-    loadRun: vi.fn(async () => run), scanPage: vi.fn(async () => page()),
+    loadRun: vi.fn().mockImplementationOnce(async () => run).mockImplementation(async () => ({\n      ...run, paginationComplete: true, sourceSnapshotAt: page().sourceSnapshotAt,\n    })), scanPage: vi.fn(async () => page()),
     commitPage: vi.fn(async () => undefined),
     compareCompleteInventory: vi.fn(async () => ({
       localRecordsMatched: 1, missingLocalRecords: 0, unmatchedLocalRecords: 0, conflicts: 0,
@@ -59,6 +59,16 @@ describe("Stripe invoice reconciliation worker tick", () => {
     const result = await runStripeInvoiceReconciliationWorkerTick({ runId: run.id, orgId: run.orgId, ports: p });
     expect(result.status).toBe("completed");
     expect(result.coverageCertified).toBe(false);
+  });
+  it("does not certify coverage when prior source classification issues exist", async () => {
+    const p = ports({
+      loadRun: vi.fn().mockResolvedValueOnce(run).mockResolvedValue({
+        ...run, paginationComplete: true, sourceIntegrityIssueCount: 2,
+      }),
+    });
+    const result = await runStripeInvoiceReconciliationWorkerTick({ runId: run.id, orgId: run.orgId, ports: p });
+    expect(result.coverageCertified).toBe(false);
+    expect(result.comparison?.conflicts).toBe(2);
   });
   it("preserves checkpoint when page persistence fails", async () => {
     const p = ports({ commitPage: vi.fn(async () => { throw new Error("db_write_failed"); }) });
