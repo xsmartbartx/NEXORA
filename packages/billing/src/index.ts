@@ -93,7 +93,11 @@ export type {
 export { createStripeInvoiceWorkerDatabasePorts } from "./stripe-reconciliation-worker-database";
 export type { StripeInvoiceWorkerAdapterOptions } from "./stripe-reconciliation-worker-database";
 
-export { runOneStripeInvoiceWorkerJob } from "./stripe-reconciliation-worker-runtime";
+export {
+  listRunnableStripeInvoiceWorkerOrganisations,
+  runOneStripeInvoiceWorkerJob,
+  validateStripeInvoiceWorkerRuntimeInput,
+} from "./stripe-reconciliation-worker-runtime";
 export type {
   RunOneStripeInvoiceWorkerJobInput,
   RunOneStripeInvoiceWorkerJobResult,
