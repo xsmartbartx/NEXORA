@@ -14,9 +14,10 @@ const MAX_ORGANISATIONS_PER_TICK = 5;
 
 /**
  * Called by the hosting provider's cron scheduler.
+ * POST is intentional: this endpoint claims leases and advances worker state.
  * The organisation list is derived from queued database work, never request input.
  */
-export async function GET(request: Request) {
+export async function POST(request: Request) {
   if (!isAuthorizedCronRequest(
     request.headers.get("authorization"),
     process.env.CRON_SECRET,
