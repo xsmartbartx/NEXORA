@@ -3,13 +3,14 @@ import {
   listRunnableStripeInvoiceWorkerOrganisations,
   runOneStripeInvoiceWorkerJob,
   scanStripePaidInvoicePage,
+  isStripeConfigured,
 } from "@nexora/billing";
 import { isAuthorizedCronRequest } from "@/lib/cron-auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const MAX_ORGANISATIONS_PER_TICK = 25;
+const MAX_ORGANISATIONS_PER_TICK = 5;
 
 /**
  * Called by the hosting provider's cron scheduler.
@@ -23,7 +24,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
-  if (!process.env.DATABASE_URL || !process.env.STRIPE_SECRET_KEY) {
+  if (!process.env.DATABASE_URL || !isStripeConfigured()) {
     return NextResponse.json({ error: "worker_not_configured" }, { status: 503 });
   }
 
