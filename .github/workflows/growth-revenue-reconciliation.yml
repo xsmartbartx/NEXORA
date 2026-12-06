@@ -28,7 +28,7 @@ jobs:
           NEXORA_API_URL: ${{ secrets.NEXORA_API_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
-          curl --fail --silent --show-error \
+          curl --request POST --fail --silent --show-error \
             --retry 2 --retry-delay 5 --retry-all-errors \
             --connect-timeout 10 --max-time 540 \
             -H "Authorization: Bearer $CRON_SECRET" \
