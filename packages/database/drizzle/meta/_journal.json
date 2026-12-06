@@ -190,6 +190,13 @@
       "when": 1796572800000,
       "tag": "0026_growth_revenue_reconciliation_source_invoices",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796659200000,
+      "tag": "0027_growth_revenue_reconciliation_worker_leases",
+      "breakpoints": true
     }
   ]
 }
