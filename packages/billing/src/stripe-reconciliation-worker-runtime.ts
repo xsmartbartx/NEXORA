@@ -121,6 +121,7 @@ export async function runOneStripeInvoiceWorkerJob(
           updated_at = now()
       WHERE id = ${claimed.id}
         AND org_id = ${input.orgId}
+        AND status IN ('queued', 'partial', 'running')
         AND worker_lease_token_hash = ${tokenHash}
     `);
   }
