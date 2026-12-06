@@ -20,7 +20,15 @@ export function validateStripeInvoiceWorkerRuntimeInput(input: {
   pageSize?: number;
   leaseDurationMs?: number;
 }): { pageSize: number; leaseDurationMs: number } {
-  const { pageSize, leaseDurationMs } = validateStripeInvoiceWorkerRuntimeInput(input);
+  if (!validOrgId(input.orgId)) throw new Error("invalid_worker_org");
+  const pageSize = input.pageSize ?? 100;
+  const leaseDurationMs = input.leaseDurationMs ?? DEFAULT_LEASE_MS;
+  if (!Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 100) {
+    throw new Error("invalid_worker_page_size");
+  }
+  if (!Number.isSafeInteger(leaseDurationMs) || leaseDurationMs < 30_000 || leaseDurationMs > 900_000) {
+    throw new Error("invalid_worker_lease_duration");
+  }
   return { pageSize, leaseDurationMs };
 }
 export interface RunOneStripeInvoiceWorkerJobInput {
@@ -47,15 +55,7 @@ export type RunOneStripeInvoiceWorkerJobResult =
 export async function runOneStripeInvoiceWorkerJob(
   input: RunOneStripeInvoiceWorkerJobInput,
 ): Promise<RunOneStripeInvoiceWorkerJobResult> {
-  if (!validOrgId(input.orgId)) throw new Error("invalid_worker_org");
-  const pageSize = input.pageSize ?? 100;
-  const leaseDurationMs = input.leaseDurationMs ?? DEFAULT_LEASE_MS;
-  if (!Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 100) {
-    throw new Error("invalid_worker_page_size");
-  }
-  if (!Number.isSafeInteger(leaseDurationMs) || leaseDurationMs < 30_000 || leaseDurationMs > 900_000) {
-    throw new Error("invalid_worker_lease_duration");
-  }
+  const { pageSize, leaseDurationMs } = validateStripeInvoiceWorkerRuntimeInput(input);
 
   const tokenHash = hashToken(randomUUID());
   const leaseExpiresAt = new Date(Date.now() + leaseDurationMs);
