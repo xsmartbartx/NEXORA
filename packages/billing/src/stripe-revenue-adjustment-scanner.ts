@@ -22,7 +22,7 @@ function invoiceIdFromRefund(value: unknown): string | null {
 }
 
 export type StripeRevenueAdjustmentType = "refund" | "credit_note";
-export type StripeRevenueAdjustmentStatus = "pending" | "succeeded" | "failed" | "canceled" | "issued" | "void";
+export type StripeRevenueAdjustmentStatus = "pending" | "succeeded" | "failed" | "canceled" | "requires_action" | "issued" | "void";
 
 export interface StripeRevenueAdjustmentSnapshot {
   objectId: string;
@@ -49,7 +49,7 @@ export function normalizeStripeRefund(value: unknown): StripeRevenueAdjustmentSn
   const created = refund?.created;
   if (
     !id || !invoiceId ||
-    !["pending", "succeeded", "failed", "canceled"].includes(String(status)) ||
+    !["pending", "succeeded", "failed", "canceled", "requires_action"].includes(String(status)) ||
     !validMoney(amount) || !/^[a-z]{3}$/.test(currency) ||
     !Number.isSafeInteger(created) || (created as number) <= 0
   ) return null;
