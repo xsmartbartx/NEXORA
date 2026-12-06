@@ -43,14 +43,14 @@ describe("Stripe invoice reconciliation worker tick", () => {
     expect(result.status).toBe("running");
     expect(result.coverageCertified).toBe(false);
   });
-  it("compares only after terminal page commit", async () => {
+  it("compares only after terminal page commit but does not certify unstable source snapshots", async () => {
     const p = ports();
     const result = await runStripeInvoiceReconciliationWorkerTick({ runId: run.id, orgId: run.orgId, ports: p });
     expect(p.commitPage).toHaveBeenCalledTimes(1);
     expect(p.compareCompleteInventory).toHaveBeenCalledTimes(1);
     expect(p.completeRun).toHaveBeenCalledTimes(1);
     expect(result.status).toBe("completed");
-    expect(result.coverageCertified).toBe(true);
+    expect(result.coverageCertified).toBe(false);
   });
   it("does not certify coverage when discrepancies exist", async () => {
     const p = ports({ compareCompleteInventory: vi.fn(async () => ({
