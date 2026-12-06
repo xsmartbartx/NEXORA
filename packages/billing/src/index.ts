@@ -54,3 +54,18 @@ export {
   resolveNeurawallEntitlement,
 } from "./neurawall";
 export type { NeurawallEntitlement, NeurawallPlanId } from "./neurawall";
+export {
+  canCertifyStripeBackfillCoverage,
+  resolveStripeBackfillPageProgress,
+  validateStripeBackfillPageSize,
+  validateStripeBackfillWindow,
+  STRIPE_BACKFILL_MAX_PAGE_SIZE,
+  STRIPE_BACKFILL_MAX_WINDOW_SECONDS,
+} from "./stripe-backfill-core";
+export type {
+  StripeBackfillCertificationInput,
+  StripeBackfillPageProgress,
+  StripeBackfillRunStatus,
+  StripeBackfillStream,
+  StripeBackfillWindow,
+} from "./stripe-backfill-core";
