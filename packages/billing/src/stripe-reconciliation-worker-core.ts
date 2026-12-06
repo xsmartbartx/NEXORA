@@ -100,6 +100,7 @@ export async function runStripeInvoiceReconciliationWorkerTick(input: {
   if (!run) throw new Error("reconciliation_run_not_found");
   if (run.status === "completed" || run.status === "failed") throw new Error("reconciliation_run_is_terminal");
 
+  let completedRun = run;
   if (!run.paginationComplete) {
     try {
       const page = await input.ports.scanPage({
@@ -113,6 +114,9 @@ export async function runStripeInvoiceReconciliationWorkerTick(input: {
           paginationComplete: false, comparison: null, coverageCertified: false,
         };
       }
+      const refreshedRun = await input.ports.loadRun(input.runId, input.orgId);
+      if (!refreshedRun || !refreshedRun.paginationComplete) throw new Error("terminal_checkpoint_not_persisted");
+      completedRun = refreshedRun;
     } catch (error) {
       const failureCode = error instanceof Error && /^[a-z0-9_:-]{1,80}$/.test(error.message)
         ? error.message : "stripe_page_processing_failed";
@@ -124,23 +128,23 @@ export async function runStripeInvoiceReconciliationWorkerTick(input: {
     }
   }
 
-  const comparison = await input.ports.compareCompleteInventory({ run });
+  const comparison = await input.ports.compareCompleteInventory({ run: completedRun });
   const comparisonCompletedAt = new Date();
-  const sourceSnapshotAt = run.sourceSnapshotAt;
+  const sourceSnapshotAt = completedRun.sourceSnapshotAt;
   if (!(sourceSnapshotAt instanceof Date) || !Number.isFinite(sourceSnapshotAt.getTime())) {
     throw new Error("source_snapshot_missing");
   }
   const effectiveComparison = {
     ...comparison,
-    conflicts: comparison.conflicts + run.sourceIntegrityIssueCount,
+    conflicts: comparison.conflicts + completedRun.sourceIntegrityIssueCount,
   };
-  await input.ports.completeRun({ run, comparison: effectiveComparison, sourceSnapshotAt, comparisonCompletedAt });
+  await input.ports.completeRun({ run: completedRun, comparison: effectiveComparison, sourceSnapshotAt, comparisonCompletedAt });
   const coverageCertified = canCertifyStripeBackfillCoverage({
     status: "completed", paginationComplete: true, sourceSnapshotAt,
     comparisonCompletedAt, ...effectiveComparison, failedPages: 0,
   });
   return {
-    runId: run.id, status: "completed", pageCommitted: !run.paginationComplete,
+    runId: completedRun.id, status: "completed", pageCommitted: !run.paginationComplete,
     paginationComplete: true, comparison: effectiveComparison, coverageCertified,
   };
 }
