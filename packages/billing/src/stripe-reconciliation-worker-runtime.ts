@@ -51,6 +51,26 @@ export type RunOneStripeInvoiceWorkerJobResult =
       result: Awaited<ReturnType<typeof runStripeInvoiceReconciliationWorkerTick>>;
     };
 
+/** Lists tenants with eligible work; no tenant identifiers are accepted from the caller. */
+export async function listRunnableStripeInvoiceWorkerOrganisations(
+  limit = 25,
+): Promise<string[]> {
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) {
+    throw new Error("invalid_worker_organisation_limit");
+  }
+  const rows = await db.execute(sql`
+    SELECT org_id
+    FROM growth_revenue_reconciliation_runs
+    WHERE stream = 'invoice_paid'
+      AND status IN ('queued', 'partial', 'running')
+      AND (worker_lease_expires_at IS NULL OR worker_lease_expires_at <= now())
+    GROUP BY org_id
+    ORDER BY MIN(updated_at) ASC
+    LIMIT ${limit}
+  `);
+  return (rows as unknown as Array<{ org_id: string }>).map((row) => row.org_id);
+}
+
 /** Claims and processes at most one page for one organisation. */
 export async function runOneStripeInvoiceWorkerJob(
   input: RunOneStripeInvoiceWorkerJobInput,
