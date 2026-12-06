@@ -42,6 +42,7 @@ function asDate(value: unknown): Date {
 }
 
 export interface StripeInvoiceWorkerAdapterOptions {
+  leaseTokenHash?: string;
   /** Must be supplied by a trusted internal worker, never from browser input. */
   scanPage(input: {
     orgId: string;
@@ -100,6 +101,9 @@ export function createStripeInvoiceWorkerDatabasePorts(
           )).for("update").limit(1);
         if (!lockedRun || lockedRun.status === "completed" || lockedRun.status === "failed") {
           throw new Error("reconciliation_run_not_writable");
+        }
+        if (options.leaseTokenHash && lockedRun.workerLeaseTokenHash !== options.leaseTokenHash) {
+          throw new Error("reconciliation_worker_lease_lost");
         }
         const [checkpoint] = await tx.select().from(growthRevenueReconciliationCheckpoints)
           .where(and(
@@ -263,6 +267,7 @@ export function createStripeInvoiceWorkerDatabasePorts(
             eq(growthRevenueReconciliationRuns.orgId, run.orgId),
           )).for("update").limit(1);
         if (!lockedRun || lockedRun.status === "completed" || lockedRun.status === "failed") return;
+        if (options.leaseTokenHash && lockedRun.workerLeaseTokenHash !== options.leaseTokenHash) return;
         await tx.update(growthRevenueReconciliationRuns).set({
           status: "partial",
           failedPages: lockedRun.failedPages + 1,
