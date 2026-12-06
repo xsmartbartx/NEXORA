@@ -15,6 +15,14 @@ function hashToken(token: string): string {
 function validOrgId(orgId: string): boolean {
   return /^org_[A-Za-z0-9]{1,120}$/.test(orgId);
 }
+export function validateStripeInvoiceWorkerRuntimeInput(input: {
+  orgId: string;
+  pageSize?: number;
+  leaseDurationMs?: number;
+}): { pageSize: number; leaseDurationMs: number } {
+  const { pageSize, leaseDurationMs } = validateStripeInvoiceWorkerRuntimeInput(input);
+  return { pageSize, leaseDurationMs };
+}
 export interface RunOneStripeInvoiceWorkerJobInput {
   /** Organisation comes from a trusted scheduler/internal queue, never a request body. */
   orgId: string;
