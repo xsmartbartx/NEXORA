@@ -7,7 +7,7 @@
 - Added an internal API endpoint:
   `GET /internal/cron/growth-revenue-reconciliation`
 - The endpoint requires an exact Bearer token and uses constant-time comparison.
-- It processes at most 25 organisations per invocation, sequentially.
+- It processes at most 5 organisations per invocation, sequentially.
 - Each organisation gets at most one leased worker claim and one Stripe invoice page per invocation.
 - Added a GitHub Actions schedule every five minutes and a manual `workflow_dispatch` trigger.
 - Added authentication tests for missing, malformed, short and incorrect cron tokens.
@@ -25,7 +25,7 @@ GitHub scheduled workflows execute from the repository's default branch. The fiv
 
 ## Bounded execution and fairness
 
-- At most 25 eligible organisations are selected per scheduler tick.
+- At most 5 eligible organisations are selected per scheduler tick.
 - Candidate ordering uses the oldest run `updated_at` per organisation.
 - The worker processes one page per organisation; later pages are picked up by subsequent ticks.
 - GitHub Actions concurrency prevents overlapping scheduled invocations of this workflow.
