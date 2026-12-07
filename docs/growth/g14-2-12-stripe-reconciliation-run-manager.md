@@ -10,9 +10,9 @@ Create bounded reconciliation runs automatically from trusted subscription mappi
 - The planner creates deterministic UTC calendar-month windows, oldest first. Calendar months are at most 31 days and use half-open time bounds.
 - Default lookback is 12 calendar-month windows, including the current month; the supported range is 1–36 windows.
 - Both invoice-paid and revenue-adjustment streams are planned independently.
-- At most one new window per tenant/stream is created in one scheduler pass. The next month is not queued until the previous month is completed.
+- At most one new window per tenant/stream is created in one scheduler pass. The current month is scanned in the current generation and is scanned again as a closed month in the next generation. The next month is not queued until the previous month is completed.
 - The default global creation cap is five runs per pass; organisation discovery is capped at 100.
-- Exact completed windows are idempotently skipped. Existing non-completed windows and any overlapping window block further planning for that tenant/stream until the existing run is resolved.
+- Each monthly scheduler generation has a stable idempotency key per tenant, stream and window. Completed historical windows can therefore be rescanned in later months; the same generation cannot enqueue duplicates. Existing non-completed windows and overlapping active/failed windows block further planning for that tenant/stream until resolved.
 - A PostgreSQL transaction-scoped advisory lock serialises concurrent planning for the same tenant/stream. Run creation and checkpoint creation occur in the same transaction.
 - No new migration is required; the manager uses the run and checkpoint records introduced by G14.2.4.
 
