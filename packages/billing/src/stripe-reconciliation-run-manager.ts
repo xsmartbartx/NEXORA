@@ -173,6 +173,7 @@ export async function scheduleStripeRevenueReconciliationRuns(
           SELECT id
           FROM growth_revenue_reconciliation_runs
           WHERE org_id = ${orgId} AND stream = ${stream}
+            AND status <> 'completed'
             AND window_start < ${end} AND window_end > ${start}
           LIMIT 1
         `);
