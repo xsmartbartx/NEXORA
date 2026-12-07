@@ -41,7 +41,7 @@ describe("Stripe reconciliation run manager core", () => {
       startSeconds: epoch("2023-12-01T00:00:00Z"),
       endSeconds: epoch("2024-01-01T00:00:00Z"),
     });
-    expect(windows[3]).toEqual({
+    expect(windows[2]).toEqual({
       startSeconds: epoch("2024-02-01T00:00:00Z"),
       endSeconds: epoch("2024-03-01T00:00:00Z"),
     });
