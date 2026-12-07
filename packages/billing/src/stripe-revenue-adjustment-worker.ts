@@ -2,8 +2,6 @@ import { createHash, randomUUID } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import {
   db,
-  growthRevenueAdjustments,
-  growthRevenueRefundStatusEvents,
   growthRevenueReconciliationCheckpoints,
   growthRevenueReconciliationRuns,
   growthRevenueReconciliationSourceAdjustments,
@@ -269,8 +267,15 @@ async function compareAdjustmentInventory(input: {
         LIMIT 1
       ) latest_refund_status ON a.adjustment_type = 'refund'
       WHERE a.org_id = ${input.orgId}
-        AND a.occurred_at >= ${new Date(input.window.startSeconds * 1000)}
-        AND a.occurred_at < ${new Date(input.window.endSeconds * 1000)}
+        AND (
+          (a.occurred_at >= ${new Date(input.window.startSeconds * 1000)}
+            AND a.occurred_at < ${new Date(input.window.endSeconds * 1000)})
+          OR EXISTS (
+            SELECT 1 FROM source_rows s
+            WHERE s.adjustment_type = a.adjustment_type
+              AND s.stripe_object_id = a.stripe_object_id
+          )
+        )
     )
     SELECT
       count(*) FILTER (
