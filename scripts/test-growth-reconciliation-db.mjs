@@ -112,6 +112,28 @@ try {
       SET pages_scanned = 1, records_scanned = 9
       WHERE org_id = ${orgId} AND run_id = ${invoiceRunId}`);
 
+  await sql`
+    INSERT INTO growth_revenue_refund_status_events
+      (org_id, stripe_event_id, stripe_object_id, stripe_invoice_id, status,
+       amount_minor, currency, occurred_at, received_at)
+    VALUES
+      (${orgId}, ${"evt_test_" + randomUUID().replaceAll("-", "")},
+       ${"re_test_" + randomUUID().replaceAll("-", "")}, 'in_test_verified',
+       'succeeded', 200, 'usd', ${windowStart}, now())
+  `;
+  const refundEvent = await sql`
+    SELECT id FROM growth_revenue_refund_status_events WHERE org_id = ${orgId}
+  `;
+  assert(refundEvent.length === 1, "refund lifecycle event insert must persist");
+  await expectRejected("append-only refund lifecycle update", () =>
+    sql`UPDATE growth_revenue_refund_status_events SET status = 'pending' WHERE id = ${refundEvent[0].id}`);
+  await expectRejected("append-only refund lifecycle delete", () =>
+    sql`DELETE FROM growth_revenue_refund_status_events WHERE id = ${refundEvent[0].id}`);
+
+  await expectRejected("terminal reconciliation run cannot be reopened", () =>
+    sql`UPDATE growth_revenue_reconciliation_runs
+      SET status = 'queued', finished_at = NULL WHERE id = ${parentRunId}`);
+
   process.stdout.write("PASS reconciliation database invariants\n");
 } finally {
   await sql.end();
