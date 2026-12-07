@@ -251,30 +251,9 @@ async function compareAdjustmentInventory(input: {
       FROM growth_revenue_reconciliation_source_adjustments
       WHERE org_id = ${input.orgId} AND run_id = ${input.runId}
     ),
-    local_rows AS (
-      SELECT a.adjustment_type, a.stripe_object_id, a.stripe_invoice_id,
-             CASE WHEN a.adjustment_type = 'refund'
-               THEN COALESCE(latest_refund_status.status, a.status)
-               ELSE a.status
-             END AS status,
-             a.amount_minor, a.currency
+    local_candidates AS (
+      SELECT a.*
       FROM growth_revenue_adjustments a
-      LEFT JOIN LATERAL (
-        SELECT CASE
-          WHEN COUNT(DISTINCT (e.status, e.stripe_invoice_id, e.amount_minor, e.currency)) = 1
-            THEN MIN(e.status)
-          ELSE 'ambiguous'
-        END AS status
-        FROM growth_revenue_refund_status_events e
-        WHERE e.org_id = a.org_id
-          AND e.stripe_object_id = a.stripe_object_id
-          AND e.occurred_at = (
-            SELECT MAX(latest.occurred_at)
-            FROM growth_revenue_refund_status_events latest
-            WHERE latest.org_id = a.org_id
-              AND latest.stripe_object_id = a.stripe_object_id
-          )
-      ) latest_refund_status ON a.adjustment_type = 'refund'
       WHERE a.org_id = ${input.orgId}
         AND (
           (a.occurred_at >= ${new Date(input.window.startSeconds * 1000)}
@@ -285,6 +264,47 @@ async function compareAdjustmentInventory(input: {
               AND s.stripe_object_id = a.stripe_object_id
           )
         )
+    ),
+    local_latest AS (
+      SELECT adjustment_type, stripe_object_id, MAX(occurred_at) AS latest_at
+      FROM local_candidates
+      GROUP BY adjustment_type, stripe_object_id
+    ),
+    local_rows AS (
+      SELECT
+        a.adjustment_type,
+        a.stripe_object_id,
+        CASE WHEN COUNT(DISTINCT a.stripe_invoice_id) = 1 THEN MIN(a.stripe_invoice_id) ELSE NULL END AS stripe_invoice_id,
+        CASE WHEN COUNT(DISTINCT a.amount_minor) = 1 THEN MIN(a.amount_minor) ELSE NULL END AS amount_minor,
+        CASE WHEN COUNT(DISTINCT a.currency) = 1 THEN MIN(a.currency) ELSE NULL END AS currency,
+        CASE
+          WHEN a.adjustment_type = 'refund' AND MAX(latest_refund_status.status) IS NOT NULL
+            THEN MAX(latest_refund_status.status)
+          WHEN COUNT(DISTINCT a.status) = 1 THEN MIN(a.status)
+          ELSE 'ambiguous'
+        END AS status
+      FROM local_candidates a
+      INNER JOIN local_latest latest
+        ON latest.adjustment_type = a.adjustment_type
+        AND latest.stripe_object_id = a.stripe_object_id
+        AND latest.latest_at = a.occurred_at
+      LEFT JOIN LATERAL (
+        SELECT CASE
+          WHEN COUNT(DISTINCT (e.status, e.stripe_invoice_id, e.amount_minor, e.currency)) = 1
+            THEN MIN(e.status)
+          ELSE 'ambiguous'
+        END AS status
+        FROM growth_revenue_refund_status_events e
+        WHERE e.org_id = a.org_id
+          AND e.stripe_object_id = a.stripe_object_id
+          AND e.occurred_at = (
+            SELECT MAX(latest_event.occurred_at)
+            FROM growth_revenue_refund_status_events latest_event
+            WHERE latest_event.org_id = a.org_id
+              AND latest_event.stripe_object_id = a.stripe_object_id
+          )
+      ) latest_refund_status ON a.adjustment_type = 'refund'
+      GROUP BY a.adjustment_type, a.stripe_object_id
     )
     SELECT
       count(*) FILTER (
