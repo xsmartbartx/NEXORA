@@ -260,11 +260,20 @@ async function compareAdjustmentInventory(input: {
              a.amount_minor, a.currency
       FROM growth_revenue_adjustments a
       LEFT JOIN LATERAL (
-        SELECT e.status
+        SELECT CASE
+          WHEN COUNT(DISTINCT (e.status, e.stripe_invoice_id, e.amount_minor, e.currency)) = 1
+            THEN MIN(e.status)
+          ELSE 'ambiguous'
+        END AS status
         FROM growth_revenue_refund_status_events e
-        WHERE e.org_id = a.org_id AND e.stripe_object_id = a.stripe_object_id
-        ORDER BY e.occurred_at DESC, e.received_at DESC
-        LIMIT 1
+        WHERE e.org_id = a.org_id
+          AND e.stripe_object_id = a.stripe_object_id
+          AND e.occurred_at = (
+            SELECT MAX(latest.occurred_at)
+            FROM growth_revenue_refund_status_events latest
+            WHERE latest.org_id = a.org_id
+              AND latest.stripe_object_id = a.stripe_object_id
+          )
       ) latest_refund_status ON a.adjustment_type = 'refund'
       WHERE a.org_id = ${input.orgId}
         AND (
