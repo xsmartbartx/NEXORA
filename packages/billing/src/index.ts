@@ -118,3 +118,15 @@ export type {
   StripeRevenueAdjustmentStatus,
   StripeRevenueAdjustmentType,
 } from "./stripe-revenue-adjustment-scanner";
+
+export {
+  listRunnableStripeAdjustmentWorkerOrganisations,
+  runOneStripeAdjustmentWorkerJob,
+  validateStripeAdjustmentWorkerInput,
+} from "./stripe-revenue-adjustment-worker";
+export type {
+  RunOneStripeAdjustmentWorkerJobInput,
+  RunOneStripeAdjustmentWorkerJobResult,
+  StripeAdjustmentWorkerComparison,
+  StripeAdjustmentWorkerPageInput,
+} from "./stripe-revenue-adjustment-worker";
