@@ -32,6 +32,8 @@ interface BarState {
   layer: Layer;
   open: (layer: Exclude<Layer, null>, trigger: HTMLElement | null) => void;
   close: (restoreFocus?: boolean) => void;
+  /** Closes `which` only if it is still the open layer, so a late timer cannot close another one. */
+  closeIfOpen: (which: Exclude<Layer, null>) => void;
 }
 
 const BarContext = createContext<BarState | null>(null);
@@ -52,6 +54,36 @@ function pathOf(href: string): string {
   } catch {
     return href;
   }
+}
+
+/**
+ * Whether Escape should send focus back to the open layer's trigger: focus is inside a layer
+ * (`data-nx-layer`), on the trigger itself, or nowhere. A layer opened by hover while the user
+ * was reading the page leaves their focus where it was.
+ */
+function focusBelongsToLayer(trigger: HTMLElement | null): boolean {
+  const active = document.activeElement;
+  return (
+    !active ||
+    active === document.body ||
+    active === trigger ||
+    active.closest("[data-nx-layer]") !== null
+  );
+}
+
+/**
+ * Whether following `link` leaves this document as it is (same path and query, no fragment,
+ * same tab). Closing a layer for such a link returns focus to its trigger; a link that
+ * navigates leaves focus to the new page.
+ */
+function staysOnPage(link: HTMLElement): boolean {
+  if (!(link instanceof HTMLAnchorElement) || link.target) return false;
+  return (
+    link.origin === location.origin &&
+    link.pathname === location.pathname &&
+    link.search === location.search &&
+    !link.hash
+  );
 }
 
 /**
@@ -99,6 +131,10 @@ export function BarProvider({ children }: { children: ReactNode }) {
     if (restoreFocus) triggerRef.current?.focus();
   }, []);
 
+  const closeIfOpen = useCallback((which: Exclude<Layer, null>) => {
+    setLayer((current) => (current === which ? null : current));
+  }, []);
+
   // A navigation closes whatever is open (links inside the flyout, sheet and search).
   const [lastPath, setLastPath] = useState(pathname);
   if (lastPath !== pathname) {
@@ -113,7 +149,7 @@ export function BarProvider({ children }: { children: ReactNode }) {
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape" && layer) {
         event.preventDefault();
-        close(true);
+        close(focusBelongsToLayer(triggerRef.current));
         return;
       }
       const searchButton = document.querySelector<HTMLElement>("[data-nx-search-open]");
@@ -140,7 +176,10 @@ export function BarProvider({ children }: { children: ReactNode }) {
     return () => desktop.removeEventListener("change", onChange);
   }, []);
 
-  const value = useMemo(() => ({ layer, open, close }), [layer, open, close]);
+  const value = useMemo(
+    () => ({ layer, open, close, closeIfOpen }),
+    [layer, open, close, closeIfOpen],
+  );
   return <BarContext.Provider value={value}>{children}</BarContext.Provider>;
 }
 
@@ -219,6 +258,16 @@ export function BarScrim() {
   );
 }
 
+/**
+ * Whether keyboard focus is inside `node`, where closing it would hide the focused element.
+ * Focus a mouse leaves on a link (middle- or right-click, press and drag off) does not match
+ * :focus-visible and does not count, so the panel still closes when the pointer leaves.
+ */
+function hasKeyboardFocusWithin(node: HTMLElement | null): boolean {
+  const active = document.activeElement;
+  return !!active && !!node?.contains(active) && active.matches(":focus-visible");
+}
+
 /** Closes a non-modal layer when focus moves outside it (without moving focus). */
 function useCloseOnFocusOut(
   isOpen: boolean,
@@ -241,7 +290,11 @@ function useCloseOnFocusOut(
  * The Products disclosure: a button with aria-expanded/aria-controls and a
  * full-width panel of products grouped by category. Opens on click,
  * Enter/Space, or (on fine pointers) after 150ms of hover; closes 300ms after
- * the pointer leaves, on Escape, on the scrim or when focus leaves it.
+ * the pointer leaves, on Escape, on the scrim or when focus leaves it. Hover
+ * never replaces another open layer (search, the sheet), pending hover timers
+ * are dropped whenever the open layer changes, and while keyboard focus
+ * is on a link in the panel the pointer leaving does not close it (WCAG 1.4.13):
+ * focus leaving does.
  */
 export function ProductsFlyout({
   categories,
@@ -250,7 +303,7 @@ export function ProductsFlyout({
   categories: NavCategory[];
   explore: NavLink[];
 }) {
-  const { layer, open, close } = useBar();
+  const { layer, open, close, closeIfOpen } = useBar();
   const isOpen = layer === "products";
   const pathname = usePathname();
   const panelId = useId();
@@ -263,17 +316,22 @@ export function ProductsFlyout({
   const closeQuietly = useCallback(() => close(), [close]);
   const focusRefs = useMemo(() => [itemRef], []);
   useCloseOnFocusOut(isOpen, focusRefs, closeQuietly);
-  // A link to the page already open does not navigate, so close here too.
+  // A link to the page already open does not navigate, so close here too, returning
+  // focus to Products for it (the focused link is about to be hidden).
   const flyoutRef = useRef<HTMLDivElement>(null);
-  useDelegated(flyoutRef, "click", "a", closeQuietly, isOpen);
+  const closeForLink = useCallback((link: HTMLElement) => close(staysOnPage(link)), [close]);
+  useDelegated(flyoutRef, "click", "a", closeForLink, isOpen);
 
+  // A timer set for one layer state must not act on the next: opening search or
+  // the sheet, Escape, the scrim or a navigation drops a pending hover open or
+  // close (and so does unmounting).
   useEffect(() => {
     const pending = timers.current;
     return () => {
       window.clearTimeout(pending.open);
       window.clearTimeout(pending.close);
     };
-  }, []);
+  }, [layer]);
 
   const finePointer = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
@@ -290,7 +348,8 @@ export function ProductsFlyout({
   function onEnter() {
     if (!finePointer()) return;
     window.clearTimeout(timers.current.close);
-    if (isOpen) return;
+    // Already open, or another layer (search, the sheet) is: hover does not take over.
+    if (layer !== null) return;
     timers.current.open = window.setTimeout(() => {
       open("products", buttonRef.current);
       timers.current.hoverOpenedAt = Date.now();
@@ -300,7 +359,10 @@ export function ProductsFlyout({
   function onLeave() {
     window.clearTimeout(timers.current.open);
     if (!finePointer() || !isOpen) return;
-    timers.current.close = window.setTimeout(() => close(), 300);
+    timers.current.close = window.setTimeout(() => {
+      if (hasKeyboardFocusWithin(flyoutRef.current)) return;
+      closeIfOpen("products");
+    }, 300);
   }
 
   function onClick() {
@@ -328,6 +390,7 @@ export function ProductsFlyout({
         ref={flyoutRef}
         className={isOpen ? "nx-flyout is-open" : "nx-flyout"}
         id={panelId}
+        data-nx-layer=""
         data-nx-surface="light"
       >
         <div className="nx-flyout__inner">
@@ -515,6 +578,7 @@ export function SearchPanel({ index }: { index: SearchEntry[] }) {
         ref={panelRef}
         className={isOpen ? "nx-search is-open" : "nx-search"}
         id={panelId}
+        data-nx-layer=""
         data-nx-surface="light"
         role="dialog"
         aria-label="Search"
@@ -644,8 +708,10 @@ export function MobileSheet({
   const closeRef = useRef<HTMLButtonElement>(null);
   const productsId = useId();
   const [productsOpen, setProductsOpen] = useState(false);
-  const bodyRef = useRef<HTMLElement>(null);
-  useDelegated(bodyRef, "click", "a", () => close(), isOpen);
+  // Any link in the sheet closes it, the wordmark included: a link to the page
+  // already open does not navigate, so the route change would not close it, and
+  // focus goes back to the Menu button instead of dropping out of the inert sheet.
+  useDelegated(sheetRef, "click", "a", (link) => close(staysOnPage(link)), isOpen);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -675,6 +741,7 @@ export function MobileSheet({
       ref={sheetRef}
       className={isOpen ? "nx-sheet is-open" : "nx-sheet"}
       id={id}
+      data-nx-layer=""
       data-nx-surface="light"
       role="dialog"
       aria-modal="true"
@@ -694,7 +761,7 @@ export function MobileSheet({
           <Icon name="close" />
         </button>
       </div>
-      <nav ref={bodyRef} className="nx-sheet__body" aria-label="Global menu">
+      <nav className="nx-sheet__body" aria-label="Global menu">
         <ul>
           <li>
             <button
