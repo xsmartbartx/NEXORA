@@ -130,3 +130,21 @@ export type {
   StripeAdjustmentWorkerComparison,
   StripeAdjustmentWorkerPageInput,
 } from "./stripe-revenue-adjustment-worker";
+
+export {
+  planStripeReconciliationWindows,
+  validateStripeReconciliationScheduleInput,
+  STRIPE_RECONCILIATION_MAX_LOOKBACK_MONTHS,
+  STRIPE_RECONCILIATION_MAX_WINDOW_SECONDS,
+} from "./stripe-reconciliation-run-manager-core";
+export type {
+  StripeReconciliationScheduleInput,
+  StripeReconciliationScheduleLimits,
+} from "./stripe-reconciliation-run-manager-core";
+export {
+  scheduleStripeRevenueReconciliationRuns,
+} from "./stripe-reconciliation-run-manager";
+export type {
+  ScheduleStripeRevenueReconciliationRunsInput,
+  ScheduleStripeRevenueReconciliationRunsResult,
+} from "./stripe-reconciliation-run-manager";
