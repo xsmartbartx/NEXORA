@@ -187,9 +187,10 @@ export function BarProvider({ children }: { children: ReactNode }) {
 /**
  * Scroll state of the bar (and the product local nav): a hairline once the
  * page has scrolled, the dark variant while a dark or ink band sits under the
- * bar's bottom edge, and `aria-current` on the top-level link of the current
- * section (only links that are paths on this site, so the apex sections never
- * light up on another host). Renders nothing.
+ * bar's bottom edge, and `aria-current` on the links of the current section,
+ * in the bar and the local nav (`data-nx-match`; only links that are paths on
+ * this site, so the apex sections never light up on another host). Renders
+ * nothing.
  */
 export function BarScrollState({ barId }: { barId: string }) {
   const pathname = usePathname();
@@ -199,12 +200,14 @@ export function BarScrollState({ barId }: { barId: string }) {
     if (!bar) return;
     const localnav = document.querySelector<HTMLElement>("[data-nx-localnav]");
 
-    for (const link of bar.querySelectorAll<HTMLAnchorElement>("a[data-nx-match]")) {
-      const href = link.getAttribute("href") ?? "";
-      if (isCurrentSection(href, link.dataset.nxMatch ?? "", pathname)) {
-        link.setAttribute("aria-current", "page");
-      } else {
-        link.removeAttribute("aria-current");
+    for (const scope of [bar, localnav]) {
+      for (const link of scope?.querySelectorAll<HTMLAnchorElement>("a[data-nx-match]") ?? []) {
+        const href = link.getAttribute("href") ?? "";
+        if (isCurrentSection(href, link.dataset.nxMatch ?? "", pathname)) {
+          link.setAttribute("aria-current", "page");
+        } else {
+          link.removeAttribute("aria-current");
+        }
       }
     }
 
