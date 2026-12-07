@@ -1126,6 +1126,7 @@ export const growthRevenueReconciliationRuns = pgTable(
     orgId: text("org_id").notNull(),
     source: text("source").notNull().default("stripe"),
     stream: text("stream").notNull(),
+    scheduleKey: text("schedule_key").notNull(),
     windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
     windowEnd: timestamp("window_end", { withTimezone: true }).notNull(),
     sourceSnapshotAt: timestamp("source_snapshot_at", { withTimezone: true }),
@@ -1150,11 +1151,215 @@ export const growthRevenueReconciliationRuns = pgTable(
   },
   (table) => [
     uniqueIndex("growth_revenue_reconciliation_runs_org_id_idx").on(table.orgId, table.id),
+    uniqueIndex("growth_revenue_reconciliation_runs_schedule_key_idx").on(table.orgId, table.stream, table.scheduleKey),
     index("growth_revenue_reconciliation_runs_org_window_idx").on(table.orgId, table.stream, table.windowStart, table.windowEnd),
     index("growth_revenue_reconciliation_runs_org_status_idx").on(table.orgId, table.status, table.updatedAt),
     index("growth_revenue_reconciliation_runs_worker_lease_idx").on(table.orgId, table.status, table.workerLeaseExpiresAt),
     check("growth_revenue_reconciliation_runs_worker_attempts_chk", sql`${table.workerAttempts} >= 0`),
     check("growth_revenue_reconciliation_runs_worker_lease_pair_chk", sql`(${table.workerLeaseTokenHash} is null and ${table.workerLeaseExpiresAt} is null) or (${table.workerLeaseTokenHash} is not null and ${table.workerLeaseExpiresAt} is not null)`),
+    check("growth_revenue_reconciliation_runs_schedule_key_chk", sql.raw("schedule_key ~ '^[a-z0-9:_-]{1,120}
+    check("growth_revenue_reconciliation_runs_stream_chk", sql.raw("stream in ('invoice_paid', 'revenue_adjustment')")),
+    check("growth_revenue_reconciliation_runs_status_chk", sql.raw("status in ('queued', 'running', 'partial', 'completed', 'failed')")),
+    check("growth_revenue_reconciliation_runs_window_chk", sql.raw("window_end > window_start")),
+    check("growth_revenue_reconciliation_runs_counts_chk", sql.raw("pages_scanned >= 0 and source_records_scanned >= 0 and local_records_matched >= 0 and missing_local_records >= 0 and unmatched_local_records >= 0 and conflicts >= 0 and failed_pages >= 0")),
+    check("growth_revenue_reconciliation_runs_failure_chk", sql.raw("failure_code is null or failure_code ~ '^[a-z0-9_:-]{1,80}
+export type {
+  GrowthRevenueIngestionWatermark,
+  NewGrowthRevenueIngestionWatermark,
+  GrowthRevenueIntegrityException,
+  NewGrowthRevenueIntegrityException,
+} from "./growth-revenue-integrity-schema";
+
+
+/**
+ * Immutable Stripe refund status observations. A refund may transition from
+ * pending to succeeded; this event ledger preserves both observations without
+ * rewriting the original revenue adjustment row.
+ */
+export const growthRevenueRefundStatusEvents = pgTable(
+  "growth_revenue_refund_status_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: text("org_id").notNull(),
+    stripeEventId: text("stripe_event_id").notNull(),
+    stripeObjectId: text("stripe_object_id").notNull(),
+    stripeInvoiceId: text("stripe_invoice_id").notNull(),
+    status: text("status").notNull(),
+    amountMinor: integer("amount_minor").notNull(),
+    currency: text("currency").notNull(),
+    occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
+    receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("growth_revenue_refund_status_events_event_idx").on(
+      table.orgId,
+      table.stripeEventId,
+    ),
+    index("growth_revenue_refund_status_events_object_time_idx").on(
+      table.orgId,
+      table.stripeObjectId,
+      table.occurredAt,
+    ),
+    index("growth_revenue_refund_status_events_org_time_idx").on(
+      table.orgId,
+      table.occurredAt,
+    ),
+    check(
+      "growth_revenue_refund_status_events_status_chk",
+      sql`${table.status} in ('pending', 'succeeded')`,
+    ),
+    check(
+      "growth_revenue_refund_status_events_amount_chk",
+      sql`${table.amountMinor} >= 0`,
+    ),
+    check(
+      "growth_revenue_refund_status_events_currency_chk",
+      sql`${table.currency} ~ '^[a-z]{3}$'`,
+    ),
+  ],
+);
+export type GrowthRevenueRefundStatusEvent =
+  typeof growthRevenueRefundStatusEvents.$inferSelect;
+export type NewGrowthRevenueRefundStatusEvent =
+  typeof growthRevenueRefundStatusEvents.$inferInsert;
+")),
+    check("growth_revenue_reconciliation_runs_finish_chk", sql.raw("(status in ('completed', 'failed') and finished_at is not null) or (status in ('queued', 'running', 'partial') and finished_at is null)")),
+  ],
+);
+
+/** Immutable, tenant-scoped Stripe invoice facts staged per reconciliation run. */
+export const growthRevenueReconciliationSourceInvoices = pgTable(
+  "growth_revenue_reconciliation_source_invoices",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: text("org_id").notNull(),
+    runId: uuid("run_id").notNull(),
+    stripeInvoiceId: text("stripe_invoice_id").notNull(),
+    stripeSubscriptionId: text("stripe_subscription_id").notNull(),
+    amountPaidMinor: integer("amount_paid_minor").notNull(),
+    currency: text("currency").notNull(),
+    billingReason: text("billing_reason"),
+    invoiceCreatedAt: timestamp("invoice_created_at", { withTimezone: true }).notNull(),
+    paidAt: timestamp("paid_at", { withTimezone: true }).notNull(),
+    sourceSnapshotAt: timestamp("source_snapshot_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("growth_revenue_reconciliation_source_invoices_org_run_invoice_idx")
+      .on(table.orgId, table.runId, table.stripeInvoiceId),
+    index("growth_revenue_reconciliation_source_invoices_org_run_created_idx")
+      .on(table.orgId, table.runId, table.invoiceCreatedAt),
+    check("growth_revenue_reconciliation_source_invoices_amount_chk", sql`${table.amountPaidMinor} >= 0`),
+    check("growth_revenue_reconciliation_source_invoices_currency_chk", sql`${table.currency} ~ '^[a-z]{3}$'`),
+    foreignKey({
+      columns: [table.orgId, table.runId],
+      foreignColumns: [growthRevenueReconciliationRuns.orgId, growthRevenueReconciliationRuns.id],
+      name: "growth_revenue_reconciliation_source_invoices_run_fk",
+    }).onDelete("restrict"),
+  ],
+);
+export type GrowthRevenueReconciliationSourceInvoice =
+  typeof growthRevenueReconciliationSourceInvoices.$inferSelect;
+export type NewGrowthRevenueReconciliationSourceInvoice =
+  typeof growthRevenueReconciliationSourceInvoices.$inferInsert;
+
+export type GrowthRevenueReconciliationRun = typeof growthRevenueReconciliationRuns.$inferSelect;
+export type NewGrowthRevenueReconciliationRun = typeof growthRevenueReconciliationRuns.$inferInsert;
+
+/** Mutable resume point for a single run; counters may only move forward. */
+export const growthRevenueReconciliationCheckpoints = pgTable(
+  "growth_revenue_reconciliation_checkpoints",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: text("org_id").notNull(),
+    runId: uuid("run_id").notNull(),
+    stream: text("stream").notNull(),
+    cursorAfter: text("cursor_after"),
+    pagesScanned: integer("pages_scanned").notNull().default(0),
+    recordsScanned: integer("records_scanned").notNull().default(0),
+    paginationComplete: boolean("pagination_complete").notNull().default(false),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("growth_revenue_reconciliation_checkpoints_org_run_idx").on(table.orgId, table.runId),
+    index("growth_revenue_reconciliation_checkpoints_org_updated_idx").on(table.orgId, table.updatedAt),
+    check("growth_revenue_reconciliation_checkpoints_stream_chk", sql.raw("stream in ('invoice_paid', 'revenue_adjustment')")),
+    check("growth_revenue_reconciliation_checkpoints_cursor_chk", sql.raw("cursor_after is null or length(cursor_after) between 1 and 2048")),
+    check("growth_revenue_reconciliation_checkpoints_counts_chk", sql.raw("pages_scanned >= 0 and records_scanned >= 0")),
+    foreignKey({
+      columns: [table.orgId, table.runId],
+      foreignColumns: [growthRevenueReconciliationRuns.orgId, growthRevenueReconciliationRuns.id],
+      name: "growth_revenue_reconciliation_checkpoints_run_fk",
+    }).onDelete("restrict"),
+  ],
+);
+export type GrowthRevenueReconciliationCheckpoint = typeof growthRevenueReconciliationCheckpoints.$inferSelect;
+export type NewGrowthRevenueReconciliationCheckpoint = typeof growthRevenueReconciliationCheckpoints.$inferInsert;
+
+export {
+  growthRevenueIngestionWatermarks,
+  growthRevenueIntegrityExceptions,
+} from "./growth-revenue-integrity-schema";
+export type {
+  GrowthRevenueIngestionWatermark,
+  NewGrowthRevenueIngestionWatermark,
+  GrowthRevenueIntegrityException,
+  NewGrowthRevenueIntegrityException,
+} from "./growth-revenue-integrity-schema";
+
+
+/**
+ * Immutable Stripe refund status observations. A refund may transition from
+ * pending to succeeded; this event ledger preserves both observations without
+ * rewriting the original revenue adjustment row.
+ */
+export const growthRevenueRefundStatusEvents = pgTable(
+  "growth_revenue_refund_status_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: text("org_id").notNull(),
+    stripeEventId: text("stripe_event_id").notNull(),
+    stripeObjectId: text("stripe_object_id").notNull(),
+    stripeInvoiceId: text("stripe_invoice_id").notNull(),
+    status: text("status").notNull(),
+    amountMinor: integer("amount_minor").notNull(),
+    currency: text("currency").notNull(),
+    occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
+    receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("growth_revenue_refund_status_events_event_idx").on(
+      table.orgId,
+      table.stripeEventId,
+    ),
+    index("growth_revenue_refund_status_events_object_time_idx").on(
+      table.orgId,
+      table.stripeObjectId,
+      table.occurredAt,
+    ),
+    index("growth_revenue_refund_status_events_org_time_idx").on(
+      table.orgId,
+      table.occurredAt,
+    ),
+    check(
+      "growth_revenue_refund_status_events_status_chk",
+      sql`${table.status} in ('pending', 'succeeded')`,
+    ),
+    check(
+      "growth_revenue_refund_status_events_amount_chk",
+      sql`${table.amountMinor} >= 0`,
+    ),
+    check(
+      "growth_revenue_refund_status_events_currency_chk",
+      sql`${table.currency} ~ '^[a-z]{3}$'`,
+    ),
+  ],
+);
+export type GrowthRevenueRefundStatusEvent =
+  typeof growthRevenueRefundStatusEvents.$inferSelect;
+export type NewGrowthRevenueRefundStatusEvent =
+  typeof growthRevenueRefundStatusEvents.$inferInsert;
+")),
     check("growth_revenue_reconciliation_runs_source_chk", sql.raw("source = 'stripe'")),
     check("growth_revenue_reconciliation_runs_stream_chk", sql.raw("stream in ('invoice_paid', 'revenue_adjustment')")),
     check("growth_revenue_reconciliation_runs_status_chk", sql.raw("status in ('queued', 'running', 'partial', 'completed', 'failed')")),
