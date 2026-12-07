@@ -4,6 +4,7 @@ import type { StripeBackfillStream } from "./stripe-backfill-core";
 import {
   planStripeReconciliationWindows,
   validateStripeReconciliationScheduleInput,
+  createStripeReconciliationScheduleKey,
   type StripeReconciliationScheduleInput,
 } from "./stripe-reconciliation-run-manager-core";
 
@@ -13,6 +14,7 @@ const ORG_ID_PATTERN = /^org_[A-Za-z0-9]{1,120}$/;
 type ExistingRun = {
   id: string;
   status: "queued" | "running" | "partial" | "completed" | "failed";
+  schedule_key: string;
   window_start: Date;
   window_end: Date;
 };
@@ -52,6 +54,7 @@ export async function scheduleStripeRevenueReconciliationRuns(
     nowSeconds,
     lookbackMonths: limits.lookbackMonths,
   });
+  const generationMonth = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
 
   const organisationRows = await db.execute(sql`
     SELECT subscription_org.org_id
@@ -106,7 +109,7 @@ export async function scheduleStripeRevenueReconciliationRuns(
       if (result.runsCreated >= limits.maxRuns) return result;
 
       const runRows = await db.execute(sql`
-        SELECT id, status, window_start, window_end
+        SELECT id, status, schedule_key, window_start, window_end
         FROM growth_revenue_reconciliation_runs
         WHERE org_id = ${orgId} AND stream = ${stream}
         ORDER BY window_start ASC
@@ -118,10 +121,11 @@ export async function scheduleStripeRevenueReconciliationRuns(
       for (const window of windows) {
         const start = new Date(window.startSeconds * 1000);
         const end = new Date(window.endSeconds * 1000);
-        const exact = existingRuns.find((run) =>
-          new Date(run.window_start).getTime() === start.getTime() &&
-          new Date(run.window_end).getTime() === end.getTime()
-        );
+        const scheduleKey = createStripeReconciliationScheduleKey({
+          generationMonth,
+          windowStartSeconds: window.startSeconds,
+        });
+        const exact = existingRuns.find((run) => run.schedule_key === scheduleKey);
         if (exact) {
           if (exact.status === "completed") {
             result.existingWindows += 1;
@@ -132,6 +136,7 @@ export async function scheduleStripeRevenueReconciliationRuns(
           break;
         }
         const overlap = existingRuns.some((run) =>
+          run.status !== "completed" &&
           new Date(run.window_start).getTime() < end.getTime() &&
           new Date(run.window_end).getTime() > start.getTime()
         );
@@ -151,11 +156,15 @@ export async function scheduleStripeRevenueReconciliationRuns(
         `);
         const start = new Date(candidate!.startSeconds * 1000);
         const end = new Date(candidate!.endSeconds * 1000);
+        const scheduleKey = createStripeReconciliationScheduleKey({
+          generationMonth,
+          windowStartSeconds: candidate!.startSeconds,
+        });
         const currentRows = await tx.execute(sql`
           SELECT id
           FROM growth_revenue_reconciliation_runs
           WHERE org_id = ${orgId} AND stream = ${stream}
-            AND window_start = ${start} AND window_end = ${end}
+            AND schedule_key = ${scheduleKey}
           LIMIT 1
         `);
         if ((currentRows as unknown as Array<{ id: string }>).length > 0) return false;
@@ -171,8 +180,8 @@ export async function scheduleStripeRevenueReconciliationRuns(
 
         const insertedRows = await tx.execute(sql`
           INSERT INTO growth_revenue_reconciliation_runs
-            (org_id, source, stream, window_start, window_end, status, created_at, updated_at)
-          VALUES (${orgId}, 'stripe', ${stream}, ${start}, ${end}, 'queued', now(), now())
+            (org_id, source, stream, schedule_key, window_start, window_end, status, created_at, updated_at)
+          VALUES (${orgId}, 'stripe', ${stream}, ${scheduleKey}, ${start}, ${end}, 'queued', now(), now())
           RETURNING id
         `);
         const runId = (insertedRows as unknown as Array<{ id: string }>)[0]?.id;
