@@ -1157,7 +1157,7 @@ export const growthRevenueReconciliationRuns = pgTable(
     index("growth_revenue_reconciliation_runs_worker_lease_idx").on(table.orgId, table.status, table.workerLeaseExpiresAt),
     check("growth_revenue_reconciliation_runs_worker_attempts_chk", sql`${table.workerAttempts} >= 0`),
     check("growth_revenue_reconciliation_runs_worker_lease_pair_chk", sql`(${table.workerLeaseTokenHash} is null and ${table.workerLeaseExpiresAt} is null) or (${table.workerLeaseTokenHash} is not null and ${table.workerLeaseExpiresAt} is not null)`),
-    check("growth_revenue_reconciliation_runs_schedule_key_chk", sql.raw("schedule_key ~ '^[a-z0-9:_-]{1,120}
+    check("growth_revenue_reconciliation_runs_schedule_key_chk", sql.raw("schedule_key ~ '^[a-z0-9:_-]{1,120}$'")),
     check("growth_revenue_reconciliation_runs_stream_chk", sql.raw("stream in ('invoice_paid', 'revenue_adjustment')")),
     check("growth_revenue_reconciliation_runs_status_chk", sql.raw("status in ('queued', 'running', 'partial', 'completed', 'failed')")),
     check("growth_revenue_reconciliation_runs_window_chk", sql.raw("window_end > window_start")),
