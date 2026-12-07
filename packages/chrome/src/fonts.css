@@ -6,8 +6,8 @@
  * inter-latin-opsz-italic.woff2 as InterVariable.woff2 and
  * InterVariable-Italic.woff2, with the package's LICENSE as OFL.txt.
  *
- * Next apps do not import this file: they use next/font/local (see
- * apps/website/src/app/fonts.ts), which self-hosts the same file.
+ * Next apps do not import this file: they use next/font/local through
+ * @nexora/chrome/fonts (src/fonts.ts), which self-hosts the same file.
  */
 @font-face {
   font-family: "Inter Variable";

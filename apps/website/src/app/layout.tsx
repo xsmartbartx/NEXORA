@@ -3,7 +3,7 @@ import { GoogleAnalytics } from "@next/third-parties/google";
 import Link from "next/link";
 import { GlobalBar, GlobalFooter } from "@nexora/chrome";
 import "./globals.css";
-import { inter, interExtended } from "./fonts";
+import { inter, interExtended } from "@nexora/chrome/fonts";
 import { JsonLd } from "@/components/json-ld";
 import { RevealObserver } from "@/components/reveal-observer";
 import { chromeConfig } from "@/lib/chrome-config";
