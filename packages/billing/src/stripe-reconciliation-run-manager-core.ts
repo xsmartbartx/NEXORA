@@ -52,9 +52,9 @@ export function planStripeReconciliationWindows(input: {
   const now = new Date(input.nowSeconds * 1000);
   const currentMonthStart = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
   const firstMonth = new Date(currentMonthStart);
-  firstMonth.setUTCMonth(firstMonth.getUTCMonth() - limits.lookbackMonths);
+  firstMonth.setUTCMonth(firstMonth.getUTCMonth() - (limits.lookbackMonths - 1));
   const windows: StripeBackfillWindow[] = [];
-  for (let index = 0; index <= limits.lookbackMonths; index += 1) {
+  for (let index = 0; index < limits.lookbackMonths; index += 1) {
     const start = new Date(firstMonth);
     start.setUTCMonth(firstMonth.getUTCMonth() + index);
     const end = new Date(firstMonth);
