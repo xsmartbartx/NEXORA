@@ -1,4 +1,4 @@
-import { getAllProducts } from "@nexora/registry";
+import { getPublicProducts } from "@nexora/registry";
 
 export type ComponentStatus = "operational" | "degraded" | "down";
 
@@ -70,16 +70,20 @@ const platformComponents: StatusComponent[] = [
  */
 const alsoProbeSite = new Set(["vigilo"]);
 
+/** Lifecycles published on the public status page; alpha stays in Labs and the console. */
+const published = new Set(["beta", "production"]);
+
 /**
- * Products come from the registry (§5.4, §8.8): every product that declares
- * a `health_source` and is still running (not `retired`), in registry order,
- * probed at that health source. A product with no health source is not
- * listed until it declares one.
+ * Products come from the registry (§5.4, §8.8): every public product in
+ * `beta` or `production` that declares a `health_source`, in registry order,
+ * probed at that health source. Alpha and internal records (OmniFlow today)
+ * stay off this public page until they launch, and a product with no health
+ * source is not listed until it declares one.
  */
 function productComponents(): StatusComponent[] {
-  return getAllProducts().flatMap((product): StatusComponent[] => {
+  return getPublicProducts().flatMap((product): StatusComponent[] => {
     const healthSource = product.health_source;
-    if (!healthSource || product.lifecycle === "retired") return [];
+    if (!healthSource || !published.has(product.lifecycle)) return [];
     const siteHost = new URL(product.url).host;
     if (!alsoProbeSite.has(product.slug)) {
       return [
