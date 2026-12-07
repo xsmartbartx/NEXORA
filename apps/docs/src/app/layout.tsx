@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
+import { GlobalBar, GlobalFooter, LocalNav } from "@nexora/chrome";
 import "./globals.css";
-import { DocsShell } from "@/components/docs-shell";
+import { inter, interExtended } from "@nexora/chrome/fonts";
+import { DocsSidebar } from "@/components/docs-sidebar";
+import { chromeConfig } from "@/lib/chrome-config";
+import { docsNav, docsPrimaryNav } from "@/lib/nav";
 
 export const metadata: Metadata = {
   title: {
@@ -12,9 +16,28 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className="h-full antialiased">
-      <body className="min-h-full bg-background text-foreground">
-        <DocsShell>{children}</DocsShell>
+    <html lang="en" className={`${inter.variable} ${interExtended.variable}`}>
+      <body className="flex min-h-dvh flex-col">
+        <GlobalBar
+          config={chromeConfig}
+          localNav={
+            <LocalNav
+              label="Docs"
+              name="Docs"
+              href="/"
+              sections={docsPrimaryNav}
+              menu={docsNav}
+              open={{ label: "Open Console", href: chromeConfig.consoleUrl }}
+            />
+          }
+        />
+        <div className="docs-layout">
+          <DocsSidebar />
+          <main id="main" className="docs-main">
+            {children}
+          </main>
+        </div>
+        <GlobalFooter config={chromeConfig} />
       </body>
     </html>
   );

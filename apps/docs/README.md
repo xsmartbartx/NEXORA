@@ -18,7 +18,10 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
-Text uses the system font stack defined in `packages/ui/src/tokens.css`, so no web font is downloaded.
+The docs use the NEXORA design language from `@nexora/chrome` (ADR-0018): the global bar and footer, a
+docs local nav and side nav (both list the sections in `src/lib/nav.ts`), and Inter Variable
+self-hosted through `@nexora/chrome/fonts`, so no font is requested from a third party. Article type is
+`@tailwindcss/typography`'s `prose` on the tokens (`src/app/docs.css`).
 
 ## Learn More
 
