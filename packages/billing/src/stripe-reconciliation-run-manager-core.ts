@@ -74,7 +74,7 @@ export function createStripeReconciliationScheduleKey(input: {
   generationMonth: string;
   windowStartSeconds: number;
 }): string {
-  if (!/^\\d{4}-(0[1-9]|1[0-2])$/.test(input.generationMonth) ||
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(input.generationMonth) ||
       !Number.isSafeInteger(input.windowStartSeconds) || input.windowStartSeconds <= 0) {
     throw new Error("invalid_reconciliation_schedule_key");
   }
