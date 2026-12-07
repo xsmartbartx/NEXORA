@@ -11,7 +11,7 @@
 - Commits staged facts, checkpoint advancement, run counters and source-integrity counts in one transaction.
 - Detects conflicting replays instead of overwriting immutable source facts.
 - Compares the complete staged source inventory with the tenant's local adjustment ledger using a full outer join.
-- Uses the latest verified refund lifecycle observation when comparing refund status; credit-note status is compared with the append-only adjustment ledger.
+- Uses the latest refund lifecycle observation when comparing refund status; conflicting facts at the same latest event timestamp are marked ambiguous rather than resolved by arrival order. Credit-note status is compared with the append-only adjustment ledger.
 - Accounts for webhook/source creation-time differences by including local ledger rows that match a staged source object even when the webhook timestamp falls outside the scan window.
 - Extends the existing authenticated cron endpoint to process both invoice-paid and revenue-adjustment streams, with a combined cap of five jobs per tick and interleaved stream selection.
 
