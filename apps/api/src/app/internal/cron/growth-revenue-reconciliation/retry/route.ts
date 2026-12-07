@@ -31,14 +31,13 @@ export async function POST(request: Request) {
   if (!process.env.DATABASE_URL) {
     return NextResponse.json({ error: "database_not_configured" }, { status: 503 });
   }
-  const contentLength = Number(request.headers.get("content-length") ?? "0");
-  if (contentLength > 2048) {
-    return NextResponse.json({ error: "request_too_large" }, { status: 413 });
-  }
-
   let recoveryRequest: ReturnType<typeof validateReconciliationRecoveryRequest>;
   try {
-    recoveryRequest = validateReconciliationRecoveryRequest(await request.json());
+    const rawBody = await request.text();
+    if (Buffer.byteLength(rawBody, "utf8") > 2048) {
+      return NextResponse.json({ error: "request_too_large" }, { status: 413 });
+    }
+    recoveryRequest = validateReconciliationRecoveryRequest(JSON.parse(rawBody));
   } catch {
     return NextResponse.json({ error: "invalid_request" }, { status: 400 });
   }
