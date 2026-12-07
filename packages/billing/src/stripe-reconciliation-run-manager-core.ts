@@ -68,3 +68,15 @@ export function planStripeReconciliationWindows(input: {
   }
   return windows;
 }
+
+/** Stable per-month scan generation; permits a completed historical window to be rechecked next month. */
+export function createStripeReconciliationScheduleKey(input: {
+  generationMonth: string;
+  windowStartSeconds: number;
+}): string {
+  if (!/^\\d{4}-(0[1-9]|1[0-2])$/.test(input.generationMonth) ||
+      !Number.isSafeInteger(input.windowStartSeconds) || input.windowStartSeconds <= 0) {
+    throw new Error("invalid_reconciliation_schedule_key");
+  }
+  return `monthly:${input.generationMonth}:${input.windowStartSeconds}`;
+}
