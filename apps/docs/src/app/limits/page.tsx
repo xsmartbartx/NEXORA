@@ -15,34 +15,36 @@ export default function LimitsPage() {
         <strong>60 requests per minute per API key</strong>, fixed window. Every response carries
         these headers so you can self-throttle before hitting <code>429</code>:
       </p>
-      <table>
-        <thead>
-          <tr>
-            <th>Header</th>
-            <th>Meaning</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>
-              <code>X-RateLimit-Limit</code>
-            </td>
-            <td>Requests allowed per window (60).</td>
-          </tr>
-          <tr>
-            <td>
-              <code>X-RateLimit-Remaining</code>
-            </td>
-            <td>Requests left in the current window.</td>
-          </tr>
-          <tr>
-            <td>
-              <code>X-RateLimit-Reset</code>
-            </td>
-            <td>Unix timestamp (seconds) when the window resets.</td>
-          </tr>
-        </tbody>
-      </table>
+      <div className="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Header</th>
+              <th>Meaning</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <code>X-RateLimit-Limit</code>
+              </td>
+              <td>Requests allowed per window (60).</td>
+            </tr>
+            <tr>
+              <td>
+                <code>X-RateLimit-Remaining</code>
+              </td>
+              <td>Requests left in the current window.</td>
+            </tr>
+            <tr>
+              <td>
+                <code>X-RateLimit-Reset</code>
+              </td>
+              <td>Unix timestamp (seconds) when the window resets.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
       <p>
         Exceeding the limit returns <code>429</code> with{" "}
         <code>error.code: &quot;rate_limited&quot;</code>.

@@ -102,6 +102,14 @@
       background: Highlight;
     }
   }
+
+  /* A table scrolls inside its own frame, never the page (spec §5, §11). */
+  .table-scroll {
+    margin-block: 2em;
+    overflow-x: auto;
+    border: 1px solid hsl(var(--nx-hairline));
+    border-radius: var(--nx-radius-lg);
+  }
 }
 
 /*
@@ -244,5 +252,9 @@
   /* 40px rows (--nx-row-h) at the 20px cell line height. */
   .prose :where(tbody td, tfoot td) {
     padding: calc((var(--nx-row-h) - var(--nx-text-app-body-line)) / 2) var(--nx-space-3);
+  }
+
+  .prose :where(.table-scroll > table) {
+    margin-block: 0;
   }
 }
