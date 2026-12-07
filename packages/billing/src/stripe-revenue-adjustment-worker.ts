@@ -251,17 +251,27 @@ async function compareAdjustmentInventory(input: {
       FROM growth_revenue_reconciliation_source_adjustments
       WHERE org_id = ${input.orgId} AND run_id = ${input.runId}
     ),
+    local_window_objects AS (
+      SELECT DISTINCT adjustment_type, stripe_object_id
+      FROM growth_revenue_adjustments
+      WHERE org_id = ${input.orgId}
+        AND occurred_at >= ${new Date(input.window.startSeconds * 1000)}
+        AND occurred_at < ${new Date(input.window.endSeconds * 1000)}
+    ),
     local_candidates AS (
       SELECT a.*
       FROM growth_revenue_adjustments a
       WHERE a.org_id = ${input.orgId}
         AND (
-          (a.occurred_at >= ${new Date(input.window.startSeconds * 1000)}
-            AND a.occurred_at < ${new Date(input.window.endSeconds * 1000)})
-          OR EXISTS (
+          EXISTS (
             SELECT 1 FROM source_rows s
             WHERE s.adjustment_type = a.adjustment_type
               AND s.stripe_object_id = a.stripe_object_id
+          )
+          OR EXISTS (
+            SELECT 1 FROM local_window_objects w
+            WHERE w.adjustment_type = a.adjustment_type
+              AND w.stripe_object_id = a.stripe_object_id
           )
         )
     ),
