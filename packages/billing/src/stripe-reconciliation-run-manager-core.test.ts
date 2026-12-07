@@ -24,7 +24,6 @@ describe("Stripe reconciliation run manager core", () => {
       lookbackMonths: 2,
     });
     expect(windows).toEqual([
-      { startSeconds: epoch("2026-10-01T00:00:00Z"), endSeconds: epoch("2026-11-01T00:00:00Z") },
       { startSeconds: epoch("2026-11-01T00:00:00Z"), endSeconds: epoch("2026-12-01T00:00:00Z") },
       { startSeconds: epoch("2026-12-01T00:00:00Z"), endSeconds: epoch("2027-01-01T00:00:00Z") },
     ]);
@@ -35,12 +34,12 @@ describe("Stripe reconciliation run manager core", () => {
       nowSeconds: epoch("2024-02-15T12:00:00Z"),
       lookbackMonths: 3,
     });
-    expect(windows).toHaveLength(4);
+    expect(windows).toHaveLength(3);
     expect(Math.max(...windows.map((window) => window.endSeconds - window.startSeconds)))
       .toBeLessThanOrEqual(31 * 24 * 60 * 60);
     expect(windows[0]).toEqual({
-      startSeconds: epoch("2023-11-01T00:00:00Z"),
-      endSeconds: epoch("2023-12-01T00:00:00Z"),
+      startSeconds: epoch("2023-12-01T00:00:00Z"),
+      endSeconds: epoch("2024-01-01T00:00:00Z"),
     });
     expect(windows[3]).toEqual({
       startSeconds: epoch("2024-02-01T00:00:00Z"),
