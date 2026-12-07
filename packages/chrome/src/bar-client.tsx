@@ -17,6 +17,7 @@ import {
 import { Icon, IconTile } from "./icons";
 import { ChromeLink } from "./link";
 import type { NavCategory, NavLink, SearchEntry } from "./nav";
+import { isCurrentSection, isSitePath } from "./paths";
 
 /**
  * The interactive parts of the top bar: the Products flyout, the search
@@ -187,7 +188,8 @@ export function BarProvider({ children }: { children: ReactNode }) {
  * Scroll state of the bar (and the product local nav): a hairline once the
  * page has scrolled, the dark variant while a dark or ink band sits under the
  * bar's bottom edge, and `aria-current` on the top-level link of the current
- * section. Renders nothing.
+ * section (only links that are paths on this site, so the apex sections never
+ * light up on another host). Renders nothing.
  */
 export function BarScrollState({ barId }: { barId: string }) {
   const pathname = usePathname();
@@ -198,10 +200,12 @@ export function BarScrollState({ barId }: { barId: string }) {
     const localnav = document.querySelector<HTMLElement>("[data-nx-localnav]");
 
     for (const link of bar.querySelectorAll<HTMLAnchorElement>("a[data-nx-match]")) {
-      const match = link.dataset.nxMatch ?? "";
-      const current = pathname === match || pathname.startsWith(`${match}/`);
-      if (current) link.setAttribute("aria-current", "page");
-      else link.removeAttribute("aria-current");
+      const href = link.getAttribute("href") ?? "";
+      if (isCurrentSection(href, link.dataset.nxMatch ?? "", pathname)) {
+        link.setAttribute("aria-current", "page");
+      } else {
+        link.removeAttribute("aria-current");
+      }
     }
 
     // Top-level bands only: a surface nested inside another band does not count.
@@ -337,12 +341,16 @@ export function ProductsFlyout({
 
   // Products is the current section on a product page and on /products (spec §7):
   // weight 500 and the indicator, marked with data-current (aria-current does
-  // not belong on a disclosure button).
-  const within = (path: string) => pathname === path || pathname.startsWith(`${path}/`);
+  // not belong on a disclosure button). Only on the apex site, where these links
+  // are paths: on another host they are absolute, and docs' /products is not it.
   const sectionCurrent =
-    within("/products") ||
+    explore.some(
+      (item) => item.match === "/products" && isCurrentSection(item.href, item.match, pathname),
+    ) ||
     categories.some((category) =>
-      category.products.some((product) => within(pathOf(product.href))),
+      category.products.some((product) =>
+        isCurrentSection(product.href, pathOf(product.href), pathname),
+      ),
     );
 
   function onEnter() {
@@ -408,7 +416,7 @@ export function ProductsFlyout({
                     aria-labelledby={`${panelId}-${category.id}`}
                   >
                     {category.products.map((product) => {
-                      const current = pathOf(product.href) === pathname;
+                      const current = isSitePath(product.href) && pathOf(product.href) === pathname;
                       return (
                         <li
                           key={product.slug}

@@ -27,7 +27,16 @@ export interface ChromeConfig {
   docsUrl: string;
   developersUrl: string;
   statusUrl: string;
+  /**
+   * The top-level section this app is, on its own host ("docs" on docs.onenexora.com): its
+   * link in the bar reads as the current section on every page. Omit on the apex site, where
+   * the current section follows the path.
+   */
+  section?: ChromeSection;
 }
+
+/** Top-level sections that are an app on their own host rather than a path on the apex. */
+export type ChromeSection = "developers" | "docs";
 
 export const defaultChromeConfig: ChromeConfig = {
   brand: "NEXORA",
@@ -47,6 +56,11 @@ export interface NavLink {
    * (`aria-current`); absent for links to other hosts.
    */
   match?: string;
+  /**
+   * Always the current section: the app the chrome is rendered in (Docs on the docs host, see
+   * `ChromeConfig.section`), whatever the path.
+   */
+  current?: boolean;
 }
 
 export interface NavProduct {
@@ -178,6 +192,9 @@ export function getNavModel(config: ChromeConfig = defaultChromeConfig): NavMode
     href: apex(config, path),
     match: path,
   });
+  // A top-level link to another app's host, current on every page of that app.
+  const app = (label: string, href: string, section: ChromeSection): NavLink =>
+    config.section === section ? { label, href, current: true } : { label, href };
 
   return {
     brand: config.brand,
@@ -191,8 +208,8 @@ export function getNavModel(config: ChromeConfig = defaultChromeConfig): NavMode
     ],
     links: [
       link("Platform", "/platform"),
-      { label: "Developers", href: config.developersUrl },
-      { label: "Docs", href: config.docsUrl },
+      app("Developers", config.developersUrl, "developers"),
+      app("Docs", config.docsUrl, "docs"),
       link("Pricing", "/pricing"),
       link("Company", "/company"),
     ],

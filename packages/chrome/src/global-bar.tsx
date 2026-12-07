@@ -75,7 +75,14 @@ export function GlobalBar({
               <ProductsFlyout categories={model.categories} explore={model.explore} />
               {model.links.map((item) => (
                 <li key={item.href}>
-                  <ChromeLink className="nx-nav__link" href={item.href} data-nx-match={item.match}>
+                  {/* Apex sections follow the path (BarScrollState); an app's own section is
+                      current on every page, so it is marked here, in the server markup. */}
+                  <ChromeLink
+                    className="nx-nav__link"
+                    href={item.href}
+                    data-nx-match={item.match}
+                    aria-current={item.current ? "page" : undefined}
+                  >
                     {item.label}
                   </ChromeLink>
                 </li>

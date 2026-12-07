@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
+import { isSitePath } from "./paths";
 
 type ChromeLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & {
   href: string;
@@ -12,7 +13,7 @@ type ChromeLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & {
  * open in the same tab: the chrome never uses target="_blank".
  */
 export function ChromeLink({ href, children, ...rest }: ChromeLinkProps) {
-  if (href.startsWith("/") && !href.startsWith("//")) {
+  if (isSitePath(href)) {
     return (
       <Link href={href} {...rest}>
         {children}
