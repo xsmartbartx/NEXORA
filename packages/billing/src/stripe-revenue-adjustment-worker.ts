@@ -406,11 +406,13 @@ export async function runOneStripeAdjustmentWorkerJob(
   if (!claimed?.id) return { claimed: false };
 
   let pageCommitted = false;
+  let paginationComplete = false;
   try {
     const run = await loadAdjustmentRun(claimed.id, input.orgId);
     if (!run) throw new Error("reconciliation_run_not_found");
     if (["completed", "failed"].includes(run.status)) throw new Error("reconciliation_run_is_terminal");
 
+    paginationComplete = run.paginationComplete;
     if (!run.paginationComplete) {
       const page = await input.scanPage({
         orgId: run.orgId, window: run.window,
@@ -426,6 +428,7 @@ export async function runOneStripeAdjustmentWorkerJob(
       })) throw new Error("adjustment_outside_scan_window");
       await commitAdjustmentPage({ run, page, leaseTokenHash });
       pageCommitted = true;
+      paginationComplete = page.paginationComplete;
       if (!page.paginationComplete) {
         return {
           claimed: true, runId: run.id, status: "running",
@@ -454,7 +457,7 @@ export async function runOneStripeAdjustmentWorkerJob(
     });
     return {
       claimed: true, runId: claimed.id, status: "partial",
-      pageCommitted, paginationComplete: false,
+      pageCommitted, paginationComplete,
       comparison: null, coverageCertified: false,
     };
   } finally {
