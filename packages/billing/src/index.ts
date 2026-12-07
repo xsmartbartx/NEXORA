@@ -148,3 +148,12 @@ export type {
   ScheduleStripeRevenueReconciliationRunsInput,
   ScheduleStripeRevenueReconciliationRunsResult,
 } from "./stripe-reconciliation-run-manager";
+
+export {
+  createReconciliationRecoveryScheduleKey,
+  validateReconciliationRecoveryRequest,
+  MAX_MANUAL_RECONCILIATION_RECOVERIES,
+} from "./stripe-reconciliation-operations-core";
+export type {
+  ReconciliationRecoveryRequest,
+} from "./stripe-reconciliation-operations-core";
