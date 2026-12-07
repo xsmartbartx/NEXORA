@@ -1,6 +1,9 @@
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
-import * as schema from "./schema";
+import * as baseSchema from "./schema";
+import * as adjustmentReconciliationSchema from "./growth-revenue-adjustment-reconciliation-schema";
+
+const schema = { ...baseSchema, ...adjustmentReconciliationSchema };
 
 /**
  * `postgres()` connects lazily — constructing the client never touches the
