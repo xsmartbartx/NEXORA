@@ -1,0 +1,33 @@
+# G14.2.12 — Stripe reconciliation run manager and backfill orchestrator
+
+## Purpose
+
+Create bounded reconciliation runs automatically from trusted subscription mappings, so the existing invoice and adjustment workers have durable work to claim. The manager does not call Stripe and does not alter revenue facts.
+
+## Scheduling contract
+
+- Tenant IDs are discovered from distinct subscription org IDs with persisted Stripe subscription mappings. No tenant ID is accepted from a request body.
+- The planner creates deterministic UTC calendar-month windows, oldest first. Calendar months are at most 31 days and use half-open time bounds.
+- Default lookback is 12 months; the supported range is 1–36 months.
+- Both invoice-paid and revenue-adjustment streams are planned independently.
+- At most one new window per tenant/stream is created in one scheduler pass. The next month is not queued until the previous month is completed.
+- The default global creation cap is five runs per pass; organisation discovery is capped at 100.
+- Exact completed windows are idempotently skipped. Existing non-completed windows and any overlapping window block further planning for that tenant/stream until the existing run is resolved.
+- A PostgreSQL transaction-scoped advisory lock serialises concurrent planning for the same tenant/stream. Run creation and checkpoint creation occur in the same transaction.
+- No new migration is required; the manager uses the run and checkpoint records introduced by G14.2.4.
+
+## Runtime integration
+
+The authenticated internal POST cron route invokes the manager before discovering runnable tenants. It then dispatches the existing leased workers with the existing combined five-job cap. The response exposes aggregate scheduling counts only.
+
+## Safety and correctness boundaries
+
+- Stripe access remains read-only and is performed only by the existing bounded scanners.
+- No webhook ingestion, local revenue ledger mutation, payment/refund action, watermark advancement or coverage certification is added.
+- Failed or partial runs are not silently reset. They block subsequent windows and require explicit operational recovery.
+- Stripe list pagination is not an immutable point-in-time snapshot; a completed scan is not a certified completeness claim.
+- The manager does not create historical windows for organisations without a persisted Stripe subscription mapping.
+
+## Validation
+
+Unit tests cover bounded scheduler input, deterministic UTC month planning, leap-year month lengths and the 31-day source bound. Tests, typecheck, build, PostgreSQL concurrency/integration checks and Stripe test-mode replay must still be run in the repository environment before production use.
