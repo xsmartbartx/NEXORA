@@ -8,7 +8,7 @@ Create bounded reconciliation runs automatically from trusted subscription mappi
 
 - Tenant IDs are discovered from distinct subscription org IDs with persisted Stripe subscription mappings. No tenant ID is accepted from a request body.
 - The planner creates deterministic UTC calendar-month windows, oldest first. Calendar months are at most 31 days and use half-open time bounds.
-- Default lookback is 12 months; the supported range is 1–36 months.
+- Default lookback is 12 calendar-month windows, including the current month; the supported range is 1–36 windows.
 - Both invoice-paid and revenue-adjustment streams are planned independently.
 - At most one new window per tenant/stream is created in one scheduler pass. The next month is not queued until the previous month is completed.
 - The default global creation cap is five runs per pass; organisation discovery is capped at 100.
