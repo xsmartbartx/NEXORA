@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   planStripeReconciliationWindows,
   validateStripeReconciliationScheduleInput,
+  createStripeReconciliationScheduleKey,
 } from "./stripe-reconciliation-run-manager-core";
 
 const epoch = (value: string) => Math.floor(new Date(value).getTime() / 1000);
@@ -45,6 +46,17 @@ describe("Stripe reconciliation run manager core", () => {
       startSeconds: epoch("2024-02-01T00:00:00Z"),
       endSeconds: epoch("2024-03-01T00:00:00Z"),
     });
+  });
+
+  it("creates deterministic generation-scoped idempotency keys", () => {
+    expect(createStripeReconciliationScheduleKey({
+      generationMonth: "2026-12",
+      windowStartSeconds: epoch("2026-11-01T00:00:00Z"),
+    })).toBe("monthly:2026-12:" + epoch("2026-11-01T00:00:00Z"));
+    expect(() => createStripeReconciliationScheduleKey({
+      generationMonth: "2026-13",
+      windowStartSeconds: 1,
+    })).toThrow("invalid_reconciliation_schedule_key");
   });
 
   it("rejects invalid scheduler timestamps", () => {
