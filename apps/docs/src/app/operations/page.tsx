@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function OperationsDocsPage() {
   return (
-    <article className="prose prose-invert max-w-none">
+    <article className="prose max-w-none">
       <h1>Operations</h1>
       <p>What to expect from running NEXORA in production while the products are in beta.</p>
 

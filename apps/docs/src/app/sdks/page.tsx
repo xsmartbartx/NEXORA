@@ -7,7 +7,7 @@ export const metadata: Metadata = {
 
 export default function SdksPage() {
   return (
-    <article className="prose prose-invert max-w-none">
+    <article className="prose max-w-none">
       <h1>SDKs &amp; CLI</h1>
       <p>
         What exists today: a machine-readable <strong>OpenAPI 3.1 spec</strong> and a small{" "}

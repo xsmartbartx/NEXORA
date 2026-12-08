@@ -119,10 +119,8 @@
  * underlined inline links, mono code on the grey well.
  *
  * These rules sit in the utilities layer after the plugin's own, so they win
- * over its defaults at equal specificity. That includes `prose-invert`, which
- * the pages still carry from the old dark default: it points the variables
- * at its invert set, and the `.prose` rule below sets them back to the
- * tokens, so it changes nothing. Keep this file imported after tailwindcss.
+ * over its defaults at equal specificity. Keep this file imported after
+ * tailwindcss.
  */
 @layer utilities {
   .prose {
@@ -197,13 +195,17 @@
     color: hsl(var(--nx-link-hover));
   }
 
-  /* Inline code: mono on the secondary fill, without the plugin's backticks. */
+  /*
+   * Inline code: mono on the secondary fill, without the plugin's backticks; a
+   * step smaller than the text around it, never under the 12px floor (spec §4),
+   * as it would be in a 12px table header.
+   */
   .prose :where(code) {
     padding: 0.1em 0.35em;
     border-radius: var(--nx-radius-xs);
     background: hsl(var(--nx-fill-secondary));
     font-family: var(--nx-font-mono);
-    font-size: 0.875em;
+    font-size: max(0.875em, var(--nx-text-app-caption-size));
     font-weight: var(--nx-weight-regular);
     letter-spacing: 0;
     -webkit-box-decoration-break: clone;

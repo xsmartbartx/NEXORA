@@ -10,7 +10,7 @@ const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "https://api.onenexora.com";
 
 export default function ApiReferencePage() {
   return (
-    <article className="prose prose-invert max-w-none">
+    <article className="prose max-w-none">
       <h1>API Reference</h1>
       <p>
         Base URL: <code>{apiUrl}</code>. Every endpoint below is under <code>/v1</code>.

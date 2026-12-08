@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function LimitsPage() {
   return (
-    <article className="prose prose-invert max-w-none">
+    <article className="prose max-w-none">
       <h1>Limits</h1>
 
       <h2>Rate limiting</h2>

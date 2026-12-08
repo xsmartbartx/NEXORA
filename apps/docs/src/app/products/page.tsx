@@ -59,7 +59,7 @@ export default function ProductsDocsPage() {
   const products = getPublicProducts();
 
   return (
-    <article className="prose prose-invert max-w-none">
+    <article className="prose max-w-none">
       <h1>Products</h1>
       <p>
         Where each product lives and how to start with it. This list comes from the NEXORA Product

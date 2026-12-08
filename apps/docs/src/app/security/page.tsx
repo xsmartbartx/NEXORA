@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function SecurityDocsPage() {
   return (
-    <article className="prose prose-invert max-w-none">
+    <article className="prose max-w-none">
       <h1>Security</h1>
       <p>
         What you can rely on when you integrate with NEXORA, and what you are responsible for. For
