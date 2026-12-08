@@ -64,6 +64,7 @@ describe("deploy.sh", () => {
     expect(restartIndex).toBeGreaterThan(migrationIndex);
     expect(nexora).not.toContain("\"${compose[@]}\" build \"$@\"");
   });
+
   it("deploys Linegist as a whole and runs its migration before the app restarts", () => {
     // Code only: the branch's comment explains why --no-deps and "standalone" are left out.
     const linegist = codeOnly(branch("linegist"));
