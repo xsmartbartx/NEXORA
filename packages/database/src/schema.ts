@@ -369,6 +369,9 @@ export const growthLeads = pgTable(
     consentStatus: text("consent_status").notNull().default("unknown"),
     consentAt: timestamp("consent_at", { withTimezone: true }),
     consentSource: text("consent_source"),
+    analyticsConsentStatus: text("analytics_consent_status").notNull().default("unknown"),
+    analyticsConsentAt: timestamp("analytics_consent_at", { withTimezone: true }),
+    analyticsConsentSource: text("analytics_consent_source"),
     idempotencyKey: text("idempotency_key"),
     createdBy: text("created_by").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -377,6 +380,7 @@ export const growthLeads = pgTable(
   (table) => [
     index("growth_leads_org_stage_created_idx").on(table.orgId, table.stage, table.createdAt),
     index("growth_leads_org_campaign_idx").on(table.orgId, table.campaignId),
+    uniqueIndex("growth_leads_org_id_idx").on(table.orgId, table.id),
     uniqueIndex("growth_leads_org_idempotency_idx")
       .on(table.orgId, table.idempotencyKey)
       .where(sql`${table.idempotencyKey} is not null`),
@@ -420,6 +424,7 @@ export const growthLeadTouchpoints = pgTable(
     idempotencyKey: text("idempotency_key"),
   },
   (table) => [
+    uniqueIndex("growth_lead_touchpoints_org_lead_id_idx").on(table.orgId, table.leadId, table.id),
     index("growth_lead_touchpoints_org_lead_occurred_idx").on(
       table.orgId,
       table.leadId,
@@ -441,6 +446,29 @@ export const growthLeadTouchpoints = pgTable(
   ],
 );
 
+/** Opaque references; raw tokens are returned once and never persisted. */
+export const growthAttributionRefs = pgTable(
+  "growth_attribution_refs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: text("org_id").notNull(),
+    tokenHash: text("token_hash").notNull(),
+    leadId: uuid("lead_id").notNull(),
+    touchpointId: uuid("touchpoint_id").notNull(),
+    productSlug: text("product_slug"),
+    createdBy: text("created_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex("growth_attribution_refs_token_hash_idx").on(table.tokenHash),
+    index("growth_attribution_refs_org_lead_created_idx").on(table.orgId, table.leadId, table.createdAt),
+    index("growth_attribution_refs_org_touchpoint_idx").on(table.orgId, table.touchpointId),
+    foreignKey({ columns: [table.orgId, table.leadId], foreignColumns: [growthLeads.orgId, growthLeads.id], name: "growth_attribution_ref_lead_tenant_fk" }).onDelete("cascade"),
+    foreignKey({ columns: [table.orgId, table.leadId, table.touchpointId], foreignColumns: [growthLeadTouchpoints.orgId, growthLeadTouchpoints.leadId, growthLeadTouchpoints.id], name: "growth_attribution_ref_touchpoint_tenant_fk" }).onDelete("cascade"),
+  ],
+);
 /**
  * Provider connections for Growth Engine. Only an opaque secret-manager reference
  * is persisted; access tokens, refresh tokens and webhook secrets never enter Postgres.
@@ -574,6 +602,8 @@ export type GrowthLead = typeof growthLeads.$inferSelect;
 export type NewGrowthLead = typeof growthLeads.$inferInsert;
 export type GrowthLeadTouchpoint = typeof growthLeadTouchpoints.$inferSelect;
 export type NewGrowthLeadTouchpoint = typeof growthLeadTouchpoints.$inferInsert;
+export type GrowthAttributionRef = typeof growthAttributionRefs.$inferSelect;
+export type NewGrowthAttributionRef = typeof growthAttributionRefs.$inferInsert;
 
 export type GrowthCampaign = typeof growthCampaigns.$inferSelect;
 export type NewGrowthCampaign = typeof growthCampaigns.$inferInsert;
