@@ -40,7 +40,9 @@ vi.mock("@nexora/database", () => ({
     currency: "currency",
   },
   growthRevenueAdjustments: { id: "growthRevenueAdjustments" },
+  growthRevenueRefundStatusEvents: { id: "growthRevenueRefundStatusEvents" },
   db: {
+    execute: () => Promise.resolve(),
     select: () => ({
       from: () => ({
         where: (cond: Record<string, string>) => ({
@@ -64,6 +66,13 @@ vi.mock("@nexora/database", () => ({
     }),
     insert: (table: { id?: string }) => ({
       values: (values: unknown) => {
+        if (table.id === "growthRevenueRefundStatusEvents") {
+          return {
+            onConflictDoNothing: () => ({
+              returning: () => Promise.resolve([{ id: "refund-status-event-id" }]),
+            }),
+          };
+        }
         if (table.id === "growthRevenueAdjustments") {
           return {
             onConflictDoNothing: () => ({
@@ -94,10 +103,14 @@ vi.mock("@nexora/database", () => ({
 
 // eq/and just need to hand the field/value pairs through to the fake `where`
 // above, not build real SQL — the mock db never sees a real query.
-vi.mock("drizzle-orm", () => ({
-  eq: (field: string, value: string) => ({ [field]: value }),
-  and: (...conds: Record<string, string>[]) => Object.assign({}, ...conds),
-}));
+vi.mock("drizzle-orm", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("drizzle-orm")>();
+  return {
+    ...actual,
+    eq: (field: string, value: string) => ({ [field]: value }),
+    and: (...conds: Record<string, string>[]) => Object.assign({}, ...conds),
+  };
+});
 
 // A small, fixed fake catalog instead of the real env-configured one — the
 // real plans.ts reads Stripe price ids from process.env, which isn't set in
