@@ -102,3 +102,19 @@ export type {
   RunOneStripeInvoiceWorkerJobInput,
   RunOneStripeInvoiceWorkerJobResult,
 } from "./stripe-reconciliation-worker-runtime";
+
+export {
+  classifyStripeRevenueAdjustmentsForTenant,
+  normalizeStripeCreditNote,
+  normalizeStripeRefund,
+  scanStripeRevenueAdjustmentPage,
+} from "./stripe-revenue-adjustment-scanner";
+export type {
+  ScanStripeRevenueAdjustmentPageInput,
+  ScanStripeRevenueAdjustmentPageResult,
+  StripeAdjustmentInvoiceMapping,
+  StripeAdjustmentPageClassification,
+  StripeRevenueAdjustmentSnapshot,
+  StripeRevenueAdjustmentStatus,
+  StripeRevenueAdjustmentType,
+} from "./stripe-revenue-adjustment-scanner";
