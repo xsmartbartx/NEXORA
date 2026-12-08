@@ -69,3 +69,15 @@ export type {
   StripeBackfillStream,
   StripeBackfillWindow,
 } from "./stripe-backfill-core";
+export {
+  classifyStripeInvoicePageForTenant,
+  normalizeStripePaidInvoice,
+  scanStripePaidInvoicePage,
+} from "./stripe-invoice-scanner";
+export type {
+  ScanStripePaidInvoicePageInput,
+  ScanStripePaidInvoicePageResult,
+  StripeInvoicePageClassification,
+  StripeInvoiceTenantMapping,
+  StripePaidInvoiceSnapshot,
+} from "./stripe-invoice-scanner";
