@@ -2,6 +2,11 @@ import Stripe from "stripe";
 import { and, eq } from "drizzle-orm";
 import { db, growthRevenueAdjustments, growthRevenueEvents, subscriptions } from "@nexora/database";
 import { logEvent } from "@nexora/telemetry";
+import {
+  recordRevenueIngestionFailure,
+  recordRevenueIngestionSuccess,
+  recordRevenueIntegrityException,
+} from "./revenue-ingestion-integrity";
 import { PLANS, type ProductId } from "./plans";
 import {
   codereviewerPlanFor,
@@ -154,22 +159,28 @@ async function recordPaidInvoice(event: StripeEvent): Promise<void> {
       : event.created;
   const billingReason = typeof invoice.billing_reason === "string" ? invoice.billing_reason : null;
 
-  const [recorded] = await db
-    .insert(growthRevenueEvents)
-    .values({
-      orgId,
-      stripeEventId: event.id,
-      stripeInvoiceId: invoiceId,
-      stripeSubscriptionId: subscriptionId,
-      stripeCustomerId: customerId,
-      amountPaidMinor: amountPaid as number,
-      currency,
-      billingReason,
-      invoiceCreatedAt: new Date((invoiceCreated as number) * 1000),
-      paidAt: new Date(paidAtSeconds * 1000),
-    })
-    .onConflictDoNothing()
-    .returning({ id: growthRevenueEvents.id });
+  let recorded: { id: string } | undefined;
+  try {
+    [recorded] = await db
+      .insert(growthRevenueEvents)
+      .values({
+        orgId,
+        stripeEventId: event.id,
+        stripeInvoiceId: invoiceId,
+        stripeSubscriptionId: subscriptionId,
+        stripeCustomerId: customerId,
+        amountPaidMinor: amountPaid as number,
+        currency,
+        billingReason,
+        invoiceCreatedAt: new Date((invoiceCreated as number) * 1000),
+        paidAt: new Date(paidAtSeconds * 1000),
+      })
+      .onConflictDoNothing()
+      .returning({ id: growthRevenueEvents.id });
+  } catch (error) {
+    await recordRevenueIngestionFailure(orgId, "invoice_paid", "invoice_write_failed");
+    throw error;
+  }
 
   if (recorded) {
     await logEvent({
@@ -184,7 +195,47 @@ async function recordPaidInvoice(event: StripeEvent): Promise<void> {
         billingReason,
       },
     }).catch(() => {});
+  } else {
+    const [existingByInvoice] = await db
+      .select({
+        stripeEventId: growthRevenueEvents.stripeEventId,
+        stripeSubscriptionId: growthRevenueEvents.stripeSubscriptionId,
+        stripeCustomerId: growthRevenueEvents.stripeCustomerId,
+        amountPaidMinor: growthRevenueEvents.amountPaidMinor,
+        currency: growthRevenueEvents.currency,
+      })
+      .from(growthRevenueEvents)
+      .where(eq(growthRevenueEvents.stripeInvoiceId, invoiceId))
+      .limit(1);
+    const [existingByEvent] = await db
+      .select({ stripeInvoiceId: growthRevenueEvents.stripeInvoiceId })
+      .from(growthRevenueEvents)
+      .where(eq(growthRevenueEvents.stripeEventId, event.id))
+      .limit(1);
+    const exactDuplicate = Boolean(
+      existingByInvoice &&
+        existingByInvoice.stripeEventId === event.id &&
+        existingByInvoice.stripeSubscriptionId === subscriptionId &&
+        existingByInvoice.stripeCustomerId === customerId &&
+        existingByInvoice.amountPaidMinor === amountPaid &&
+        existingByInvoice.currency === currency &&
+        existingByEvent?.stripeInvoiceId === invoiceId,
+    );
+    if (!exactDuplicate) {
+      await recordRevenueIntegrityException({
+        orgId,
+        exceptionType: "duplicate_event",
+        severity: "critical",
+        identity: `${event.id}:${invoiceId}`,
+        referenceId: invoiceId,
+        detailCode: "invoice_identity_conflict",
+      });
+      await recordRevenueIngestionFailure(orgId, "invoice_paid", "duplicate_invoice_conflict");
+      return;
+    }
   }
+
+  await recordRevenueIngestionSuccess(orgId, "invoice_paid");
 }
 
 /**
@@ -210,15 +261,7 @@ async function recordRevenueAdjustment(input: {
     typeof input.occurredAt === "number" && Number.isSafeInteger(input.occurredAt)
       ? input.occurredAt
       : event.created;
-  if (
-    !invoiceId ||
-    !objectId ||
-    !Number.isSafeInteger(amount) ||
-    (amount as number) < 0 ||
-    !/^[a-z]{3}$/.test(currency) ||
-    typeof event.id !== "string"
-  )
-    return;
+  if (!invoiceId || !objectId || typeof event.id !== "string") return;
 
   const [invoice] = await db
     .select({
@@ -228,26 +271,68 @@ async function recordRevenueAdjustment(input: {
     .from(growthRevenueEvents)
     .where(eq(growthRevenueEvents.stripeInvoiceId, invoiceId))
     .limit(1);
-  // Never infer ownership from untrusted IDs or metadata. If the paid invoice
-  // has not arrived yet, ignore this adjustment; Stripe will redeliver the
-  // original event only when configured to do so, so reconciliation is manual.
-  if (!invoice || invoice.currency !== currency) return;
+  // Tenant ownership is established only by the verified invoice ledger.
+  // An unmatched invoice has no safe tenant to attach an exception to.
+  if (!invoice) return;
 
-  const [recorded] = await db
-    .insert(growthRevenueAdjustments)
-    .values({
+  if (!Number.isSafeInteger(amount) || (amount as number) < 0) {
+    await recordRevenueIntegrityException({
       orgId: invoice.orgId,
-      stripeEventId: `${event.id}:${objectId}`,
-      stripeObjectId: objectId,
-      stripeInvoiceId: invoiceId,
-      adjustmentType: type,
-      status,
-      amountMinor: amount as number,
-      currency,
-      occurredAt: new Date(occurredAt * 1000),
-    })
-    .onConflictDoNothing()
-    .returning({ id: growthRevenueAdjustments.id });
+      exceptionType: "invalid_amount",
+      severity: "critical",
+      identity: `${event.id}:${objectId}`,
+      referenceId: objectId,
+      detailCode: "invalid_adjustment_amount",
+    });
+    await recordRevenueIngestionFailure(invoice.orgId, "revenue_adjustment", "invalid_adjustment_amount");
+    return;
+  }
+  if (!/^[a-z]{3}$/.test(currency)) {
+    await recordRevenueIntegrityException({
+      orgId: invoice.orgId,
+      exceptionType: "invalid_amount",
+      severity: "critical",
+      identity: `${event.id}:${objectId}`,
+      referenceId: objectId,
+      detailCode: "invalid_adjustment_currency",
+    });
+    await recordRevenueIngestionFailure(invoice.orgId, "revenue_adjustment", "invalid_adjustment_currency");
+    return;
+  }
+  if (invoice.currency !== currency) {
+    await recordRevenueIntegrityException({
+      orgId: invoice.orgId,
+      exceptionType: "currency_mismatch",
+      severity: "warning",
+      identity: `${event.id}:${objectId}`,
+      referenceId: objectId,
+      detailCode: "invoice_adjustment_currency_mismatch",
+    });
+    await recordRevenueIngestionFailure(invoice.orgId, "revenue_adjustment", "currency_mismatch");
+    return;
+  }
+
+  let recorded: { id: string } | undefined;
+  try {
+    [recorded] = await db
+      .insert(growthRevenueAdjustments)
+      .values({
+        orgId: invoice.orgId,
+        stripeEventId: `${event.id}:${objectId}`,
+        stripeObjectId: objectId,
+        stripeInvoiceId: invoiceId,
+        adjustmentType: type,
+        status,
+        amountMinor: amount as number,
+        currency,
+        occurredAt: new Date(occurredAt * 1000),
+      })
+      .onConflictDoNothing()
+      .returning({ id: growthRevenueAdjustments.id });
+  } catch (error) {
+    await recordRevenueIngestionFailure(invoice.orgId, "revenue_adjustment", "adjustment_write_failed");
+    throw error;
+  }
 
   if (recorded) {
     await logEvent({
@@ -258,7 +343,74 @@ async function recordRevenueAdjustment(input: {
       resourceId: recorded.id,
       metadata: { amountMinor: amount, currency, status },
     }).catch(() => {});
+  } else {
+    const [existingByEvent] = await db
+      .select({
+        stripeObjectId: growthRevenueAdjustments.stripeObjectId,
+        stripeInvoiceId: growthRevenueAdjustments.stripeInvoiceId,
+        adjustmentType: growthRevenueAdjustments.adjustmentType,
+        status: growthRevenueAdjustments.status,
+        amountMinor: growthRevenueAdjustments.amountMinor,
+        currency: growthRevenueAdjustments.currency,
+      })
+      .from(growthRevenueAdjustments)
+      .where(eq(growthRevenueAdjustments.stripeEventId, `${event.id}:${objectId}`))
+      .limit(1);
+    const [existingRefund] =
+      type === "refund"
+        ? await db
+            .select({
+              stripeInvoiceId: growthRevenueAdjustments.stripeInvoiceId,
+              status: growthRevenueAdjustments.status,
+              amountMinor: growthRevenueAdjustments.amountMinor,
+              currency: growthRevenueAdjustments.currency,
+            })
+            .from(growthRevenueAdjustments)
+            .where(
+              and(
+                eq(growthRevenueAdjustments.stripeObjectId, objectId),
+                eq(growthRevenueAdjustments.adjustmentType, "refund"),
+              ),
+            )
+            .limit(1)
+        : [undefined];
+    const exactDuplicate = Boolean(
+      (existingByEvent &&
+        existingByEvent.stripeObjectId === objectId &&
+        existingByEvent.stripeInvoiceId === invoiceId &&
+        existingByEvent.adjustmentType === type &&
+        existingByEvent.status === status &&
+        existingByEvent.amountMinor === amount &&
+        existingByEvent.currency === currency) ||
+        (existingRefund &&
+          existingRefund.stripeInvoiceId === invoiceId &&
+          existingRefund.status === status &&
+          existingRefund.amountMinor === amount &&
+          existingRefund.currency === currency),
+    );
+    if (!exactDuplicate) {
+      const pendingRefundTransition =
+        type === "refund" && existingRefund?.status === "pending" && status === "succeeded";
+      await recordRevenueIntegrityException({
+        orgId: invoice.orgId,
+        exceptionType: "duplicate_event",
+        severity: pendingRefundTransition ? "warning" : "critical",
+        identity: `${event.id}:${objectId}`,
+        referenceId: objectId,
+        detailCode: pendingRefundTransition
+          ? "refund_status_transition_unapplied"
+          : "adjustment_identity_conflict",
+      });
+      await recordRevenueIngestionFailure(
+        invoice.orgId,
+        "revenue_adjustment",
+        pendingRefundTransition ? "refund_status_transition_unapplied" : "adjustment_identity_conflict",
+      );
+      return;
+    }
   }
+
+  await recordRevenueIngestionSuccess(invoice.orgId, "revenue_adjustment");
 }
 
 async function recordRefundedCharge(event: StripeEvent): Promise<void> {
