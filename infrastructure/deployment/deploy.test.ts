@@ -46,6 +46,15 @@ describe("deploy.sh", () => {
     expect(resolve("deploy omniflow omniflow site").ok).toBe(true);
   });
 
+  it("builds NEXORA services serially and completes database migrations before app restart", () => {
+    const nexora = codeOnly(branch("nexora"));
+    expect(nexora).toContain("cd /opt/nexora && git pull --ff-only");
+    expect(nexora).toContain("compose=(sudo docker compose --env-file .env.prod -f docker-compose.prod.yml)");
+    expect(nexora).toContain("for service in db-migrate \"$@\"; do");
+    expect(nexora).toContain("\"${compose[@]}\" build \"$service\"");
+    expect(nexora.indexOf("\"${compose[@]}\" run --rm db-migrate")).toBeLessThan(nexora.indexOf("\"${compose[@]}\" up -d --no-deps \"$@\""));
+    expect(nexora).not.toContain("\"${compose[@]}\" build \"$@\"");
+  });
   it("deploys Linegist as a whole and runs its migration before the app restarts", () => {
     // Code only: the branch's comment explains why --no-deps and "standalone" are left out.
     const linegist = codeOnly(branch("linegist"));
