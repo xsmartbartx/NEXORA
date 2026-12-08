@@ -936,6 +936,13 @@
     color: hsl(var(--nx-fg));
   }
 
+  /* The app's own section (Docs on the docs host), marked as in the bar: a 2px --nx-focus line. */
+  .nx-sheet__link[aria-current="page"] {
+    text-decoration: underline 2px hsl(var(--nx-focus));
+    text-decoration-skip-ink: none;
+    text-underline-offset: 0.3em;
+  }
+
   .nx-sheet__link svg {
     width: 20px;
     height: 20px;

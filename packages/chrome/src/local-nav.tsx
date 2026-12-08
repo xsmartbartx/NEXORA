@@ -1,4 +1,4 @@
-import { LocalNavSections } from "./bar-client";
+import { LocalNavLink, LocalNavSections } from "./bar-client";
 import { ChromeLink } from "./link";
 import type { NavLink } from "./nav";
 
@@ -8,7 +8,7 @@ import type { NavLink } from "./nav";
  * "Open <product>" pill that opens the app in the same tab.
  *
  * A link with a `match` path reads as current (`aria-current`) while the page is
- * at that path or below it, as in the top bar.
+ * at that path or below it, as in the top bar, and already in the server HTML.
  */
 export function LocalNav({
   name,
@@ -33,9 +33,7 @@ export function LocalNav({
     <ul className={className}>
       {links.map((link) => (
         <li key={link.href}>
-          <ChromeLink href={link.href} data-nx-match={link.match}>
-            {link.label}
-          </ChromeLink>
+          <LocalNavLink link={link} />
         </li>
       ))}
     </ul>

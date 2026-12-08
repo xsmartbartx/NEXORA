@@ -110,7 +110,11 @@ export function GlobalBar({
         console={model.console}
         links={model.links.map((item) => (
           <li key={item.href}>
-            <ChromeLink className="nx-sheet__link" href={item.href}>
+            <ChromeLink
+              className="nx-sheet__link"
+              href={item.href}
+              aria-current={item.current ? "page" : undefined}
+            >
               {item.label}
             </ChromeLink>
           </li>
