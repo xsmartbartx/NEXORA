@@ -1,4 +1,4 @@
-import type { NavLink } from "@nexora/chrome";
+import type { NavLink, SearchEntry } from "@nexora/chrome";
 
 function section(label: string, href: string): NavLink {
   // `match` marks the link as current on its page in the local nav, as the top bar does.
@@ -31,3 +31,11 @@ export const docsNav: NavLink[] = [
 /** The local nav's links from 1024px up: at most five, so they fit beside the name and pill. */
 const primary = new Set(["/quickstart", "/concepts", "/api-reference", "/sdks", "/changelog"]);
 export const docsPrimaryNav: NavLink[] = docsNav.filter((item) => primary.has(item.href));
+
+/** Every section in the bar's search, listed before the platform's entries (spec §7). */
+export const docsSearch: SearchEntry[] = docsNav.map((item) => ({
+  group: "Docs",
+  title: item.label,
+  detail: item.href,
+  href: item.href,
+}));

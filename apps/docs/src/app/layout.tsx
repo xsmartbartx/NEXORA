@@ -4,7 +4,7 @@ import "./globals.css";
 import { inter, interExtended } from "@nexora/chrome/fonts";
 import { DocsSidebar } from "@/components/docs-sidebar";
 import { chromeConfig } from "@/lib/chrome-config";
-import { docsNav, docsPrimaryNav } from "@/lib/nav";
+import { docsNav, docsPrimaryNav, docsSearch } from "@/lib/nav";
 
 export const metadata: Metadata = {
   title: {
@@ -20,6 +20,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-dvh flex-col">
         <GlobalBar
           config={chromeConfig}
+          search={docsSearch}
           localNav={
             <LocalNav
               label="Docs"
