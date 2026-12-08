@@ -15,9 +15,8 @@
 /*
  * Tailwind's automatic content scanner does not follow the node_modules
  * symlink into workspace packages, so class names used there would
- * otherwise never be detected. Declare them.
+ * otherwise never be detected. Declare the one the docs render.
  */
-@source "../../../../packages/ui/src";
 @source "../../../../packages/chrome/src";
 
 /*
