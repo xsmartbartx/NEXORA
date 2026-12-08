@@ -1127,3 +1127,56 @@ export type {
   GrowthRevenueIntegrityException,
   NewGrowthRevenueIntegrityException,
 } from "./growth-revenue-integrity-schema";
+
+
+/**
+ * Immutable Stripe refund status observations. A refund may transition from
+ * pending to succeeded; this event ledger preserves both observations without
+ * rewriting the original revenue adjustment row.
+ */
+export const growthRevenueRefundStatusEvents = pgTable(
+  "growth_revenue_refund_status_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: text("org_id").notNull(),
+    stripeEventId: text("stripe_event_id").notNull(),
+    stripeObjectId: text("stripe_object_id").notNull(),
+    stripeInvoiceId: text("stripe_invoice_id").notNull(),
+    status: text("status").notNull(),
+    amountMinor: integer("amount_minor").notNull(),
+    currency: text("currency").notNull(),
+    occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
+    receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("growth_revenue_refund_status_events_event_idx").on(
+      table.orgId,
+      table.stripeEventId,
+    ),
+    index("growth_revenue_refund_status_events_object_time_idx").on(
+      table.orgId,
+      table.stripeObjectId,
+      table.occurredAt,
+    ),
+    index("growth_revenue_refund_status_events_org_time_idx").on(
+      table.orgId,
+      table.occurredAt,
+    ),
+    check(
+      "growth_revenue_refund_status_events_status_chk",
+      sql`${table.status} in ('pending', 'succeeded')`,
+    ),
+    check(
+      "growth_revenue_refund_status_events_amount_chk",
+      sql`${table.amountMinor} >= 0`,
+    ),
+    check(
+      "growth_revenue_refund_status_events_currency_chk",
+      sql`${table.currency} ~ '^[a-z]{3}$'`,
+    ),
+  ],
+);
+export type GrowthRevenueRefundStatusEvent =
+  typeof growthRevenueRefundStatusEvents.$inferSelect;
+export type NewGrowthRevenueRefundStatusEvent =
+  typeof growthRevenueRefundStatusEvents.$inferInsert;

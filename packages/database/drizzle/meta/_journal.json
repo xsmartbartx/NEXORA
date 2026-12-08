@@ -169,6 +169,13 @@
       "when": 1796314680000,
       "tag": "0023_growth_revenue_integrity",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796400000000,
+      "tag": "0024_growth_revenue_refund_lifecycle",
+      "breakpoints": true
     }
   ]
 }

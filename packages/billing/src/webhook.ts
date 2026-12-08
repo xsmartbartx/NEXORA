@@ -1,6 +1,12 @@
 import Stripe from "stripe";
 import { and, eq } from "drizzle-orm";
-import { db, growthRevenueAdjustments, growthRevenueEvents, subscriptions } from "@nexora/database";
+import {
+  db,
+  growthRevenueAdjustments,
+  growthRevenueEvents,
+  growthRevenueRefundStatusEvents,
+  subscriptions,
+} from "@nexora/database";
 import { logEvent } from "@nexora/telemetry";
 import {
   recordRevenueIngestionFailure,
@@ -262,6 +268,7 @@ async function recordRevenueAdjustment(input: {
       ? input.occurredAt
       : event.created;
   if (!invoiceId || !objectId || typeof event.id !== "string") return;
+  if (type === "refund" && status !== "pending" && status !== "succeeded") return;
 
   const [invoice] = await db
     .select({
@@ -310,6 +317,72 @@ async function recordRevenueAdjustment(input: {
     });
     await recordRevenueIngestionFailure(invoice.orgId, "revenue_adjustment", "currency_mismatch");
     return;
+  }
+
+  let refundStatusObservationAccepted = false;
+  if (type === "refund") {
+    const statusEventId = `${event.id}:${objectId}`;
+    const [statusEvent] = await db
+      .insert(growthRevenueRefundStatusEvents)
+      .values({
+        orgId: invoice.orgId,
+        stripeEventId: statusEventId,
+        stripeObjectId: objectId,
+        stripeInvoiceId: invoiceId,
+        status,
+        amountMinor: amount as number,
+        currency,
+        occurredAt: new Date(event.created * 1000),
+      })
+      .onConflictDoNothing()
+      .returning({ id: growthRevenueRefundStatusEvents.id });
+
+    if (statusEvent) {
+      refundStatusObservationAccepted = true;
+    } else {
+      const [existingStatusEvent] = await db
+        .select({
+          stripeObjectId: growthRevenueRefundStatusEvents.stripeObjectId,
+          stripeInvoiceId: growthRevenueRefundStatusEvents.stripeInvoiceId,
+          status: growthRevenueRefundStatusEvents.status,
+          amountMinor: growthRevenueRefundStatusEvents.amountMinor,
+          currency: growthRevenueRefundStatusEvents.currency,
+          occurredAt: growthRevenueRefundStatusEvents.occurredAt,
+        })
+        .from(growthRevenueRefundStatusEvents)
+        .where(
+          and(
+            eq(growthRevenueRefundStatusEvents.orgId, invoice.orgId),
+            eq(growthRevenueRefundStatusEvents.stripeEventId, statusEventId),
+          ),
+        )
+        .limit(1);
+      refundStatusObservationAccepted = Boolean(
+        existingStatusEvent &&
+          existingStatusEvent.stripeObjectId === objectId &&
+          existingStatusEvent.stripeInvoiceId === invoiceId &&
+          existingStatusEvent.status === status &&
+          existingStatusEvent.amountMinor === amount &&
+          existingStatusEvent.currency === currency &&
+          existingStatusEvent.occurredAt.getTime() === event.created * 1000,
+      );
+      if (!refundStatusObservationAccepted) {
+        await recordRevenueIntegrityException({
+          orgId: invoice.orgId,
+          exceptionType: "duplicate_event",
+          severity: "critical",
+          identity: statusEventId,
+          referenceId: objectId,
+          detailCode: "refund_status_event_conflict",
+        });
+        await recordRevenueIngestionFailure(
+          invoice.orgId,
+          "revenue_adjustment",
+          "refund_status_event_conflict",
+        );
+        return;
+      }
+    }
   }
 
   let recorded: { id: string } | undefined;
@@ -388,7 +461,15 @@ async function recordRevenueAdjustment(input: {
           existingRefund.amountMinor === amount &&
           existingRefund.currency === currency),
     );
-    if (!exactDuplicate) {
+    const compatibleRefundLifecycleObservation = Boolean(
+      type === "refund" &&
+        refundStatusObservationAccepted &&
+        existingRefund &&
+        existingRefund.stripeInvoiceId === invoiceId &&
+        existingRefund.amountMinor === amount &&
+        existingRefund.currency === currency,
+    );
+    if (!exactDuplicate && !compatibleRefundLifecycleObservation) {
       const pendingRefundTransition =
         type === "refund" && existingRefund?.status === "pending" && status === "succeeded";
       await recordRevenueIntegrityException({
