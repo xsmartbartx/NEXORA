@@ -7,6 +7,7 @@ import {
   runOneStripeAdjustmentWorkerJob,
   scanStripeRevenueAdjustmentPage,
   isStripeConfigured,
+  scheduleStripeRevenueReconciliationRuns,
 } from "@nexora/billing";
 import { isAuthorizedCronRequest } from "@/lib/cron-auth";
 
@@ -17,8 +18,9 @@ const MAX_JOBS_PER_TICK = 5;
 
 /**
  * Called by the hosting provider's cron scheduler.
- * POST is intentional: this endpoint claims worker leases and advances run state.
- * Tenant lists are derived from queued database work, never request input.
+ * POST is intentional: this endpoint plans work, claims worker leases and advances run state.
+ * Tenant lists are derived from persisted subscription mappings and queued database work,
+ * never request input.
  */
 export async function POST(request: Request) {
   if (!isAuthorizedCronRequest(
@@ -31,6 +33,12 @@ export async function POST(request: Request) {
   if (!process.env.DATABASE_URL || !isStripeConfigured()) {
     return NextResponse.json({ error: "worker_not_configured" }, { status: 503 });
   }
+
+  const scheduling = await scheduleStripeRevenueReconciliationRuns({
+    lookbackMonths: 12,
+    maxRuns: MAX_JOBS_PER_TICK,
+    organisationLimit: 100,
+  });
 
   const [invoiceOrganisations, adjustmentOrganisations] = await Promise.all([
     listRunnableStripeInvoiceWorkerOrganisations(MAX_JOBS_PER_TICK),
@@ -78,6 +86,13 @@ export async function POST(request: Request) {
 
   return NextResponse.json({
     status: errors === 0 ? "ok" : "partial",
+    runsScheduled: scheduling.runsCreated,
+    scheduling: {
+      organisationsConsidered: scheduling.organisationsConsidered,
+      existingWindows: scheduling.existingWindows,
+      overlappingWindows: scheduling.overlappingWindows,
+      invalidOrganisationIds: scheduling.invalidOrganisationIds,
+    },
     jobsConsidered: boundedJobs.length,
     invoiceJobsClaimed: invoiceClaimed,
     adjustmentJobsClaimed: adjustmentClaimed,
