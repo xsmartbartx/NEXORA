@@ -52,14 +52,10 @@ describe("deploy.sh", () => {
     expect(nexora).toContain(
       "compose=(sudo docker compose --env-file .env.prod -f docker-compose.prod.yml)",
     );
-    expect(nexora).toContain("for service in db-migrate \"$@\"; do");
-    expect(nexora).toContain("\"${compose[@]}\" build \"$service\"");
-    const migrationIndex = nexora.indexOf(
-      "\"${compose[@]}\" run --rm db-migrate",
-    );
-    const restartIndex = nexora.indexOf(
-      "\"${compose[@]}\" up -d --no-deps \"$@\"",
-    );
+    expect(nexora).toContain('for service in db-migrate "$@"; do');
+    expect(nexora).toContain('"${compose[@]}" build "$service"');
+    const migrationIndex = nexora.indexOf('"${compose[@]}" run --rm db-migrate');
+    const restartIndex = nexora.indexOf('"${compose[@]}" up -d --no-deps "$@"');
     expect(migrationIndex).toBeGreaterThan(-1);
     expect(restartIndex).toBeGreaterThan(migrationIndex);
     expect(nexora).not.toContain("\"${compose[@]}\" build \"$@\"");
