@@ -98,3 +98,11 @@ export type {
 export { authenticateApiKey } from "./api-key-auth";
 export type { ApiKeyAuthResult, AuthenticatedKey } from "./api-key-auth";
 export { NEURAWALL_LINK_SCOPE } from "./api-key-scopes";
+
+export {
+  growthRevenueReconciliationSourceAdjustments,
+} from "./growth-revenue-adjustment-reconciliation-schema";
+export type {
+  GrowthRevenueReconciliationSourceAdjustment,
+  NewGrowthRevenueReconciliationSourceAdjustment,
+} from "./growth-revenue-adjustment-reconciliation-schema";

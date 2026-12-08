@@ -1282,7 +1282,7 @@ export const growthRevenueReconciliationCheckpoints = pgTable(
     uniqueIndex("growth_revenue_reconciliation_checkpoints_org_run_idx").on(table.orgId, table.runId),
     index("growth_revenue_reconciliation_checkpoints_org_updated_idx").on(table.orgId, table.updatedAt),
     check("growth_revenue_reconciliation_checkpoints_stream_chk", sql.raw("stream in ('invoice_paid', 'revenue_adjustment')")),
-    check("growth_revenue_reconciliation_checkpoints_cursor_chk", sql.raw("cursor_after is null or length(cursor_after) between 1 and 255")),
+    check("growth_revenue_reconciliation_checkpoints_cursor_chk", sql.raw("cursor_after is null or length(cursor_after) between 1 and 2048")),
     check("growth_revenue_reconciliation_checkpoints_counts_chk", sql.raw("pages_scanned >= 0 and records_scanned >= 0")),
     foreignKey({
       columns: [table.orgId, table.runId],
