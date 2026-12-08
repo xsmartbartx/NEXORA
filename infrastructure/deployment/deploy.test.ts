@@ -58,7 +58,7 @@ describe("deploy.sh", () => {
       "\"${compose[@]}\" run --rm db-migrate",
     );
     const restartIndex = nexora.indexOf(
-      "\"${compose[@]}\" up -d --no-deps \"$@\" ",
+      "\"${compose[@]}\" up -d --no-deps \"$@\",
     );
     expect(migrationIndex).toBeGreaterThan(-1);
     expect(restartIndex).toBeGreaterThan(migrationIndex);
