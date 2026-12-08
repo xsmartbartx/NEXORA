@@ -15,6 +15,7 @@ type ExistingRun = {
   id: string;
   status: "queued" | "running" | "partial" | "completed" | "failed";
   schedule_key: string;
+  recovery_of_run_id: string | null;
   window_start: Date;
   window_end: Date;
 };
@@ -109,12 +110,14 @@ export async function scheduleStripeRevenueReconciliationRuns(
       if (result.runsCreated >= limits.maxRuns) return result;
 
       const runRows = await db.execute(sql`
-        SELECT id, status, schedule_key, window_start, window_end
+        SELECT id, status, schedule_key, recovery_of_run_id, window_start, window_end
         FROM growth_revenue_reconciliation_runs
         WHERE org_id = ${orgId} AND stream = ${stream}
         ORDER BY window_start ASC
       `);
       const existingRuns = runRows as unknown as ExistingRun[];
+      const hasCompletedRecovery = (runId: string) =>
+        existingRuns.some((run) => run.recovery_of_run_id === runId && run.status === "completed");
       let candidate: (typeof windows)[number] | null = null;
       let blocked = false;
 
@@ -127,7 +130,7 @@ export async function scheduleStripeRevenueReconciliationRuns(
         });
         const exact = existingRuns.find((run) => run.schedule_key === scheduleKey);
         if (exact) {
-          if (exact.status === "completed") {
+          if (exact.status === "completed" || hasCompletedRecovery(exact.id)) {
             result.existingWindows += 1;
             continue;
           }
@@ -137,6 +140,7 @@ export async function scheduleStripeRevenueReconciliationRuns(
         }
         const overlap = existingRuns.some((run) =>
           run.status !== "completed" &&
+          !(run.status === "failed" && hasCompletedRecovery(run.id)) &&
           new Date(run.window_start).getTime() < end.getTime() &&
           new Date(run.window_end).getTime() > start.getTime()
         );
@@ -174,6 +178,15 @@ export async function scheduleStripeRevenueReconciliationRuns(
           FROM growth_revenue_reconciliation_runs
           WHERE org_id = ${orgId} AND stream = ${stream}
             AND status <> 'completed'
+            AND NOT (
+              status = 'failed' AND EXISTS (
+                SELECT 1
+                FROM growth_revenue_reconciliation_runs recovery
+                WHERE recovery.org_id = growth_revenue_reconciliation_runs.org_id
+                  AND recovery.recovery_of_run_id = growth_revenue_reconciliation_runs.id
+                  AND recovery.status = 'completed'
+              )
+            )
             AND window_start < ${end} AND window_end > ${start}
           LIMIT 1
         `);
