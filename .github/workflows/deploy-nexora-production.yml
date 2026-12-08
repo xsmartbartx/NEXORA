@@ -1,0 +1,71 @@
+name: Deploy NEXORA production (OCI)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_production:
+        description: "Confirm deployment of all ten NEXORA applications from main"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nexora-production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: ${{ inputs.confirm_production && github.ref == 'refs/heads/main' }}
+    environment: production
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Validate deployment configuration
+        env:
+          OCI_HOST: ${{ secrets.OCI_HOST }}
+          OCI_SSH_PRIVATE_KEY: ${{ secrets.OCI_SSH_PRIVATE_KEY }}
+          OCI_KNOWN_HOSTS: ${{ secrets.OCI_KNOWN_HOSTS }}
+        run: |
+          test -n "$OCI_HOST" || { echo "Missing OCI_HOST"; exit 1; }
+          test -n "$OCI_SSH_PRIVATE_KEY" || { echo "Missing OCI_SSH_PRIVATE_KEY"; exit 1; }
+          test -n "$OCI_KNOWN_HOSTS" || { echo "Missing OCI_KNOWN_HOSTS"; exit 1; }
+
+      - name: Configure pinned SSH host key
+        env:
+          OCI_SSH_PRIVATE_KEY: ${{ secrets.OCI_SSH_PRIVATE_KEY }}
+          OCI_KNOWN_HOSTS: ${{ secrets.OCI_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d "$HOME/.ssh"
+          printf '%s\n' "$OCI_SSH_PRIVATE_KEY" > "$HOME/.ssh/id_ed25519"
+          printf '%s\n' "$OCI_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/id_ed25519" "$HOME/.ssh/known_hosts"
+          ssh-keygen -y -f "$HOME/.ssh/id_ed25519" >/dev/null
+
+      - name: Deploy all NEXORA applications
+        env:
+          OCI_HOST: ${{ secrets.OCI_HOST }}
+        run: |
+          ssh -i "$HOME/.ssh/id_ed25519" \
+            -o IdentitiesOnly=yes \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            -o ServerAliveInterval=30 \
+            -o ServerAliveCountMax=3 \
+            "opc@$OCI_HOST" \
+            'bash /opt/nexora/infrastructure/deployment/deploy.sh nexora website account console status api docs developers sentinel cspm gateway'
+
+      - name: Verify running service inventory
+        env:
+          OCI_HOST: ${{ secrets.OCI_HOST }}
+        run: |
+          ssh -i "$HOME/.ssh/id_ed25519" \
+            -o IdentitiesOnly=yes \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            "opc@$OCI_HOST" \
+            'cd /opt/nexora/infrastructure/docker && sudo docker compose --env-file .env.prod -f docker-compose.prod.yml ps'

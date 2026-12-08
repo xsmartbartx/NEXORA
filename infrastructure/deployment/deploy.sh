@@ -39,7 +39,15 @@ case "$project" in
     cd /opt/nexora && git pull --ff-only
     cd infrastructure/docker
     compose=(sudo docker compose --env-file .env.prod -f docker-compose.prod.yml)
-    "${compose[@]}" build "$@"
+    # Build serially: the OCI host has a bounded memory budget, and building
+    # every Next.js app concurrently can OOM the VM. Include the one-shot
+    # migration image before touching any running application container.
+    for service in db-migrate "$@"; do
+      "${compose[@]}" build "$service"
+    done
+    # Migrations must finish successfully before any new app image is started.
+    # This is safe for the additive, backward-compatible migration chain.
+    "${compose[@]}" run --rm db-migrate
     "${compose[@]}" up -d --no-deps "$@"
     ;;
   vigilo)
