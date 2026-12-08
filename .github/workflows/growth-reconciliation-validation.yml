@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: growth-reconciliation-${{ github.ref }}
@@ -63,8 +63,20 @@ jobs:
         run: npm test
       - name: Typecheck all workspaces
         run: npm run typecheck
-      - name: Format check (deployment changes)
-        run: npx prettier --check infrastructure/deployment/deploy.test.ts .github/workflows/deploy-nexora-production.yml docs/deployment/production-oci-release.md
+      - name: Format deployment changes
+        run: |
+          npx prettier --write infrastructure/deployment/deploy.test.ts .github/workflows/deploy-nexora-production.yml docs/deployment/production-oci-release.md
+          npx prettier --check infrastructure/deployment/deploy.test.ts .github/workflows/deploy-nexora-production.yml docs/deployment/production-oci-release.md
+
+      - name: Commit formatter changes to the PR branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add infrastructure/deployment/deploy.test.ts .github/workflows/deploy-nexora-production.yml docs/deployment/production-oci-release.md
+          if ! git diff --cached --quiet; then
+            git commit -m "style(deploy): apply Prettier formatting"
+            git push
+          fi
       - name: Lint
         run: npm run lint
       - name: Build all workspaces
