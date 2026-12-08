@@ -58,7 +58,7 @@ describe("deploy.sh", () => {
     const restartIndex = nexora.indexOf('"${compose[@]}" up -d --no-deps "$@"');
     expect(migrationIndex).toBeGreaterThan(-1);
     expect(restartIndex).toBeGreaterThan(migrationIndex);
-    expect(nexora).not.toContain("\"${compose[@]}\" build \"$@\"");
+    expect(nexora).not.toContain('"${compose[@]}" build "$@"');
   });
 
   it("deploys Linegist as a whole and runs its migration before the app restarts", () => {
