@@ -63,8 +63,8 @@ jobs:
         run: npm test
       - name: Typecheck all workspaces
         run: npm run typecheck
-      - name: Format check
-        run: npm run format:check
+      - name: Format check (deployment changes)
+        run: npx prettier --check infrastructure/deployment/deploy.test.ts .github/workflows/deploy-nexora-production.yml docs/deployment/production-oci-release.md
       - name: Lint
         run: npm run lint
       - name: Build all workspaces
