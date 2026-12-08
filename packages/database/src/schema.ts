@@ -1117,6 +1117,140 @@ export const growthRevenueAdjustments = pgTable(
 export type GrowthRevenueAdjustment = typeof growthRevenueAdjustments.$inferSelect;
 export type NewGrowthRevenueAdjustment = typeof growthRevenueAdjustments.$inferInsert;
 
+
+/** Durable audit record for bounded, read-only Stripe source scans. */
+export const growthRevenueReconciliationRuns = pgTable(
+  "growth_revenue_reconciliation_runs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: text("org_id").notNull(),
+    source: text("source").notNull().default("stripe"),
+    stream: text("stream").notNull(),
+    windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
+    windowEnd: timestamp("window_end", { withTimezone: true }).notNull(),
+    sourceSnapshotAt: timestamp("source_snapshot_at", { withTimezone: true }),
+    status: text("status").notNull().default("queued"),
+    paginationComplete: boolean("pagination_complete").notNull().default(false),
+    comparisonCompletedAt: timestamp("comparison_completed_at", { withTimezone: true }),
+    pagesScanned: integer("pages_scanned").notNull().default(0),
+    sourceRecordsScanned: integer("source_records_scanned").notNull().default(0),
+    localRecordsMatched: integer("local_records_matched").notNull().default(0),
+    missingLocalRecords: integer("missing_local_records").notNull().default(0),
+    unmatchedLocalRecords: integer("unmatched_local_records").notNull().default(0),
+    conflicts: integer("conflicts").notNull().default(0),
+    failedPages: integer("failed_pages").notNull().default(0),
+    failureCode: text("failure_code"),
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("growth_revenue_reconciliation_runs_org_id_idx").on(table.orgId, table.id),
+    index("growth_revenue_reconciliation_runs_org_window_idx").on(table.orgId, table.stream, table.windowStart, table.windowEnd),
+    index("growth_revenue_reconciliation_runs_org_status_idx").on(table.orgId, table.status, table.updatedAt),
+    check("growth_revenue_reconciliation_runs_source_chk", sql.raw("source = 'stripe'")),
+    check("growth_revenue_reconciliation_runs_stream_chk", sql.raw("stream in ('invoice_paid', 'revenue_adjustment')")),
+    check("growth_revenue_reconciliation_runs_status_chk", sql.raw("status in ('queued', 'running', 'partial', 'completed', 'failed')")),
+    check("growth_revenue_reconciliation_runs_window_chk", sql.raw("window_end > window_start")),
+    check("growth_revenue_reconciliation_runs_counts_chk", sql.raw("pages_scanned >= 0 and source_records_scanned >= 0 and local_records_matched >= 0 and missing_local_records >= 0 and unmatched_local_records >= 0 and conflicts >= 0 and failed_pages >= 0")),
+    check("growth_revenue_reconciliation_runs_failure_chk", sql.raw("failure_code is null or failure_code ~ '^[a-z0-9_:-]{1,80}
+export type {
+  GrowthRevenueIngestionWatermark,
+  NewGrowthRevenueIngestionWatermark,
+  GrowthRevenueIntegrityException,
+  NewGrowthRevenueIntegrityException,
+} from "./growth-revenue-integrity-schema";
+
+
+/**
+ * Immutable Stripe refund status observations. A refund may transition from
+ * pending to succeeded; this event ledger preserves both observations without
+ * rewriting the original revenue adjustment row.
+ */
+export const growthRevenueRefundStatusEvents = pgTable(
+  "growth_revenue_refund_status_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: text("org_id").notNull(),
+    stripeEventId: text("stripe_event_id").notNull(),
+    stripeObjectId: text("stripe_object_id").notNull(),
+    stripeInvoiceId: text("stripe_invoice_id").notNull(),
+    status: text("status").notNull(),
+    amountMinor: integer("amount_minor").notNull(),
+    currency: text("currency").notNull(),
+    occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
+    receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("growth_revenue_refund_status_events_event_idx").on(
+      table.orgId,
+      table.stripeEventId,
+    ),
+    index("growth_revenue_refund_status_events_object_time_idx").on(
+      table.orgId,
+      table.stripeObjectId,
+      table.occurredAt,
+    ),
+    index("growth_revenue_refund_status_events_org_time_idx").on(
+      table.orgId,
+      table.occurredAt,
+    ),
+    check(
+      "growth_revenue_refund_status_events_status_chk",
+      sql`${table.status} in ('pending', 'succeeded')`,
+    ),
+    check(
+      "growth_revenue_refund_status_events_amount_chk",
+      sql`${table.amountMinor} >= 0`,
+    ),
+    check(
+      "growth_revenue_refund_status_events_currency_chk",
+      sql`${table.currency} ~ '^[a-z]{3}$'`,
+    ),
+  ],
+);
+export type GrowthRevenueRefundStatusEvent =
+  typeof growthRevenueRefundStatusEvents.$inferSelect;
+export type NewGrowthRevenueRefundStatusEvent =
+  typeof growthRevenueRefundStatusEvents.$inferInsert;
+")),
+    check("growth_revenue_reconciliation_runs_finish_chk", sql.raw("(status in ('completed', 'failed') and finished_at is not null) or (status in ('queued', 'running', 'partial') and finished_at is null)")),
+  ],
+);
+export type GrowthRevenueReconciliationRun = typeof growthRevenueReconciliationRuns.$inferSelect;
+export type NewGrowthRevenueReconciliationRun = typeof growthRevenueReconciliationRuns.$inferInsert;
+
+/** Mutable resume point for a single run; counters may only move forward. */
+export const growthRevenueReconciliationCheckpoints = pgTable(
+  "growth_revenue_reconciliation_checkpoints",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: text("org_id").notNull(),
+    runId: uuid("run_id").notNull(),
+    stream: text("stream").notNull(),
+    cursorAfter: text("cursor_after"),
+    pagesScanned: integer("pages_scanned").notNull().default(0),
+    recordsScanned: integer("records_scanned").notNull().default(0),
+    paginationComplete: boolean("pagination_complete").notNull().default(false),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("growth_revenue_reconciliation_checkpoints_org_run_idx").on(table.orgId, table.runId),
+    index("growth_revenue_reconciliation_checkpoints_org_updated_idx").on(table.orgId, table.updatedAt),
+    check("growth_revenue_reconciliation_checkpoints_stream_chk", sql.raw("stream in ('invoice_paid', 'revenue_adjustment')")),
+    check("growth_revenue_reconciliation_checkpoints_cursor_chk", sql.raw("cursor_after is null or length(cursor_after) between 1 and 255")),
+    check("growth_revenue_reconciliation_checkpoints_counts_chk", sql.raw("pages_scanned >= 0 and records_scanned >= 0")),
+    foreignKey({
+      columns: [table.orgId, table.runId],
+      foreignColumns: [growthRevenueReconciliationRuns.orgId, growthRevenueReconciliationRuns.id],
+      name: "growth_revenue_reconciliation_checkpoints_run_fk",
+    }).onDelete("restrict"),
+  ],
+);
+export type GrowthRevenueReconciliationCheckpoint = typeof growthRevenueReconciliationCheckpoints.$inferSelect;
+export type NewGrowthRevenueReconciliationCheckpoint = typeof growthRevenueReconciliationCheckpoints.$inferInsert;
+
 export {
   growthRevenueIngestionWatermarks,
   growthRevenueIntegrityExceptions,
