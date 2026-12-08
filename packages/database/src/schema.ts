@@ -1184,11 +1184,11 @@ export const growthRevenueReconciliationRuns = pgTable(
     }).onDelete("restrict"),
     check(
       "growth_revenue_reconciliation_runs_worker_attempts_chk",
-      sql\`\${table.workerAttempts} >= 0\`,
+      sql\`${table.workerAttempts} >= 0\`,
     ),
     check(
       "growth_revenue_reconciliation_runs_worker_lease_pair_chk",
-      sql\`(\${table.workerLeaseTokenHash} is null and \${table.workerLeaseExpiresAt} is null) or (\${table.workerLeaseTokenHash} is not null and \${table.workerLeaseExpiresAt} is not null)\`,
+      sql\`(${table.workerLeaseTokenHash} is null and ${table.workerLeaseExpiresAt} is null) or (${table.workerLeaseTokenHash} is not null and ${table.workerLeaseExpiresAt} is not null)\`,
     ),
     check(
       "growth_revenue_reconciliation_runs_schedule_key_chk",
@@ -1256,15 +1256,15 @@ export const growthRevenueRefundStatusEvents = pgTable(
     ),
     check(
       "growth_revenue_refund_status_events_status_chk",
-      sql\`\${table.status} in ('pending', 'succeeded')\`,
+      sql\`${table.status} in ('pending', 'succeeded')\`,
     ),
     check(
       "growth_revenue_refund_status_events_amount_chk",
-      sql\`\${table.amountMinor} >= 0\`,
+      sql\`${table.amountMinor} >= 0\`,
     ),
     check(
       "growth_revenue_refund_status_events_currency_chk",
-      sql\`\${table.currency} ~ '^[a-z]{3}$'\`,
+      sql\`${table.currency} ~ '^[a-z]{3}$'\`,
     ),
   ],
 );
