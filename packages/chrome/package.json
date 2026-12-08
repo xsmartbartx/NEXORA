@@ -11,6 +11,7 @@
     ".": "./src/index.ts",
     "./nav": "./src/nav.ts",
     "./fonts": "./src/fonts.ts",
+    "./paths": "./src/paths.ts",
     "./tokens.css": "./src/tokens.css",
     "./theme.css": "./src/theme.css",
     "./chrome.css": "./src/chrome.css",

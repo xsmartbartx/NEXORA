@@ -1,5 +1,6 @@
 "use client";
 
+import { isCurrentSection } from "@nexora/chrome/paths";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { docsNav } from "@/lib/nav";
@@ -17,7 +18,7 @@ export function DocsSidebar() {
     <nav className="docs-sidenav" aria-label="Docs sections">
       <ul className="docs-sidenav__list">
         {docsNav.map((item) => {
-          const current = pathname === item.href || pathname.startsWith(`${item.href}/`);
+          const current = isCurrentSection(item.href, item.match ?? item.href, pathname);
           return (
             <li key={item.href}>
               <Link
