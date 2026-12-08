@@ -1,0 +1,36 @@
+name: Growth revenue reconciliation worker
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: growth-revenue-reconciliation-worker
+  cancel-in-progress: false
+
+jobs:
+  invoke-worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Validate scheduler configuration
+        env:
+          NEXORA_API_URL: ${{ secrets.NEXORA_API_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          test -n "$NEXORA_API_URL" || { echo "NEXORA_API_URL secret is missing"; exit 1; }
+          test -n "$CRON_SECRET" || { echo "CRON_SECRET secret is missing"; exit 1; }
+          case "$NEXORA_API_URL" in https://*) ;; *) echo "NEXORA_API_URL must use HTTPS"; exit 1 ;; esac
+
+      - name: Invoke bounded reconciliation worker
+        env:
+          NEXORA_API_URL: ${{ secrets.NEXORA_API_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          curl --request POST --fail --silent --show-error \
+            --retry 2 --retry-delay 5 --retry-all-errors \
+            --connect-timeout 10 --max-time 540 \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            -H "Accept: application/json" \
+            "${NEXORA_API_URL%/}/internal/cron/growth-revenue-reconciliation"
