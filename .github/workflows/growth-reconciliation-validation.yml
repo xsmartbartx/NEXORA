@@ -7,6 +7,9 @@ on:
       - "packages/billing/src/**"
       - "packages/database/drizzle/**"
       - "packages/database/src/**"
+      - "infrastructure/deployment/**"
+      - "docs/deployment/**"
+      - ".github/workflows/deploy-nexora-production.yml"
       - "scripts/test-growth-reconciliation-db.mjs"
       - ".github/workflows/growth-reconciliation-validation.yml"
   workflow_dispatch:
@@ -60,3 +63,9 @@ jobs:
         run: npm test
       - name: Typecheck all workspaces
         run: npm run typecheck
+      - name: Format check
+        run: npm run format:check
+      - name: Lint
+        run: npm run lint
+      - name: Build all workspaces
+        run: npm run build
