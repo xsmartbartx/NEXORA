@@ -4,7 +4,7 @@ on:
   pull_request:
     paths:
       - "apps/api/src/app/internal/cron/growth-revenue-reconciliation/**"
-      - "packages/billing/src/stripe-*"
+      - "packages/billing/src/**"
       - "packages/database/drizzle/**"
       - "packages/database/src/**"
       - "scripts/test-growth-reconciliation-db.mjs"
