@@ -1152,32 +1152,74 @@ export const growthRevenueReconciliationRuns = pgTable(
   },
   (table) => [
     uniqueIndex("growth_revenue_reconciliation_runs_org_id_idx").on(table.orgId, table.id),
-    uniqueIndex("growth_revenue_reconciliation_runs_schedule_key_idx").on(table.orgId, table.stream, table.scheduleKey),
-    index("growth_revenue_reconciliation_runs_org_window_idx").on(table.orgId, table.stream, table.windowStart, table.windowEnd),
-    index("growth_revenue_reconciliation_runs_org_status_idx").on(table.orgId, table.status, table.updatedAt),
-    index("growth_revenue_reconciliation_runs_worker_lease_idx").on(table.orgId, table.status, table.workerLeaseExpiresAt),
-    index("growth_revenue_reconciliation_runs_recovery_idx").on(table.orgId, table.recoveryOfRunId),
+    uniqueIndex("growth_revenue_reconciliation_runs_schedule_key_idx").on(
+      table.orgId,
+      table.stream,
+      table.scheduleKey,
+    ),
+    index("growth_revenue_reconciliation_runs_org_window_idx").on(
+      table.orgId,
+      table.stream,
+      table.windowStart,
+      table.windowEnd,
+    ),
+    index("growth_revenue_reconciliation_runs_org_status_idx").on(
+      table.orgId,
+      table.status,
+      table.updatedAt,
+    ),
+    index("growth_revenue_reconciliation_runs_worker_lease_idx").on(
+      table.orgId,
+      table.status,
+      table.workerLeaseExpiresAt,
+    ),
+    index("growth_revenue_reconciliation_runs_recovery_idx").on(
+      table.orgId,
+      table.recoveryOfRunId,
+    ),
     foreignKey({
       columns: [table.orgId, table.recoveryOfRunId],
       foreignColumns: [table.orgId, table.id],
       name: "growth_revenue_reconciliation_runs_recovery_fk",
     }).onDelete("restrict"),
-    check("growth_revenue_reconciliation_runs_worker_attempts_chk", sql`${table.workerAttempts} >= 0`),
-    check("growth_revenue_reconciliation_runs_worker_lease_pair_chk", sql`(${table.workerLeaseTokenHash} is null and ${table.workerLeaseExpiresAt} is null) or (${table.workerLeaseTokenHash} is not null and ${table.workerLeaseExpiresAt} is not null)`),
-    check("growth_revenue_reconciliation_runs_schedule_key_chk", sql.raw("schedule_key ~ '^[a-z0-9:_-]{1,120}$'")),
+    check(
+      "growth_revenue_reconciliation_runs_worker_attempts_chk",
+      sql\`\${table.workerAttempts} >= 0\`,
+    ),
+    check(
+      "growth_revenue_reconciliation_runs_worker_lease_pair_chk",
+      sql\`(\${table.workerLeaseTokenHash} is null and \${table.workerLeaseExpiresAt} is null) or (\${table.workerLeaseTokenHash} is not null and \${table.workerLeaseExpiresAt} is not null)\`,
+    ),
+    check(
+      "growth_revenue_reconciliation_runs_schedule_key_chk",
+      sql.raw("schedule_key ~ '^[a-z0-9:_-]{1,120}$'"),
+    ),
     check("growth_revenue_reconciliation_runs_source_chk", sql.raw("source = 'stripe'")),
-    check("growth_revenue_reconciliation_runs_stream_chk", sql.raw("stream in ('invoice_paid', 'revenue_adjustment')")),
-    check("growth_revenue_reconciliation_runs_status_chk", sql.raw("status in ('queued', 'running', 'partial', 'completed', 'failed')")),
+    check(
+      "growth_revenue_reconciliation_runs_stream_chk",
+      sql.raw("stream in ('invoice_paid', 'revenue_adjustment')"),
+    ),
+    check(
+      "growth_revenue_reconciliation_runs_status_chk",
+      sql.raw("status in ('queued', 'running', 'partial', 'completed', 'failed')"),
+    ),
     check("growth_revenue_reconciliation_runs_window_chk", sql.raw("window_end > window_start")),
-    check("growth_revenue_reconciliation_runs_counts_chk", sql.raw("pages_scanned >= 0 and source_records_scanned >= 0 and local_records_matched >= 0 and missing_local_records >= 0 and unmatched_local_records >= 0 and conflicts >= 0 and failed_pages >= 0")),
-    check("growth_revenue_reconciliation_runs_failure_chk", sql.raw("failure_code is null or failure_code ~ '^[a-z0-9_:-]{1,80}
-export type {
-  GrowthRevenueIngestionWatermark,
-  NewGrowthRevenueIngestionWatermark,
-  GrowthRevenueIntegrityException,
-  NewGrowthRevenueIntegrityException,
-} from "./growth-revenue-integrity-schema";
-
+    check(
+      "growth_revenue_reconciliation_runs_counts_chk",
+      sql.raw("pages_scanned >= 0 and source_records_scanned >= 0 and local_records_matched >= 0 and missing_local_records >= 0 and unmatched_local_records >= 0 and conflicts >= 0 and failed_pages >= 0"),
+    ),
+    check(
+      "growth_revenue_reconciliation_runs_failure_chk",
+      sql.raw("failure_code is null or failure_code ~ '^[a-z0-9_:-]{1,80}$'"),
+    ),
+    check(
+      "growth_revenue_reconciliation_runs_finish_chk",
+      sql.raw("(status in ('completed', 'failed') and finished_at is not null) or (status in ('queued', 'running', 'partial') and finished_at is null)"),
+    ),
+  ],
+);
+export type GrowthRevenueReconciliationRun = typeof growthRevenueReconciliationRuns.$inferSelect;
+export type NewGrowthRevenueReconciliationRun = typeof growthRevenueReconciliationRuns.$inferInsert;
 
 /**
  * Immutable Stripe refund status observations. A refund may transition from
@@ -1214,15 +1256,15 @@ export const growthRevenueRefundStatusEvents = pgTable(
     ),
     check(
       "growth_revenue_refund_status_events_status_chk",
-      sql`${table.status} in ('pending', 'succeeded')`,
+      sql\`\${table.status} in ('pending', 'succeeded')\`,
     ),
     check(
       "growth_revenue_refund_status_events_amount_chk",
-      sql`${table.amountMinor} >= 0`,
+      sql\`\${table.amountMinor} >= 0\`,
     ),
     check(
       "growth_revenue_refund_status_events_currency_chk",
-      sql`${table.currency} ~ '^[a-z]{3}$'`,
+      sql\`\${table.currency} ~ '^[a-z]{3}$'\`,
     ),
   ],
 );
@@ -1230,10 +1272,6 @@ export type GrowthRevenueRefundStatusEvent =
   typeof growthRevenueRefundStatusEvents.$inferSelect;
 export type NewGrowthRevenueRefundStatusEvent =
   typeof growthRevenueRefundStatusEvents.$inferInsert;
-")),
-    check("growth_revenue_reconciliation_runs_finish_chk", sql.raw("(status in ('completed', 'failed') and finished_at is not null) or (status in ('queued', 'running', 'partial') and finished_at is null)")),
-  ],
-);
 
 /** Immutable, tenant-scoped Stripe invoice facts staged per reconciliation run. */
 export const growthRevenueReconciliationSourceInvoices = pgTable(
