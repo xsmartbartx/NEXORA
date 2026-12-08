@@ -91,4 +91,27 @@ describe("Growth revenue reconciliation", () => {
       [],
     )).toThrow("Duplicate invoice");
   });
+  it("keeps ambiguous refund states separate and does not subtract them from net cash", () => {
+    const result = reconcileGrowthRevenue(
+      [{ invoiceId: "in_1", amountPaidMinor: 10_000, currency: "usd" }],
+      [
+        {
+          invoiceId: "in_1",
+          adjustmentType: "refund",
+          status: "ambiguous",
+          amountMinor: 2_000,
+          currency: "usd",
+        },
+      ],
+    );
+
+    expect(result.currencies[0]).toMatchObject({
+      grossPaidMinor: 10_000,
+      succeededRefundMinor: 0,
+      ambiguousRefundMinor: 2_000,
+      ambiguousRefundCount: 1,
+      netCashCollectedMinor: 10_000,
+    });
+  });
+
 });
