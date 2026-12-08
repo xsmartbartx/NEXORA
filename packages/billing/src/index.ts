@@ -81,4 +81,14 @@ export type {
   StripeInvoiceTenantMapping,
   StripePaidInvoiceSnapshot,
 } from "./stripe-invoice-scanner";
-\nexport { runStripeInvoiceReconciliationWorkerTick } from "./stripe-reconciliation-worker-core";\nexport type {\n  StripeInvoiceComparison,\n  StripeInvoiceWorkerPorts,\n  StripeInvoiceWorkerResult,\n  StripeInvoiceWorkerRun,\n} from "./stripe-reconciliation-worker-core";\n
+
+export { runStripeInvoiceReconciliationWorkerTick } from "./stripe-reconciliation-worker-core";
+export type {
+  StripeInvoiceComparison,
+  StripeInvoiceWorkerPorts,
+  StripeInvoiceWorkerResult,
+  StripeInvoiceWorkerRun,
+} from "./stripe-reconciliation-worker-core";
+
+export { createStripeInvoiceWorkerDatabasePorts } from "./stripe-reconciliation-worker-database";
+export type { StripeInvoiceWorkerAdapterOptions } from "./stripe-reconciliation-worker-database";

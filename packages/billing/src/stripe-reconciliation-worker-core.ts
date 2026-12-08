@@ -1,7 +1,4 @@
-import {
-  canCertifyStripeBackfillCoverage,
-  type StripeBackfillWindow,
-} from "./stripe-backfill-core";
+import type { StripeBackfillWindow } from "./stripe-backfill-core";
 import type {
   ScanStripePaidInvoicePageResult,
   StripePaidInvoiceSnapshot,
@@ -144,10 +141,9 @@ export async function runStripeInvoiceReconciliationWorkerTick(input: {
     conflicts: comparison.conflicts + completedRun.sourceIntegrityIssueCount,
   };
   await input.ports.completeRun({ run: completedRun, comparison: effectiveComparison, sourceSnapshotAt, comparisonCompletedAt });
-  const coverageCertified = canCertifyStripeBackfillCoverage({
-    status: "completed", paginationComplete: true, sourceSnapshotAt,
-    comparisonCompletedAt, ...effectiveComparison, failedPages: 0,
-  });
+  // Stripe list pagination has no immutable as-of snapshot token. A clean
+  // scan is useful evidence, but cannot certify point-in-time completeness.
+  const coverageCertified = false;
   return {
     runId: completedRun.id, status: "completed", pageCommitted: !run.paginationComplete,
     paginationComplete: true, comparison: effectiveComparison, coverageCertified,
