@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { TableScroll } from "@/components/table-scroll";
 
 export const metadata: Metadata = {
   title: "API Reference",
@@ -38,7 +39,7 @@ export default function ApiReferencePage() {
   }
 }`}</code>
       </pre>
-      <div className="table-scroll">
+      <TableScroll label="Error codes">
         <table>
           <thead>
             <tr>
@@ -89,7 +90,7 @@ export default function ApiReferencePage() {
             </tr>
           </tbody>
         </table>
-      </div>
+      </TableScroll>
 
       <h2 id="products">Products</h2>
 
@@ -177,7 +178,7 @@ export default function ApiReferencePage() {
 
 200 { "stored": 1, "duplicates": 0 }`}</code>
       </pre>
-      <div className="table-scroll">
+      <TableScroll label="Event types">
         <table>
           <thead>
             <tr>
@@ -245,7 +246,7 @@ export default function ApiReferencePage() {
             </tr>
           </tbody>
         </table>
-      </div>
+      </TableScroll>
 
       <h2>Health</h2>
       <h3>

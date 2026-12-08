@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { TableScroll } from "@/components/table-scroll";
 
 export const metadata: Metadata = {
   title: "Limits",
@@ -15,7 +16,7 @@ export default function LimitsPage() {
         <strong>60 requests per minute per API key</strong>, fixed window. Every response carries
         these headers so you can self-throttle before hitting <code>429</code>:
       </p>
-      <div className="table-scroll">
+      <TableScroll label="Rate limit headers">
         <table>
           <thead>
             <tr>
@@ -44,7 +45,7 @@ export default function LimitsPage() {
             </tr>
           </tbody>
         </table>
-      </div>
+      </TableScroll>
       <p>
         Exceeding the limit returns <code>429</code> with{" "}
         <code>error.code: &quot;rate_limited&quot;</code>.

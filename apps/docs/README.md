@@ -22,8 +22,8 @@ The docs use the NEXORA design language from `@nexora/chrome` (ADR-0018): the gl
 docs local nav and side nav (both list the sections in `src/lib/nav.ts`, which the bar's search lists
 first), and Inter Variable self-hosted through `@nexora/chrome/fonts`, so no font is requested from a
 third party. Article type is `@tailwindcss/typography`'s `prose` on the tokens (`src/app/docs.css`).
-Put a table in `<div className="table-scroll">`, so on a narrow screen it scrolls inside its own frame,
-not the page.
+Put a table in `<TableScroll label="…">` (`src/components/table-scroll.tsx`), so on a narrow screen it
+scrolls inside its own frame, not the page, and the keyboard can scroll it.
 
 ## Learn More
 
