@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function ConceptsPage() {
   return (
-    <article className="prose prose-invert max-w-none">
+    <article className="prose max-w-none">
       <h1>Concepts</h1>
       <p>
         Five ideas explain almost everything about how NEXORA is built. Understanding them tells you

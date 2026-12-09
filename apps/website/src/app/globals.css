@@ -20,7 +20,7 @@
 @source "../../../../packages/chrome/src";
 
 /*
- * Inter Variable, self-hosted through next/font (see fonts.ts): its generated
+ * Inter Variable, self-hosted through next/font (@nexora/chrome/fonts): its generated
  * families go first in the stack every token and utility reads.
  */
 :root {

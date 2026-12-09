@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getPublicProducts } from "@nexora/registry";
 
 export const metadata: Metadata = {
   title: "Quickstart",
@@ -7,10 +8,14 @@ export const metadata: Metadata = {
 
 const consoleUrl = process.env.NEXT_PUBLIC_CONSOLE_URL ?? "https://console.onenexora.com";
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "https://api.onenexora.com";
+// The same registry the endpoint reads, so this list cannot drift from the response.
+const publicProducts = new Intl.ListFormat("en-GB", { type: "conjunction" }).format(
+  getPublicProducts().map((product) => product.short_name),
+);
 
 export default function QuickstartPage() {
   return (
-    <article className="prose prose-invert max-w-none">
+    <article className="prose max-w-none">
       <h1>Quickstart</h1>
       <p>Two steps: get a key, make a call.</p>
 
@@ -44,9 +49,8 @@ export default function QuickstartPage() {
       </pre>
 
       <p>
-        A successful response lists every public product — Sentinel, CSPM, Gateway, Vigilo and
-        NeuraWall are all <code>beta</code> today. Each entry has this shape (truncated to one
-        product here):
+        A successful response lists every public product (today {publicProducts}). Each entry has
+        this shape (truncated to one product here):
       </p>
       <pre>
         <code>{`{

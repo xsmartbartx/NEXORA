@@ -12,6 +12,7 @@ export {
   getSearchIndex,
   productOrder,
   type ChromeConfig,
+  type ChromeSection,
   type FooterColumn,
   type NavCategory,
   type NavLink,

@@ -1,0 +1,262 @@
+/**
+ * docs.onenexora.com in the NEXORA design language: the page layout under the
+ * global bar and the docs local nav, the side nav, and the article type.
+ * Every value comes from @nexora/chrome's tokens.css.
+ */
+
+@layer components {
+  /* The article alone below 1024px; the side nav beside it from 1024px up. */
+  .docs-layout {
+    flex: 1;
+    width: 100%;
+    max-width: calc(var(--nx-container) + 2 * var(--nx-gutter));
+    margin-inline: auto;
+    padding-inline: var(--nx-gutter);
+  }
+
+  .docs-main {
+    min-width: 0;
+    max-width: var(--nx-container-text);
+    margin-inline: auto;
+    padding-block: var(--nx-space-8) var(--nx-space-16);
+  }
+
+  .docs-sidenav {
+    display: none;
+  }
+
+  @media (min-width: 1024px) {
+    .docs-layout {
+      display: grid;
+      grid-template-columns: 14rem minmax(0, 1fr);
+      column-gap: var(--nx-space-12);
+    }
+
+    .docs-main {
+      margin-inline: 0;
+      padding-block: var(--nx-space-12) var(--nx-space-24);
+    }
+
+    .docs-sidenav {
+      display: block;
+      padding-block: var(--nx-space-12);
+      padding-right: var(--nx-space-4);
+      border-right: 1px solid hsl(var(--nx-hairline));
+    }
+  }
+
+  /* Side nav (spec §11): 32px rows, 14px, the current item selected with the accent bar. */
+  .docs-sidenav__list {
+    position: sticky;
+    top: calc(var(--nx-topbar-height) + var(--nx-localnav-height) + var(--nx-space-6));
+    display: grid;
+    gap: 2px;
+    max-height: calc(
+      100dvh - var(--nx-topbar-height) - var(--nx-localnav-height) - var(--nx-space-12)
+    );
+    overflow-y: auto;
+  }
+
+  .docs-sidenav__item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: var(--nx-row-h-compact);
+    padding: var(--nx-space-1-5) var(--nx-space-3);
+    border-radius: var(--nx-radius-md);
+    color: hsl(var(--nx-fg));
+    font-size: var(--nx-text-app-body-size);
+    line-height: var(--nx-text-app-body-line);
+    text-decoration: none;
+    transition: background-color var(--nx-duration-fast) var(--nx-ease-standard);
+  }
+
+  .docs-sidenav__item:hover {
+    background: hsl(var(--nx-bg-hover));
+    color: hsl(var(--nx-fg));
+  }
+
+  /* Inside a scroll container an outset ring would be clipped (spec §12). */
+  .docs-sidenav__item:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .docs-sidenav__item[aria-current="page"] {
+    background: hsl(var(--nx-bg-selected));
+    font-weight: 500;
+  }
+
+  .docs-sidenav__item[aria-current="page"]::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 6px;
+    bottom: 6px;
+    width: 3px;
+    border-radius: 0 2px 2px 0;
+    background: hsl(var(--nx-accent));
+  }
+
+  @media (forced-colors: active) {
+    .docs-sidenav__item[aria-current="page"]::before {
+      background: Highlight;
+    }
+  }
+
+  /* A table scrolls inside its own frame, never the page (spec §5, §11). */
+  .table-scroll {
+    margin-block: 2em;
+    overflow-x: auto;
+    border: 1px solid hsl(var(--nx-hairline));
+    border-radius: var(--nx-radius-lg);
+  }
+}
+
+/*
+ * The article: @tailwindcss/typography's `prose` (the class every page has)
+ * on the design language. Its colour variables map to the tokens, and the
+ * type follows the scale: title-1 page titles, title-2 sections, 17px body,
+ * underlined inline links, mono code on the grey well.
+ *
+ * These rules sit in the utilities layer after the plugin's own, so they win
+ * over its defaults at equal specificity. Keep this file imported after
+ * tailwindcss.
+ */
+@layer utilities {
+  .prose {
+    --tw-prose-body: hsl(var(--nx-fg));
+    --tw-prose-headings: hsl(var(--nx-fg));
+    --tw-prose-lead: hsl(var(--nx-fg-muted));
+    --tw-prose-links: hsl(var(--nx-link));
+    --tw-prose-bold: hsl(var(--nx-fg));
+    --tw-prose-counters: hsl(var(--nx-fg-muted));
+    --tw-prose-bullets: hsl(var(--nx-fg-muted));
+    --tw-prose-hr: hsl(var(--nx-hairline));
+    --tw-prose-quotes: hsl(var(--nx-fg));
+    --tw-prose-quote-borders: hsl(var(--nx-hairline));
+    --tw-prose-captions: hsl(var(--nx-fg-muted));
+    --tw-prose-kbd: hsl(var(--nx-fg));
+    --tw-prose-kbd-shadows: hsl(var(--nx-fg));
+    --tw-prose-code: hsl(var(--nx-fg));
+    --tw-prose-pre-code: hsl(var(--nx-fg));
+    --tw-prose-pre-bg: hsl(var(--nx-bg-subtle));
+    --tw-prose-th-borders: hsl(var(--nx-hairline));
+    --tw-prose-td-borders: hsl(var(--nx-hairline));
+
+    font-size: var(--nx-text-body-lg-size);
+    line-height: var(--nx-text-body-lg-line);
+    letter-spacing: var(--nx-text-body-lg-tracking);
+    overflow-wrap: break-word;
+  }
+
+  .prose :where(h1, h2, h3) {
+    text-wrap: balance;
+  }
+
+  .prose :where(h1) {
+    margin-bottom: 0.67em;
+    font-size: var(--nx-text-title-1-size);
+    line-height: var(--nx-text-title-1-line);
+    letter-spacing: var(--nx-text-title-1-tracking);
+    font-weight: var(--nx-text-title-1-weight);
+  }
+
+  .prose :where(h2) {
+    margin-top: 2em;
+    margin-bottom: 0.67em;
+    font-size: var(--nx-text-title-2-size);
+    line-height: var(--nx-text-title-2-line);
+    letter-spacing: var(--nx-text-title-2-tracking);
+    font-weight: var(--nx-text-title-2-weight);
+  }
+
+  .prose :where(h3) {
+    margin-top: 1.75em;
+    margin-bottom: 0.5em;
+    font-size: var(--nx-text-app-heading-size);
+    line-height: var(--nx-text-app-heading-line);
+    letter-spacing: var(--nx-text-app-heading-tracking);
+    font-weight: var(--nx-weight-semibold);
+  }
+
+  .prose :where(strong) {
+    font-weight: var(--nx-weight-semibold);
+  }
+
+  /* Inline links in running text are underlined (spec §12, WCAG 1.4.1). */
+  .prose :where(a) {
+    font-weight: inherit;
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
+  }
+
+  .prose :where(a):hover {
+    color: hsl(var(--nx-link-hover));
+  }
+
+  /*
+   * Inline code: mono on the secondary fill, without the plugin's backticks; a
+   * step smaller than the text around it, never under the 12px floor (spec §4),
+   * as it would be in a 12px table header.
+   */
+  .prose :where(code) {
+    padding: 0.1em 0.35em;
+    border-radius: var(--nx-radius-xs);
+    background: hsl(var(--nx-fill-secondary));
+    font-family: var(--nx-font-mono);
+    font-size: max(0.875em, var(--nx-text-app-caption-size));
+    font-weight: var(--nx-weight-regular);
+    letter-spacing: 0;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  .prose :where(code)::before,
+  .prose :where(code)::after {
+    content: none;
+  }
+
+  /* Code blocks: the grey well, 13px mono, scrolling inside the block. */
+  .prose :where(pre) {
+    padding: var(--nx-space-4) var(--nx-space-5);
+    border: 1px solid hsl(var(--nx-hairline));
+    border-radius: var(--nx-radius-lg);
+    font-size: var(--nx-text-code-size);
+    line-height: var(--nx-text-code-line);
+    overflow-x: auto;
+  }
+
+  .prose :where(pre code) {
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    font-size: inherit;
+  }
+
+  /* Tables: header row on the grey well, app type (12px labels, 14px cells). */
+  .prose :where(table) {
+    font-size: var(--nx-text-app-body-size);
+    line-height: var(--nx-text-app-body-line);
+  }
+
+  .prose :where(thead th) {
+    padding: var(--nx-space-2) var(--nx-space-3);
+    background: hsl(var(--nx-bg-subtle));
+    color: hsl(var(--nx-fg-muted));
+    font-size: var(--nx-text-app-label-size);
+    line-height: var(--nx-text-app-label-line);
+    letter-spacing: var(--nx-text-app-label-tracking);
+    font-weight: var(--nx-weight-medium);
+    text-align: start;
+  }
+
+  /* 40px rows (--nx-row-h) at the 20px cell line height. */
+  .prose :where(tbody td, tfoot td) {
+    padding: calc((var(--nx-row-h) - var(--nx-text-app-body-line)) / 2) var(--nx-space-3);
+  }
+
+  .prose :where(.table-scroll > table) {
+    margin-block: 0;
+  }
+}

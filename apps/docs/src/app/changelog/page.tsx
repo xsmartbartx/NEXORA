@@ -20,7 +20,7 @@ const entries = [
 
 export default function ChangelogPage() {
   return (
-    <article className="prose prose-invert max-w-none">
+    <article className="prose max-w-none">
       <h1>Changelog</h1>
       <p>
         Platform-wide only — a product&rsquo;s own changelog lives with that product once it has

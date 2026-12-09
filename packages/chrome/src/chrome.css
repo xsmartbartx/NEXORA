@@ -439,12 +439,14 @@
   }
 
   .nx-nav__link.is-current,
-  .nx-nav__link[aria-current="page"] {
+  .nx-nav__link[aria-current="page"],
+  .nx-localnav__links a[aria-current="page"] {
     font-weight: 500;
   }
 
   .nx-nav__link.is-current::after,
-  .nx-nav__link[aria-current="page"]::after {
+  .nx-nav__link[aria-current="page"]::after,
+  .nx-localnav__links a[aria-current="page"]::after {
     content: "";
     position: absolute;
     left: 0;
@@ -934,6 +936,13 @@
     color: hsl(var(--nx-fg));
   }
 
+  /* The app's own section (Docs on the docs host), marked as in the bar: a 2px --nx-focus line. */
+  .nx-sheet__link[aria-current="page"] {
+    text-decoration: underline 2px hsl(var(--nx-focus));
+    text-decoration-skip-ink: none;
+    text-underline-offset: 0.3em;
+  }
+
   .nx-sheet__link svg {
     width: 20px;
     height: 20px;
@@ -1018,6 +1027,7 @@
   }
 
   .nx-localnav__inner {
+    position: relative;
     display: flex;
     align-items: center;
     gap: var(--nx-space-4);
@@ -1047,6 +1057,7 @@
   }
 
   .nx-localnav__links a {
+    position: relative;
     display: inline-flex;
     align-items: center;
     height: 32px;
@@ -1059,10 +1070,6 @@
     text-decoration: underline;
     text-underline-offset: 0.35em;
     color: hsl(var(--nx-fg));
-  }
-
-  .nx-localnav__sections {
-    position: relative;
   }
 
   .nx-localnav__toggle {
@@ -1088,12 +1095,23 @@
     transform: rotate(180deg);
   }
 
+  /*
+   * The Sections menu drops from the local nav's bottom edge, right-aligned with its content
+   * (the Open pill's edge), so at 320px it starts inside the page. It never runs past the
+   * viewport: a long list scrolls inside the menu, as on a landscape phone or at 400% zoom,
+   * where the two sticky bars leave little height (WCAG 1.4.10, 2.4.11).
+   */
   .nx-localnav__menu {
     position: absolute;
-    top: calc(100% + 10px);
-    right: 0;
+    top: 100%;
+    right: var(--nx-gutter);
     z-index: var(--nx-z-popover);
     min-width: 12rem;
+    max-height: calc(
+      100dvh - var(--nx-topbar-height) - var(--nx-localnav-height) - var(--nx-space-4)
+    );
+    overflow-y: auto;
+    overscroll-behavior: contain;
     padding: var(--nx-space-2);
     border-radius: var(--nx-radius-lg);
     background: hsl(var(--nx-bg-raised));
@@ -1113,6 +1131,16 @@
 
   .nx-localnav__menu a:hover {
     background: hsl(var(--nx-bg-hover));
+  }
+
+  /* Inside a scroll container an outset ring would be clipped (spec §12). */
+  .nx-localnav__menu a:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .nx-localnav__menu a[aria-current="page"] {
+    background: hsl(var(--nx-bg-selected));
+    font-weight: 500;
   }
 
   .nx-localnav__open {
@@ -1382,7 +1410,8 @@
     }
 
     .nx-nav__link.is-current::after,
-    .nx-nav__link[aria-current="page"]::after {
+    .nx-nav__link[aria-current="page"]::after,
+    .nx-localnav__links a[aria-current="page"]::after {
       background: Highlight;
     }
   }

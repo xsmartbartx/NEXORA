@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { TableScroll } from "@/components/table-scroll";
 
 export const metadata: Metadata = {
   title: "Limits",
@@ -7,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function LimitsPage() {
   return (
-    <article className="prose prose-invert max-w-none">
+    <article className="prose max-w-none">
       <h1>Limits</h1>
 
       <h2>Rate limiting</h2>
@@ -15,34 +16,36 @@ export default function LimitsPage() {
         <strong>60 requests per minute per API key</strong>, fixed window. Every response carries
         these headers so you can self-throttle before hitting <code>429</code>:
       </p>
-      <table>
-        <thead>
-          <tr>
-            <th>Header</th>
-            <th>Meaning</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>
-              <code>X-RateLimit-Limit</code>
-            </td>
-            <td>Requests allowed per window (60).</td>
-          </tr>
-          <tr>
-            <td>
-              <code>X-RateLimit-Remaining</code>
-            </td>
-            <td>Requests left in the current window.</td>
-          </tr>
-          <tr>
-            <td>
-              <code>X-RateLimit-Reset</code>
-            </td>
-            <td>Unix timestamp (seconds) when the window resets.</td>
-          </tr>
-        </tbody>
-      </table>
+      <TableScroll label="Rate limit headers">
+        <table>
+          <thead>
+            <tr>
+              <th>Header</th>
+              <th>Meaning</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <code>X-RateLimit-Limit</code>
+              </td>
+              <td>Requests allowed per window (60).</td>
+            </tr>
+            <tr>
+              <td>
+                <code>X-RateLimit-Remaining</code>
+              </td>
+              <td>Requests left in the current window.</td>
+            </tr>
+            <tr>
+              <td>
+                <code>X-RateLimit-Reset</code>
+              </td>
+              <td>Unix timestamp (seconds) when the window resets.</td>
+            </tr>
+          </tbody>
+        </table>
+      </TableScroll>
       <p>
         Exceeding the limit returns <code>429</code> with{" "}
         <code>error.code: &quot;rate_limited&quot;</code>.

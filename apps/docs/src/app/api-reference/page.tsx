@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { TableScroll } from "@/components/table-scroll";
 
 export const metadata: Metadata = {
   title: "API Reference",
@@ -9,7 +10,7 @@ const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "https://api.onenexora.com";
 
 export default function ApiReferencePage() {
   return (
-    <article className="prose prose-invert max-w-none">
+    <article className="prose max-w-none">
       <h1>API Reference</h1>
       <p>
         Base URL: <code>{apiUrl}</code>. Every endpoint below is under <code>/v1</code>.
@@ -38,56 +39,58 @@ export default function ApiReferencePage() {
   }
 }`}</code>
       </pre>
-      <table>
-        <thead>
-          <tr>
-            <th>Status</th>
-            <th>Code</th>
-            <th>Meaning</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>401</td>
-            <td>
-              <code>missing_api_key</code>
-            </td>
-            <td>No Authorization header, or not a Bearer token.</td>
-          </tr>
-          <tr>
-            <td>401</td>
-            <td>
-              <code>invalid_api_key</code>
-            </td>
-            <td>The key doesn&rsquo;t exist or has been revoked.</td>
-          </tr>
-          <tr>
-            <td>403</td>
-            <td>
-              <code>insufficient_scope</code>
-            </td>
-            <td>
-              The key lacks a scope the endpoint needs (see <a href="#neurawall">NeuraWall</a>).
-            </td>
-          </tr>
-          <tr>
-            <td>404</td>
-            <td>
-              <code>product_not_found</code>
-            </td>
-            <td>No public product with that slug.</td>
-          </tr>
-          <tr>
-            <td>429</td>
-            <td>
-              <code>rate_limited</code>
-            </td>
-            <td>
-              Over the limit — see <a href="/limits">Limits</a>.
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <TableScroll label="Error codes">
+        <table>
+          <thead>
+            <tr>
+              <th>Status</th>
+              <th>Code</th>
+              <th>Meaning</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>401</td>
+              <td>
+                <code>missing_api_key</code>
+              </td>
+              <td>No Authorization header, or not a Bearer token.</td>
+            </tr>
+            <tr>
+              <td>401</td>
+              <td>
+                <code>invalid_api_key</code>
+              </td>
+              <td>The key doesn&rsquo;t exist or has been revoked.</td>
+            </tr>
+            <tr>
+              <td>403</td>
+              <td>
+                <code>insufficient_scope</code>
+              </td>
+              <td>
+                The key lacks a scope the endpoint needs (see <a href="#neurawall">NeuraWall</a>).
+              </td>
+            </tr>
+            <tr>
+              <td>404</td>
+              <td>
+                <code>product_not_found</code>
+              </td>
+              <td>No public product with that slug.</td>
+            </tr>
+            <tr>
+              <td>429</td>
+              <td>
+                <code>rate_limited</code>
+              </td>
+              <td>
+                Over the limit — see <a href="/limits">Limits</a>.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </TableScroll>
 
       <h2 id="products">Products</h2>
 
@@ -175,73 +178,75 @@ export default function ApiReferencePage() {
 
 200 { "stored": 1, "duplicates": 0 }`}</code>
       </pre>
-      <table>
-        <thead>
-          <tr>
-            <th>Type</th>
-            <th>
-              <code>data</code>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>
-              <code>neurawall.alert.created</code>
-            </td>
-            <td>
-              <code>severity</code>: low, medium, high, critical
-            </td>
-          </tr>
-          <tr>
-            <td>
-              <code>neurawall.rule.approved</code>
-            </td>
-            <td>
-              <code>mode</code>: enforce, alert_only
-            </td>
-          </tr>
-          <tr>
-            <td>
-              <code>neurawall.bundle.published</code>
-            </td>
-            <td>
-              <code>version</code>, <code>rules</code> (integers)
-            </td>
-          </tr>
-          <tr>
-            <td>
-              <code>neurawall.bundle.rolled_back</code>
-            </td>
-            <td>
-              <code>version</code>
-            </td>
-          </tr>
-          <tr>
-            <td>
-              <code>neurawall.node.enrolled</code>, <code>neurawall.node.revoked</code>
-            </td>
-            <td>none</td>
-          </tr>
-          <tr>
-            <td>
-              <code>neurawall.llm.call</code>
-            </td>
-            <td>
-              <code>kind</code>: triage, draft, narrate, explain; <code>outcome</code>: ok, refused,
-              error
-            </td>
-          </tr>
-          <tr>
-            <td>
-              <code>neurawall.flows.ingested</code>
-            </td>
-            <td>
-              <code>count</code> (integer)
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <TableScroll label="Event types">
+        <table>
+          <thead>
+            <tr>
+              <th>Type</th>
+              <th>
+                <code>data</code>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <code>neurawall.alert.created</code>
+              </td>
+              <td>
+                <code>severity</code>: low, medium, high, critical
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <code>neurawall.rule.approved</code>
+              </td>
+              <td>
+                <code>mode</code>: enforce, alert_only
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <code>neurawall.bundle.published</code>
+              </td>
+              <td>
+                <code>version</code>, <code>rules</code> (integers)
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <code>neurawall.bundle.rolled_back</code>
+              </td>
+              <td>
+                <code>version</code>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <code>neurawall.node.enrolled</code>, <code>neurawall.node.revoked</code>
+              </td>
+              <td>none</td>
+            </tr>
+            <tr>
+              <td>
+                <code>neurawall.llm.call</code>
+              </td>
+              <td>
+                <code>kind</code>: triage, draft, narrate, explain; <code>outcome</code>: ok,
+                refused, error
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <code>neurawall.flows.ingested</code>
+              </td>
+              <td>
+                <code>count</code> (integer)
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </TableScroll>
 
       <h2>Health</h2>
       <h3>

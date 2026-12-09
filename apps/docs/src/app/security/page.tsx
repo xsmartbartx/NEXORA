@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function SecurityDocsPage() {
   return (
-    <article className="prose prose-invert max-w-none">
+    <article className="prose max-w-none">
       <h1>Security</h1>
       <p>
         What you can rely on when you integrate with NEXORA, and what you are responsible for. For
@@ -40,7 +40,7 @@ export default function SecurityDocsPage() {
 
       <h2 id="data">Data handling</h2>
       <p>
-        Sentinel and CSPM analyses are stateless: the sample or resource description you submit is
+        Linegist and CSPM analyses are stateless: the sample or resource description you submit is
         processed and not stored. Audit events record who did what, when and with what outcome,
         never the secret or payload that triggered them. Card details are handled entirely by
         Stripe.

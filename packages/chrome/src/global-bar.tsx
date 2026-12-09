@@ -9,7 +9,13 @@ import {
   SearchPanel,
 } from "./bar-client";
 import { ChromeLink } from "./link";
-import { defaultChromeConfig, getNavModel, getSearchIndex, type ChromeConfig } from "./nav";
+import {
+  defaultChromeConfig,
+  getNavModel,
+  getSearchIndex,
+  type ChromeConfig,
+  type SearchEntry,
+} from "./nav";
 
 const BAR_ID = "nx-topbar";
 const SHEET_ID = "nx-sheet";
@@ -50,14 +56,18 @@ export function Wordmark({ brand, href }: { brand: string; href: string }) {
  * search, the mobile sheet and the scroll state are client components.
  *
  * `localNav` is a slot for a product's own sub-nav (see `LocalNav`), rendered
- * directly under the bar so it can stick below it.
+ * directly under the bar so it can stick below it. `search` is the app's own
+ * pages: inside an app the search lists them first (spec §7), then the
+ * platform's entries.
  */
 export function GlobalBar({
   config = defaultChromeConfig,
   localNav,
+  search = [],
 }: {
   config?: ChromeConfig;
   localNav?: ReactNode;
+  search?: SearchEntry[];
 }) {
   const model = getNavModel(config);
   const wordmark = <Wordmark brand={model.brand} href={model.homeHref} />;
@@ -75,7 +85,14 @@ export function GlobalBar({
               <ProductsFlyout categories={model.categories} explore={model.explore} />
               {model.links.map((item) => (
                 <li key={item.href}>
-                  <ChromeLink className="nx-nav__link" href={item.href} data-nx-match={item.match}>
+                  {/* Apex sections follow the path (BarScrollState); an app's own section is
+                      current on every page, so it is marked here, in the server markup. */}
+                  <ChromeLink
+                    className="nx-nav__link"
+                    href={item.href}
+                    data-nx-match={item.match}
+                    aria-current={item.current ? "page" : undefined}
+                  >
                     {item.label}
                   </ChromeLink>
                 </li>
@@ -83,7 +100,7 @@ export function GlobalBar({
             </ul>
           </nav>
           <div className="nx-topbar__actions">
-            <SearchPanel index={getSearchIndex(model)} />
+            <SearchPanel index={[...search, ...getSearchIndex(model)]} />
             <a className="nx-signin" href={model.signIn.href}>
               {model.signIn.label}
             </a>
@@ -103,7 +120,11 @@ export function GlobalBar({
         console={model.console}
         links={model.links.map((item) => (
           <li key={item.href}>
-            <ChromeLink className="nx-sheet__link" href={item.href}>
+            <ChromeLink
+              className="nx-sheet__link"
+              href={item.href}
+              aria-current={item.current ? "page" : undefined}
+            >
               {item.label}
             </ChromeLink>
           </li>

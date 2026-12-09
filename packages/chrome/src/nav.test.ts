@@ -55,6 +55,26 @@ describe("navigation model", () => {
     expect(elsewhere.categories[0]?.products[0]?.href).toMatch(/^https:\/\/apex\.example\.test\//);
   });
 
+  it("marks no top-level link as always current on the apex", () => {
+    expect(model.links.filter((item) => item.current)).toEqual([]);
+  });
+
+  it("marks only the app's own section as current on its host", () => {
+    const docs = getNavModel({
+      ...apexConfig,
+      apexUrl: "https://apex.example.test",
+      section: "docs",
+    });
+    expect(docs.links.filter((item) => item.current)).toEqual([
+      { label: "Docs", href: "https://docs.example.test", current: true },
+    ]);
+    // The apex sections keep their paths for search, but as absolute links they never
+    // match a path on the docs host (see paths.test.ts).
+    for (const item of docs.links.filter((link) => link.match)) {
+      expect(item.href).toMatch(/^https:\/\/apex\.example\.test\//);
+    }
+  });
+
   it("is plain JSON", () => {
     const json = JSON.parse(getNavJson(apexConfig));
     expect(json.categories).toEqual(JSON.parse(JSON.stringify(model.categories)));
