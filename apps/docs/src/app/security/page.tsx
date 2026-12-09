@@ -40,7 +40,7 @@ export default function SecurityDocsPage() {
 
       <h2 id="data">Data handling</h2>
       <p>
-        Sentinel and CSPM analyses are stateless: the sample or resource description you submit is
+        Linegist and CSPM analyses are stateless: the sample or resource description you submit is
         processed and not stored. Audit events record who did what, when and with what outcome,
         never the secret or payload that triggered them. Card details are handled entirely by
         Stripe.

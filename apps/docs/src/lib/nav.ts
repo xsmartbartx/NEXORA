@@ -8,7 +8,7 @@ function section(label: string, href: string): NavLink {
 /**
  * §8.6: "Quickstart → Concepts → Guides → Reference → Limits → Changelog",
  * applied at the platform level. "Products" is per-product docs (T-8),
- * added once a product has something real to document — Sentinel and CSPM
+ * added once a product has something real to document — Linegist and CSPM
  * as of Phase 4. A registry-driven `ProductDocSection` nav (§5.2) is future
  * work once there are enough product doc pages to need one generated
  * rather than hand-listed here.
