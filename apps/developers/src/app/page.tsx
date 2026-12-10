@@ -1,8 +1,8 @@
-import { buttonVariants } from "@nexora/ui";
+import { ListProductsRequest } from "@nexora/chrome";
+import { chromeConfig } from "@/lib/chrome-config";
+import { docsSections } from "@/lib/nav";
 
-const docsUrl = process.env.NEXT_PUBLIC_DOCS_URL ?? "https://docs.onenexora.com";
-const consoleUrl = process.env.NEXT_PUBLIC_CONSOLE_URL ?? "https://console.onenexora.com";
-const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "https://api.onenexora.com";
+const apiUrl = (process.env.NEXT_PUBLIC_API_URL ?? "https://api.onenexora.com").replace(/\/$/, "");
 
 const steps = [
   {
@@ -19,71 +19,75 @@ const steps = [
   },
 ];
 
+const next = [
+  docsSections.quickstart,
+  docsSections.apiReference,
+  docsSections.concepts,
+  docsSections.sdks,
+];
+
 export default function DevelopersHome() {
   return (
     <>
-      <section className="flex flex-col items-center px-6 py-24 text-center">
-        <span className="rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-medium text-link">
-          Build on NEXORA
-        </span>
-        <h1 className="mt-6 max-w-2xl text-4xl font-bold tracking-tight text-balance sm:text-5xl">
-          One API. One key. Every NEXORA product.
-        </h1>
-        <p className="mt-4 max-w-xl text-lg text-muted-foreground">
-          The same registry that drives the website and console is available as JSON, behind a
-          single organisation-scoped API key.
-        </p>
-        <div className="mt-8 flex flex-col gap-4 sm:flex-row">
-          <a href={`${docsUrl}/quickstart`} className={buttonVariants({ size: "lg" })}>
-            Read the quickstart
-          </a>
-          <a href={consoleUrl} className={buttonVariants({ size: "lg", variant: "outline" })}>
-            Open Console
-          </a>
-        </div>
-      </section>
-
-      <section className="border-t border-border px-6 py-20">
-        <div className="mx-auto max-w-3xl">
-          <pre className="overflow-x-auto rounded-xl border border-border bg-card p-6 text-sm">
-            <code>{`curl ${apiUrl}/v1/products \\
-  -H "Authorization: Bearer nx_live_your_key_here"`}</code>
-          </pre>
-        </div>
-      </section>
-
-      <section className="border-t border-border px-6 py-20">
-        <div className="mx-auto max-w-4xl">
-          <h2 className="text-center text-2xl font-semibold tracking-tight">
-            Three steps to a first call
-          </h2>
-          <div className="mt-10 grid gap-6 sm:grid-cols-3">
-            {steps.map((step, i) => (
-              <div key={step.title} className="rounded-xl border border-border bg-card p-6">
-                <span className="font-mono text-xs text-link">0{i + 1}</span>
-                <h3 className="mt-2 font-medium">{step.title}</h3>
-                <p className="mt-1 text-sm text-muted-foreground">{step.body}</p>
-              </div>
-            ))}
+      <section className="p-hero" data-nx-surface="light" aria-labelledby="hero-title">
+        <div className="nx-container center">
+          <p className="t-eyebrow">Build on NEXORA</p>
+          {/* One phrase per line where it fits (wider than the product hero's 14ch), so the
+              break never falls inside "Every NEXORA product." on a wide screen. */}
+          <h1 className="t-display-2 mt-3 max-w-none" id="hero-title">
+            <span className="inline-block">One API. One key.</span>{" "}
+            <span className="inline-block">Every NEXORA product.</span>
+          </h1>
+          <p className="t-lead mt-6">
+            The same registry that drives the website and console is available as JSON, behind a
+            single organisation-scoped API key.
+          </p>
+          <div className="cta-row">
+            <a className="btn btn-primary btn-lg btn-pill" href={docsSections.quickstart.href}>
+              Read the quickstart
+            </a>
+            <a className="btn btn-secondary btn-lg btn-pill" href={chromeConfig.consoleUrl}>
+              Open Console
+            </a>
           </div>
         </div>
+        <div className="nx-container-text section-visual">
+          <ListProductsRequest apiUrl={apiUrl} />
+        </div>
       </section>
 
-      <section className="border-t border-border px-6 py-20 text-center">
-        <h2 className="text-2xl font-semibold tracking-tight">Where to go next</h2>
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-4">
-          <a href={`${docsUrl}/quickstart`} className="text-link hover:underline">
-            Quickstart →
-          </a>
-          <a href={`${docsUrl}/api-reference`} className="text-link hover:underline">
-            API Reference →
-          </a>
-          <a href={`${docsUrl}/concepts`} className="text-link hover:underline">
-            Concepts →
-          </a>
-          <a href={`${docsUrl}/sdks`} className="text-link hover:underline">
-            SDKs &amp; CLI →
-          </a>
+      <section className="section" data-nx-surface="grey" aria-labelledby="steps-title">
+        <div className="nx-container">
+          <div className="section-head center">
+            <h2 className="t-headline" id="steps-title">
+              Three steps to a first call
+            </h2>
+          </div>
+          <ol className="steps is-cards">
+            {steps.map((step) => (
+              <li className="step" key={step.title}>
+                <h3>{step.title}</h3>
+                <p>{step.body}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <section className="section" data-nx-surface="light" aria-labelledby="next-title">
+        <div className="nx-container center">
+          <div className="section-head center">
+            <h2 className="t-headline" id="next-title">
+              Where to go next
+            </h2>
+          </div>
+          <div className="links-row justify-center">
+            {next.map((link) => (
+              <a className="link-more" href={link.href} key={link.href}>
+                {link.label}
+              </a>
+            ))}
+          </div>
         </div>
       </section>
     </>

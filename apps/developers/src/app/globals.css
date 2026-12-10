@@ -1,22 +1,20 @@
 @import "tailwindcss";
 /*
  * The NEXORA design language (ADR-0018), as on onenexora.com and the docs:
- * tokens on :root and every data-nx-surface scope, the Tailwind @theme mapping
- * (with the @nexora/ui names as aliases, so utilities like bg-card and
- * text-muted-foreground resolve to the new values), and the global bar, local
- * nav and footer.
+ * tokens on :root and every data-nx-surface scope, the Tailwind @theme mapping,
+ * the global bar, local nav and footer, and the marketing primitives the NEXORA
+ * sites share (the section hero, the code panel, steps and link rows).
  */
 @import "@nexora/chrome/tokens.css";
 @import "@nexora/chrome/theme.css";
 @import "@nexora/chrome/chrome.css";
+@import "@nexora/chrome/marketing.css";
 
 /*
  * Tailwind does not follow the node_modules symlink into workspace packages
- * when it scans for class names, so point it at the chrome's components and
- * at @nexora/ui, whose buttonVariants the page still uses.
+ * when it scans for class names, so point it at the chrome's components.
  */
 @source "../../../../packages/chrome/src";
-@source "../../../../packages/ui/src";
 
 /* Inter Variable from @nexora/chrome/fonts first, ahead of the system fallbacks. */
 :root {
