@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getNavModel, Icon, IconTile, type IconName } from "@nexora/chrome";
+import { getNavModel, Icon, IconTile, ListProductsRequest, type IconName } from "@nexora/chrome";
 import { getProductPlans } from "@nexora/registry";
 import { consoleKeys, gatewayDiagram, platform, vigiloReport } from "@/components/art/svg-art";
 import { SvgArtwork } from "@/components/art/svg-artwork";
@@ -366,25 +366,7 @@ export default function Home() {
                 </a>
               </div>
             </div>
-            <figure className="code-panel reveal" data-nx-surface="ink">
-              <figcaption className="code-panel__bar">
-                <span>
-                  <Icon name="terminal" />
-                </span>
-                <span>List products</span>
-                <span>curl</span>
-              </figcaption>
-              <pre tabIndex={0} aria-label="Example request">
-                <code>
-                  <span className="tok-cmd">curl</span>
-                  {` ${apiUrl}/v1/products \\\n  `}
-                  <span className="tok-flag">-H</span>{" "}
-                  <span className="tok-str">
-                    &quot;Authorization: Bearer nx_live_your_key_here&quot;
-                  </span>
-                </code>
-              </pre>
-            </figure>
+            <ListProductsRequest apiUrl={apiUrl} className="reveal" />
           </div>
         </div>
       </section>
