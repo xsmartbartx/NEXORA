@@ -204,6 +204,16 @@
     box-shadow: var(--nx-shadow-lg);
   }
 
+  /*
+   * Forced colours drop the ink fill and the shadow, the panel's only edge, so it gets a frame
+   * there (spec §13), as the badges do. Only there: everywhere else its box stays as it is.
+   */
+  @media (forced-colors: active) {
+    .code-panel {
+      border: 1px solid CanvasText;
+    }
+  }
+
   .code-panel__bar {
     display: flex;
     align-items: center;
