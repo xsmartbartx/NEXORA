@@ -1,58 +1,26 @@
 @import "tailwindcss";
-@import "@nexora/ui/tokens.css";
+/*
+ * The NEXORA design language (ADR-0018), as on onenexora.com and the docs:
+ * tokens on :root and every data-nx-surface scope, the Tailwind @theme mapping
+ * (with the @nexora/ui names as aliases, so utilities like bg-card and
+ * text-muted-foreground resolve to the new values), and the global bar, local
+ * nav and footer.
+ */
+@import "@nexora/chrome/tokens.css";
+@import "@nexora/chrome/theme.css";
+@import "@nexora/chrome/chrome.css";
 
 /*
- * Tailwind's automatic content scanner does not follow the node_modules
- * symlink into workspace packages, so classes used inside @nexora/ui
- * would otherwise never be detected.
+ * Tailwind does not follow the node_modules symlink into workspace packages
+ * when it scans for class names, so point it at the chrome's components and
+ * at @nexora/ui, whose buttonVariants the page still uses.
  */
+@source "../../../../packages/chrome/src";
 @source "../../../../packages/ui/src";
 
-@theme inline {
-  --color-background: hsl(var(--background));
-  --color-foreground: hsl(var(--foreground));
-
-  --color-card: hsl(var(--card));
-  --color-card-foreground: hsl(var(--card-foreground));
-
-  --color-popover: hsl(var(--popover));
-  --color-popover-foreground: hsl(var(--popover-foreground));
-
-  --color-primary: hsl(var(--primary));
-  --color-primary-foreground: hsl(var(--primary-foreground));
-  --color-link: hsl(var(--link));
-
-  --color-secondary: hsl(var(--secondary));
-  --color-secondary-foreground: hsl(var(--secondary-foreground));
-
-  --color-muted: hsl(var(--muted));
-  --color-muted-foreground: hsl(var(--muted-foreground));
-
-  --color-accent: hsl(var(--accent));
-  --color-accent-foreground: hsl(var(--accent-foreground));
-
-  --color-destructive: hsl(var(--destructive));
-  --color-destructive-foreground: hsl(var(--destructive-foreground));
-
-  --color-success: hsl(var(--success));
-  --color-warning: hsl(var(--warning));
-
-  --color-border: hsl(var(--border));
-  --color-input: hsl(var(--input));
-  --color-ring: hsl(var(--ring));
-
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-
-  /* The system stack, as on CodeReviewer: no web font to download. */
-  --font-sans:
-    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-}
-
-body {
-  background: hsl(var(--background));
-  color: hsl(var(--foreground));
+/* Inter Variable from @nexora/chrome/fonts first, ahead of the system fallbacks. */
+:root {
+  --nx-font-sans:
+    var(--nx-font-inter), var(--nx-font-inter-ext), -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, sans-serif;
 }
