@@ -1,13 +1,18 @@
 import Link from "next/link";
-import { getNavModel, Icon, IconTile, ListProductsRequest, type IconName } from "@nexora/chrome";
+import {
+  apiOrigin,
+  getNavModel,
+  Icon,
+  IconTile,
+  ListProductsRequest,
+  type IconName,
+} from "@nexora/chrome";
 import { getProductPlans } from "@nexora/registry";
 import { consoleKeys, gatewayDiagram, platform, vigiloReport } from "@/components/art/svg-art";
 import { SvgArtwork } from "@/components/art/svg-artwork";
 import { ProductFamily } from "@/components/product-family";
 import { chromeConfig } from "@/lib/chrome-config";
 import { countWord, hostOf } from "@/lib/format";
-
-const apiUrl = (process.env.NEXT_PUBLIC_API_URL ?? "https://api.onenexora.com").replace(/\/$/, "");
 
 /** Shared platform services (each statement as on /security/architecture). */
 const pillars: { icon: IconName; title: string; body: string }[] = [
@@ -366,7 +371,7 @@ export default function Home() {
                 </a>
               </div>
             </div>
-            <ListProductsRequest apiUrl={apiUrl} className="reveal" />
+            <ListProductsRequest apiUrl={apiOrigin()} className="reveal" />
           </div>
         </div>
       </section>

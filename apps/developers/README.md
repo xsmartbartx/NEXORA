@@ -25,7 +25,8 @@ bar's search lists first), and the marketing primitives the sites share from
 `@nexora/chrome/marketing.css` (section hero, ink code panel, steps, link rows). Inter
 Variable is self-hosted through `@nexora/chrome/fonts`, so no font is requested from a third party.
 Hosts come from the `NEXT_PUBLIC_*_URL` variables through `createChromeConfig`
-(`src/lib/chrome-config.ts`), and the code sample's API origin from `NEXT_PUBLIC_API_URL`.
+(`src/lib/chrome-config.ts`), and the code sample's API origin from `NEXT_PUBLIC_API_URL` through
+`apiOrigin()`.
 
 ## Learn More
 

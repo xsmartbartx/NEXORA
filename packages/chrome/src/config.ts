@@ -29,3 +29,11 @@ export function createChromeConfig(overrides: Partial<ChromeConfig> = {}): Chrom
     ...overrides,
   };
 }
+
+/**
+ * The API origin the code samples call (`ListProductsRequest`): NEXT_PUBLIC_API_URL, production
+ * when it is unset or empty, without a trailing slash.
+ */
+export function apiOrigin(): string {
+  return origin(process.env.NEXT_PUBLIC_API_URL, "https://api.onenexora.com");
+}

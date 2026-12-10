@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createChromeConfig } from "./config";
+import { apiOrigin, createChromeConfig } from "./config";
 import { defaultChromeConfig } from "./nav";
 
 const hosts = {
@@ -56,5 +56,20 @@ describe("createChromeConfig", () => {
       docsUrl: "https://docs.example.test",
     });
     expect(createChromeConfig().section).toBeUndefined();
+  });
+});
+
+describe("apiOrigin", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("reads NEXT_PUBLIC_API_URL without a trailing slash, production when unset or empty", () => {
+    vi.stubEnv("NEXT_PUBLIC_API_URL", undefined);
+    expect(apiOrigin()).toBe("https://api.onenexora.com");
+    vi.stubEnv("NEXT_PUBLIC_API_URL", "");
+    expect(apiOrigin()).toBe("https://api.onenexora.com");
+    vi.stubEnv("NEXT_PUBLIC_API_URL", "https://api.example.test/");
+    expect(apiOrigin()).toBe("https://api.example.test");
   });
 });

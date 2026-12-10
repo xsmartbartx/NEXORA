@@ -40,7 +40,8 @@ export function CodePanel({
 
 /**
  * The platform's first call, as onenexora.com and developers.onenexora.com show it: list the
- * products with an organisation's API key. `apiUrl` is the API origin without a trailing slash.
+ * products with an organisation's API key. `apiUrl` is the API origin without a trailing slash
+ * (`apiOrigin()`).
  */
 export function ListProductsRequest({ apiUrl, className }: { apiUrl: string; className?: string }) {
   return (

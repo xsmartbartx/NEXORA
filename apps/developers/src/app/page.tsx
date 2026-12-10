@@ -1,8 +1,6 @@
-import { ListProductsRequest } from "@nexora/chrome";
+import { apiOrigin, ListProductsRequest } from "@nexora/chrome";
 import { chromeConfig } from "@/lib/chrome-config";
 import { docsLink } from "@/lib/nav";
-
-const apiUrl = (process.env.NEXT_PUBLIC_API_URL ?? "https://api.onenexora.com").replace(/\/$/, "");
 
 const steps = [
   {
@@ -49,7 +47,7 @@ export default function DevelopersHome() {
           </div>
         </div>
         <div className="nx-container-text section-visual">
-          <ListProductsRequest apiUrl={apiUrl} />
+          <ListProductsRequest apiUrl={apiOrigin()} />
         </div>
       </section>
 
