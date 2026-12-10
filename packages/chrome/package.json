@@ -15,6 +15,7 @@
     "./tokens.css": "./src/tokens.css",
     "./theme.css": "./src/theme.css",
     "./chrome.css": "./src/chrome.css",
+    "./marketing.css": "./src/marketing.css",
     "./fonts.css": "./src/fonts.css"
   },
   "scripts": {

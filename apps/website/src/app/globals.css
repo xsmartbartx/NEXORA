@@ -4,11 +4,13 @@
  * data-nx-surface scope, the Tailwind @theme mapping (with the @nexora/ui
  * names as aliases, so existing utilities like bg-background and
  * text-muted-foreground resolve to the new values), the global bar and
- * footer, and the marketing page primitives.
+ * footer, the marketing primitives the NEXORA sites share, and the bands only
+ * this site draws.
  */
 @import "@nexora/chrome/tokens.css";
 @import "@nexora/chrome/theme.css";
 @import "@nexora/chrome/chrome.css";
+@import "@nexora/chrome/marketing.css";
 @import "./marketing.css";
 
 /*

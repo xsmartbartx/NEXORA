@@ -1,0 +1,312 @@
+/**
+ * Marketing page primitives shared by onenexora.com and the NEXORA sites on their
+ * own hosts (developers.onenexora.com): containers, the type scale, sections and
+ * their heads, CTA and link rows, the section hero, the ink code panel and
+ * numbered steps.
+ *
+ * Moved from apps/website/src/app/marketing.css with their class names and values;
+ * the website keeps the bands only it draws (home product family, feature bands,
+ * pricing, FAQ) there and imports that file after this one. Every value comes from
+ * tokens.css. All rules sit in the `components` layer, so Tailwind utilities on the
+ * same element win.
+ *
+ * Import after the tokens, the theme and the chrome:
+ *   @import "@nexora/chrome/marketing.css";
+ */
+
+@layer components {
+  .mono,
+  .code-panel pre,
+  .code-panel code {
+    font-family: var(--nx-font-mono);
+    font-size: var(--nx-text-code-size);
+    line-height: var(--nx-text-code-line);
+    letter-spacing: 0;
+  }
+
+  .nx-container,
+  .nx-container-wide,
+  .nx-container-text {
+    width: 100%;
+    margin-inline: auto;
+    padding-inline: var(--nx-gutter);
+  }
+
+  .nx-container {
+    max-width: calc(var(--nx-container) + 2 * var(--nx-gutter));
+  }
+
+  .nx-container-wide {
+    max-width: calc(var(--nx-container-wide) + 2 * var(--nx-gutter));
+  }
+
+  .nx-container-text {
+    max-width: calc(var(--nx-container-text) + 2 * var(--nx-gutter));
+  }
+
+  .section {
+    padding-block: var(--nx-section-pad-y);
+  }
+
+  .center {
+    text-align: center;
+    margin-inline: auto;
+  }
+
+  .section-head {
+    max-width: 52rem;
+  }
+
+  .section-head.center .t-lead {
+    margin-inline: auto;
+  }
+
+  .section-head > * + * {
+    margin-top: var(--nx-space-6);
+  }
+
+  .section-head > .t-eyebrow + * {
+    margin-top: var(--nx-space-3);
+  }
+
+  .section-visual {
+    margin-top: var(--nx-section-gap);
+  }
+
+  .t-display-1,
+  .t-display-2,
+  .t-headline,
+  .t-title-1,
+  .t-title-2 {
+    color: hsl(var(--nx-fg));
+    text-wrap: balance;
+  }
+
+  .t-display-1 {
+    font-size: var(--nx-text-display-1-size);
+    line-height: var(--nx-text-display-1-line);
+    letter-spacing: var(--nx-text-display-1-tracking);
+    font-weight: var(--nx-text-display-1-weight);
+  }
+
+  .t-display-2 {
+    font-size: var(--nx-text-display-2-size);
+    line-height: var(--nx-text-display-2-line);
+    letter-spacing: var(--nx-text-display-2-tracking);
+    font-weight: var(--nx-text-display-2-weight);
+  }
+
+  .t-headline {
+    font-size: var(--nx-text-headline-size);
+    line-height: var(--nx-text-headline-line);
+    letter-spacing: var(--nx-text-headline-tracking);
+    font-weight: var(--nx-text-headline-weight);
+  }
+
+  .t-title-1 {
+    font-size: var(--nx-text-title-1-size);
+    line-height: var(--nx-text-title-1-line);
+    letter-spacing: var(--nx-text-title-1-tracking);
+    font-weight: var(--nx-text-title-1-weight);
+  }
+
+  .t-title-2 {
+    font-size: var(--nx-text-title-2-size);
+    line-height: var(--nx-text-title-2-line);
+    letter-spacing: var(--nx-text-title-2-tracking);
+    font-weight: var(--nx-text-title-2-weight);
+  }
+
+  .t-lead {
+    max-width: 40rem;
+    font-size: var(--nx-text-lead-size);
+    line-height: var(--nx-text-lead-line);
+    letter-spacing: var(--nx-text-lead-tracking);
+    font-weight: var(--nx-text-lead-weight);
+    color: hsl(var(--nx-fg-muted));
+    text-wrap: pretty;
+  }
+
+  .t-body {
+    font-size: var(--nx-text-body-lg-size);
+    line-height: var(--nx-text-body-lg-line);
+    color: hsl(var(--nx-fg-muted));
+    text-wrap: pretty;
+  }
+
+  .t-eyebrow {
+    font-size: var(--nx-text-eyebrow-size);
+    line-height: var(--nx-text-eyebrow-line);
+    font-weight: var(--nx-text-eyebrow-weight);
+    color: hsl(var(--nx-fg));
+  }
+
+  .t-muted {
+    color: hsl(var(--nx-fg-muted));
+  }
+
+  .t-small {
+    font-size: var(--nx-text-app-caption-size);
+    line-height: var(--nx-text-app-caption-line);
+  }
+
+  .cta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--nx-space-4) var(--nx-space-8);
+    margin-top: var(--nx-space-8);
+  }
+
+  .center .cta-row,
+  .cta-row.center {
+    justify-content: center;
+  }
+
+  /* ------------------------------------------------------------------------- */
+  /* Section hero (product pages, Products, Pricing, Developers)               */
+  /* ------------------------------------------------------------------------- */
+  .p-hero {
+    padding-top: clamp(3rem, 1.6rem + 5vw, 7rem);
+    padding-bottom: var(--nx-section-pad-y);
+    overflow: hidden;
+  }
+
+  .p-hero .t-display-2 {
+    max-width: 14ch;
+    margin-inline: auto;
+  }
+
+  .p-hero .t-lead {
+    margin-inline: auto;
+  }
+
+  .p-hero__meta {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--nx-space-2);
+  }
+
+  /* ------------------------------------------------------------------------- */
+  /* Links, code and steps                                                     */
+  /* ------------------------------------------------------------------------- */
+  .links-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--nx-space-3) var(--nx-space-8);
+    margin-top: var(--nx-space-10);
+    font-size: 1.0625rem;
+  }
+
+  .code-panel {
+    border-radius: var(--nx-radius-xl);
+    overflow: hidden;
+    box-shadow: var(--nx-shadow-lg);
+  }
+
+  .code-panel__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--nx-space-3);
+    height: 44px;
+    padding: 0 var(--nx-space-4);
+    border-bottom: 1px solid hsl(var(--nx-hairline));
+    color: hsl(var(--nx-fg-muted));
+    font-size: var(--nx-text-app-caption-size);
+  }
+
+  .code-panel pre {
+    margin: 0;
+    padding: var(--nx-space-6);
+    overflow-x: auto;
+    color: hsl(var(--nx-fg));
+    font-size: 0.875rem;
+    line-height: 1.7;
+  }
+
+  .code-panel pre:focus-visible {
+    outline-offset: -2px;
+  }
+
+  /* Syntax colours: text on ink, held to 4.5:1 by scripts/contrast.mjs. */
+  .code-panel .tok-cmd {
+    color: hsl(var(--nx-chart-2));
+  }
+
+  .code-panel .tok-str {
+    color: hsl(var(--nx-chart-6));
+  }
+
+  .code-panel .tok-flag {
+    /* Not --nx-link: the accent blue means "you can act here", and a flag is not a link. */
+    color: hsl(var(--nx-fg-muted));
+  }
+
+  .code-panel__bar svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .steps {
+    display: grid;
+    gap: var(--nx-grid-gap);
+    margin-top: var(--nx-section-gap);
+    grid-template-columns: minmax(0, 1fr);
+    counter-reset: step;
+  }
+
+  @media (min-width: 1024px) {
+    .steps {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .step {
+    counter-increment: step;
+  }
+
+  .step__art {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 4 / 3;
+    border-radius: var(--nx-radius-2xl);
+    background:
+      radial-gradient(90% 80% at 50% 100%, hsl(var(--art) / 0.14), hsl(var(--art) / 0) 70%),
+      hsl(var(--nx-bg-subtle));
+  }
+
+  .step__art svg {
+    width: 62%;
+    height: auto;
+  }
+
+  .step h3 {
+    display: flex;
+    align-items: baseline;
+    gap: var(--nx-space-3);
+    margin-top: var(--nx-space-6);
+    font-size: var(--nx-text-title-2-size);
+    line-height: var(--nx-text-title-2-line);
+    letter-spacing: var(--nx-text-title-2-tracking);
+    font-weight: 600;
+  }
+
+  .step h3::before {
+    content: counter(step);
+    color: hsl(var(--nx-fg-muted));
+    font-variant-numeric: var(--nx-numeric);
+  }
+
+  .step p {
+    margin-top: var(--nx-space-2);
+    color: hsl(var(--nx-fg-muted));
+    font-size: 1.0625rem;
+    line-height: 1.5;
+  }
+
+  /* Wide visuals (glows, oversized art, code) never widen the page. */
+  main > [data-nx-surface] {
+    overflow-x: clip;
+  }
+}
