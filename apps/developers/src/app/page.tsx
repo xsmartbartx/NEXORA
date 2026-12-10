@@ -41,7 +41,7 @@ export default function DevelopersHome() {
             <a className="btn btn-primary btn-lg btn-pill" href={quickstart.href}>
               Read the quickstart
             </a>
-            <a className="btn btn-secondary btn-lg btn-pill" href={chromeConfig.consoleUrl}>
+            <a className="link-more is-lg" href={chromeConfig.consoleUrl}>
               Open Console
             </a>
           </div>
