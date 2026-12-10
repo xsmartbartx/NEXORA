@@ -305,6 +305,19 @@
     line-height: 1.5;
   }
 
+  /* Steps without art, each on a raised card (developers.onenexora.com). */
+  .steps.is-cards .step {
+    padding: var(--nx-space-8);
+    border: 1px solid transparent; /* stays visible in forced colours */
+    border-radius: var(--nx-radius-2xl);
+    background: hsl(var(--nx-bg-raised));
+    box-shadow: var(--nx-shadow-xs);
+  }
+
+  .steps.is-cards .step h3 {
+    margin-top: 0;
+  }
+
   /* Wide visuals (glows, oversized art, code) never widen the page. */
   main > [data-nx-surface] {
     overflow-x: clip;
