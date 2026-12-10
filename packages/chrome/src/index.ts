@@ -1,3 +1,4 @@
+export { createChromeConfig } from "./config";
 export { GlobalBar, Wordmark } from "./global-bar";
 export { GlobalFooter } from "./global-footer";
 export { LocalNav } from "./local-nav";
