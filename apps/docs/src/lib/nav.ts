@@ -1,4 +1,5 @@
 import type { NavLink, SearchEntry } from "@nexora/chrome";
+import { docsPrimaryPaths, docsSections } from "@nexora/chrome/docs-nav";
 
 function section(label: string, href: string): NavLink {
   // `match` marks the link as current on its page in the local nav, as the top bar does.
@@ -6,31 +7,13 @@ function section(label: string, href: string): NavLink {
 }
 
 /**
- * §8.6: "Quickstart → Concepts → Guides → Reference → Limits → Changelog",
- * applied at the platform level. "Products" is per-product docs (T-8),
- * added once a product has something real to document — Linegist and CSPM
- * as of Phase 4. A registry-driven `ProductDocSection` nav (§5.2) is future
- * work once there are enough product doc pages to need one generated
- * rather than hand-listed here.
- *
- * Every section: the sidebar from 1024px up and the local nav's "Sections"
- * menu below it.
+ * Every section, from the list in @nexora/chrome/docs-nav that developers.onenexora.com links
+ * into as well: the sidebar from 1024px up and the local nav's "Sections" menu below it.
  */
-export const docsNav: NavLink[] = [
-  section("Quickstart", "/quickstart"),
-  section("Concepts", "/concepts"),
-  section("Products", "/products"),
-  section("API Reference", "/api-reference"),
-  section("Limits", "/limits"),
-  section("SDKs & CLI", "/sdks"),
-  section("Security", "/security"),
-  section("Operations", "/operations"),
-  section("Changelog", "/changelog"),
-];
+export const docsNav: NavLink[] = docsSections.map(({ label, path }) => section(label, path));
 
 /** The local nav's links from 1024px up: at most five, so they fit beside the name and pill. */
-const primary = new Set(["/quickstart", "/concepts", "/api-reference", "/sdks", "/changelog"]);
-export const docsPrimaryNav: NavLink[] = docsNav.filter((item) => primary.has(item.href));
+export const docsPrimaryNav: NavLink[] = docsNav.filter((item) => docsPrimaryPaths.has(item.href));
 
 /** Every section in the bar's search, listed before the platform's entries (spec §7). */
 export const docsSearch: SearchEntry[] = docsNav.map((item) => ({

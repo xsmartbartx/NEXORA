@@ -20,8 +20,9 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 The site uses the NEXORA design language from `@nexora/chrome` (ADR-0018), like onenexora.com and the
 docs: the global bar (Developers as its current section) and footer, a local nav of the docs entry
-points (`src/lib/nav.ts`, which the bar's search lists first), and the marketing primitives the sites
-share from `@nexora/chrome/marketing.css` (section hero, ink code panel, steps, link rows). Inter
+points (`src/lib/nav.ts`, from the docs' own section list in `@nexora/chrome/docs-nav`, which the
+bar's search lists first), and the marketing primitives the sites share from
+`@nexora/chrome/marketing.css` (section hero, ink code panel, steps, link rows). Inter
 Variable is self-hosted through `@nexora/chrome/fonts`, so no font is requested from a third party.
 Hosts come from the `NEXT_PUBLIC_*_URL` variables through `createChromeConfig`
 (`src/lib/chrome-config.ts`), and the code sample's API origin from `NEXT_PUBLIC_API_URL`.

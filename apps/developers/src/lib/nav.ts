@@ -1,40 +1,33 @@
 import type { NavLink, SearchEntry } from "@nexora/chrome";
+import { docsPrimaryPaths, docsSections, type DocsPath } from "@nexora/chrome/docs-nav";
 import { chromeConfig } from "./chrome-config";
 
-function docs(label: string, path: string): NavLink {
+/**
+ * A docs section on the docs host. The sections, their labels and their order are the docs' own
+ * (@nexora/chrome/docs-nav, the list the docs build their nav from): this site is one page, and
+ * the docs are where it sends developers.
+ */
+function onDocsHost({ label, path }: { label: string; path: string }): NavLink {
   return { label, href: `${chromeConfig.docsUrl}${path}` };
 }
 
-/**
- * The docs' sections, in the docs' own order (apps/docs/src/lib/nav.ts), on the docs host: this
- * site is one page, and these are where it sends developers.
- */
-export const docsSections = {
-  quickstart: docs("Quickstart", "/quickstart"),
-  concepts: docs("Concepts", "/concepts"),
-  products: docs("Products", "/products"),
-  apiReference: docs("API Reference", "/api-reference"),
-  limits: docs("Limits", "/limits"),
-  sdks: docs("SDKs & CLI", "/sdks"),
-  security: docs("Security", "/security"),
-  operations: docs("Operations", "/operations"),
-  changelog: docs("Changelog", "/changelog"),
-};
+/** The link to the docs section at `path`, under the docs' own label. */
+export function docsLink(path: DocsPath): NavLink {
+  const section = docsSections.find((item) => item.path === path);
+  if (!section) throw new Error(`No docs section at ${path}`);
+  return onDocsHost(section);
+}
 
 /**
  * The local nav's links: the five entry points the docs' own local nav shows, in its order. They
  * are on the docs host, so none has a `match` path and none reads as current here.
  */
-export const developersNav: NavLink[] = [
-  docsSections.quickstart,
-  docsSections.concepts,
-  docsSections.apiReference,
-  docsSections.sdks,
-  docsSections.changelog,
-];
+export const developersNav: NavLink[] = docsSections
+  .filter((section) => docsPrimaryPaths.has(section.path))
+  .map(onDocsHost);
 
 /** Every docs section in the bar's search, listed before the platform's entries (spec §7). */
-export const developersSearch: SearchEntry[] = Object.values(docsSections).map((item) => ({
+export const developersSearch: SearchEntry[] = docsSections.map(onDocsHost).map((item) => ({
   group: "Docs",
   title: item.label,
   detail: item.href.replace(/^https?:\/\//, ""),

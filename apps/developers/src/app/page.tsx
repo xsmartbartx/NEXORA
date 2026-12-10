@@ -1,6 +1,6 @@
 import { ListProductsRequest } from "@nexora/chrome";
 import { chromeConfig } from "@/lib/chrome-config";
-import { docsSections } from "@/lib/nav";
+import { docsLink } from "@/lib/nav";
 
 const apiUrl = (process.env.NEXT_PUBLIC_API_URL ?? "https://api.onenexora.com").replace(/\/$/, "");
 
@@ -19,12 +19,9 @@ const steps = [
   },
 ];
 
-const next = [
-  docsSections.quickstart,
-  docsSections.apiReference,
-  docsSections.concepts,
-  docsSections.sdks,
-];
+const quickstart = docsLink("/quickstart");
+
+const next = [quickstart, docsLink("/api-reference"), docsLink("/concepts"), docsLink("/sdks")];
 
 export default function DevelopersHome() {
   return (
@@ -43,7 +40,7 @@ export default function DevelopersHome() {
             single organisation-scoped API key.
           </p>
           <div className="cta-row">
-            <a className="btn btn-primary btn-lg btn-pill" href={docsSections.quickstart.href}>
+            <a className="btn btn-primary btn-lg btn-pill" href={quickstart.href}>
               Read the quickstart
             </a>
             <a className="btn btn-secondary btn-lg btn-pill" href={chromeConfig.consoleUrl}>
