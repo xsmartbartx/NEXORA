@@ -6,7 +6,8 @@
  * converts every --nx-* HSL triplet to sRGB, and computes the WCAG 2.2
  * contrast ratio for every text-on-surface and UI-on-surface pair the design
  * language uses, in every surface scope (light, grey, dark, ink), plus the
- * translucent top bar over worst-case backdrops.
+ * translucent top bar over worst-case backdrops and the code panel's syntax
+ * colours on ink.
  *
  * Usage (from packages/chrome):
  *   node scripts/contrast.mjs          writes contrast.json in the package root
@@ -345,6 +346,36 @@ for (const bar of ["light", "dark"]) {
       use: "tooltip text",
     },
   ];
+}
+
+/* Code panels (marketing.css: .code-panel) are always ink, and their syntax colours are text,
+ * so the two chart hues they borrow must reach 4.5:1 there, not only the 3:1 of a chart mark.
+ * Plain code and flags are --nx-fg and --nx-fg-muted, already checked on ink above. */
+results.code = [];
+for (const [fg, use] of [
+  ["chart-2", "code panel: commands (.tok-cmd)"],
+  ["chart-6", "code panel: strings (.tok-str)"],
+]) {
+  const a = colour("ink", fg);
+  const b = colour("ink", "bg");
+  const r = ratio(a, b);
+  const pass = r >= TEXT;
+  checked++;
+  if (!pass) {
+    failed++;
+    failures.push(`code on ink: --nx-${fg} on --nx-bg = ${r.toFixed(2)} (needs ${TEXT})`);
+  }
+  results.code.push({
+    fg: `--nx-${fg}`,
+    bg: "--nx-bg",
+    fgHex: hex(a),
+    bgHex: hex(b),
+    ratio: +r.toFixed(2),
+    min: TEXT,
+    kind: "text",
+    pass,
+    use,
+  });
 }
 
 /* Informational: values that are deliberately exempt or banned. */

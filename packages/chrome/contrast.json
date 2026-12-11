@@ -3,8 +3,8 @@
   "source": "packages/chrome/src/tokens.css",
   "standard": "WCAG 2.2 AA: text 4.5:1 (1.4.3), non-text UI and graphics 3:1 (1.4.11)",
   "summary": {
-    "pairsChecked": 481,
-    "passed": 481,
+    "pairsChecked": 483,
+    "passed": 483,
     "failed": 0,
     "allPass": true,
     "lowestTextRatio": 4.54,
@@ -5345,6 +5345,30 @@
         "kind": "text",
         "pass": true,
         "use": "tooltip text"
+      }
+    ],
+    "code": [
+      {
+        "fg": "--nx-chart-2",
+        "bg": "--nx-bg",
+        "fgHex": "#2fc4ae",
+        "bgHex": "#17181c",
+        "ratio": 8.13,
+        "min": 4.5,
+        "kind": "text",
+        "pass": true,
+        "use": "code panel: commands (.tok-cmd)"
+      },
+      {
+        "fg": "--nx-chart-6",
+        "bg": "--nx-bg",
+        "fgHex": "#d6b43c",
+        "bgHex": "#17181c",
+        "ratio": 8.83,
+        "min": 4.5,
+        "kind": "text",
+        "pass": true,
+        "use": "code panel: strings (.tok-str)"
       }
     ]
   },

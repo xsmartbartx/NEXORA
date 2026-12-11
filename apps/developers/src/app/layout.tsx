@@ -1,28 +1,36 @@
 import type { Metadata } from "next";
+import { GlobalBar, GlobalFooter, LocalNav } from "@nexora/chrome";
 import "./globals.css";
-import { LogoMark } from "@nexora/ui";
+import { inter, interExtended } from "@nexora/chrome/fonts";
+import { chromeConfig } from "@/lib/chrome-config";
+import { developersNav, developersSearch } from "@/lib/nav";
 
 export const metadata: Metadata = {
   title: "NEXORA for Developers",
   description: "What you can build on NEXORA, and where to start.",
 };
 
-const websiteUrl = process.env.NEXT_PUBLIC_WEBSITE_URL ?? "https://onenexora.com";
-
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className="h-full antialiased">
-      <body className="flex min-h-full flex-col bg-background text-foreground">
-        <header className="border-b border-border">
-          <div className="mx-auto flex h-16 max-w-5xl items-center px-6">
-            <a href={websiteUrl} className="flex items-center gap-2">
-              <LogoMark className="h-6 w-6" />
-              <span className="text-base font-semibold tracking-tight">NEXORA</span>
-            </a>
-            <span className="ml-3 text-sm text-muted-foreground">Developers</span>
-          </div>
-        </header>
-        <main className="flex flex-1 flex-col">{children}</main>
+    <html lang="en" className={`${inter.variable} ${interExtended.variable}`}>
+      <body className="flex min-h-dvh flex-col">
+        <GlobalBar
+          config={chromeConfig}
+          search={developersSearch}
+          localNav={
+            <LocalNav
+              label="Developers"
+              name="Developers"
+              href="/"
+              sections={developersNav}
+              open={{ label: "Open Console", href: chromeConfig.consoleUrl }}
+            />
+          }
+        />
+        <main id="main" className="flex flex-1 flex-col">
+          {children}
+        </main>
+        <GlobalFooter config={chromeConfig} />
       </body>
     </html>
   );
