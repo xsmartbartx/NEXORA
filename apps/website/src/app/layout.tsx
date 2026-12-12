@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import Link from "next/link";
-import { GlobalBar, GlobalFooter } from "@nexora/chrome";
+import { GlobalBar, GlobalFooter, ThemeScript } from "@nexora/chrome";
 import "./globals.css";
 import { inter, interExtended } from "@nexora/chrome/fonts";
 import { JsonLd } from "@/components/json-ld";
@@ -36,7 +36,15 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${inter.variable} ${interExtended.variable}`}>
+    <html
+      lang="en"
+      className={`${inter.variable} ${interExtended.variable}`}
+      // ThemeScript sets data-nx-theme on <html> before React hydrates (ADR-0019).
+      suppressHydrationWarning
+    >
+      <head>
+        <ThemeScript />
+      </head>
       <body className="flex min-h-dvh flex-col">
         <JsonLd
           data={{
