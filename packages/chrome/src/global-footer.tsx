@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { FooterColumnToggle } from "./bar-client";
 import { ChromeLink } from "./link";
 import { defaultChromeConfig, getNavModel, type ChromeConfig, type NavLink } from "./nav";
+import { ThemeSwitch } from "./theme-switch";
 
 function LinkList({ links }: { links: NavLink[] }) {
   return (
@@ -18,8 +19,9 @@ function LinkList({ links }: { links: NavLink[] }) {
 /**
  * The global footer, on the grey surface: optional footnotes, link columns
  * (Products from the registry by category, Platform, Resources, Company,
- * Legal), and a bottom row with the copyright, `notice` and a status link.
- * Below 640px the columns become disclosure buttons.
+ * Legal), and a bottom row with the copyright, `notice`, the theme switch
+ * (Light, Dark, System; ADR-0019) and a status link. Below 640px the columns
+ * become disclosure buttons and the bottom row stacks.
  */
 export function GlobalFooter({
   config = defaultChromeConfig,
@@ -69,6 +71,7 @@ export function GlobalFooter({
           </p>
           {notice ? <p className="nx-footer__notice">{notice}</p> : null}
           <span className="spacer" />
+          <ThemeSwitch apexHost={config.apexHost} />
           <a className="status-pill" href={model.status.href}>
             <span className="status-pill__dot" aria-hidden="true" />
             {model.status.label}

@@ -30,12 +30,20 @@ describe("createChromeConfig", () => {
     expect(createChromeConfig()).toEqual({
       brand: "NEXORA",
       apexUrl: "https://apex.example.test",
+      apexHost: "apex.example.test",
       consoleUrl: "https://console.example.test",
       accountUrl: "https://account.example.test",
       docsUrl: "https://docs.example.test",
       developersUrl: "https://developers.example.test",
       statusUrl: "https://status.example.test",
     });
+  });
+
+  it("takes the theme cookie's domain from the website's host, without its port", () => {
+    stubHosts({ NEXT_PUBLIC_WEBSITE_URL: "http://localhost:3000" });
+    expect(createChromeConfig().apexHost).toBe("localhost");
+    stubHosts({ NEXT_PUBLIC_WEBSITE_URL: "not a url" });
+    expect(createChromeConfig().apexHost).toBeUndefined();
   });
 
   it("drops a trailing slash and treats an empty variable as unset", () => {
@@ -53,6 +61,7 @@ describe("createChromeConfig", () => {
     });
     expect(createChromeConfig({ apexUrl: "" })).toMatchObject({
       apexUrl: "",
+      apexHost: "apex.example.test",
       docsUrl: "https://docs.example.test",
     });
     expect(createChromeConfig().section).toBeUndefined();
