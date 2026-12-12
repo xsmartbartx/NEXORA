@@ -1,0 +1,21 @@
+{
+  "name": "@nexora/workflow-runtime",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Durable, tenant-aware queue and lease primitives for NEXORA Growth workflows.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@nexora/database": "*",
+    "drizzle-orm": "^0.45.4"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "typescript": "^6"
+  }
+}

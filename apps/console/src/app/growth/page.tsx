@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireOrg } from "@nexora/auth/server";
 import { getAllProducts } from "@nexora/registry";
-import { getGrowthAnalytics } from "./actions";
+import { getGrowthAnalytics, getGrowthRevenueOverview } from "./actions";
 
 export const metadata: Metadata = {
   title: "Growth",
@@ -20,7 +20,7 @@ const modules: GrowthModule[] = [
     name: "Products",
     description: "Portfolio context, ICP, positioning and approved product claims.",
     status: "Available",
-    href: "/products",
+    href: "/growth/products",
   },
   {
     name: "Campaigns",
@@ -48,15 +48,60 @@ const modules: GrowthModule[] = [
     href: "/growth/analytics",
   },
   {
+    name: "Revenue Intelligence",
+    description:
+      "Inspect verified Stripe invoice-paid records and gross paid totals, grouped by currency.",
+    status: "Available",
+    href: "/growth/revenue",
+  },
+  {
     name: "Acquisition & Leads",
     description: "Register organisation-owned leads with consent provenance and UTM touchpoints.",
     status: "Available",
     href: "/growth/leads",
   },
   {
+    name: "Customer Intelligence",
+    description: "Manage customer segments, buyer personas, pain points and buying signals.",
+    status: "Available",
+    href: "/growth/customer-intelligence",
+  },
+  {
+    name: "Product–Segment Fit",
+    description: "Compare product fit with segment needs and documented evidence.",
+    status: "Available",
+    href: "/growth/product-fit",
+  },
+  {
+    name: "Strategy Intelligence",
+    description:
+      "Generate explainable strategy hypotheses with an AI agent, evidence snapshots and human review.",
+    status: "Available",
+    href: "/growth/strategy",
+  },
+  {
+    name: "Experimentation",
+    description: "Design approval-gated growth experiments and record measured outcomes.",
+    status: "Available",
+    href: "/growth/experiments",
+  },
+  {
+    name: "Integration Hub",
+    description: "Manage provider inventory and organisation-scoped integration setup requests.",
+    status: "Available",
+    href: "/growth/integrations",
+  },
+  {
+    name: "Workflow Runtime",
+    description: "Inspect workflow queues, worker leases, retries and dead-letter runs.",
+    status: "Available",
+    href: "/growth/automation",
+  },
+  {
     name: "Reports",
-    description: "Generate reproducible weekly and monthly growth snapshots.",
-    status: "Next",
+    description: "Generate immutable weekly, monthly and custom-period growth snapshots.",
+    status: "Available",
+    href: "/growth/reports",
   },
 ];
 
@@ -73,7 +118,10 @@ function MetricCard({ label, value, note }: { label: string; value: string; note
 export default async function GrowthPage() {
   await requireOrg();
   const products = getAllProducts();
-  const analytics = await getGrowthAnalytics();
+  const [analytics, revenue] = await Promise.all([
+    getGrowthAnalytics(),
+    getGrowthRevenueOverview(),
+  ]);
   const activeCampaigns =
     analytics.campaigns.byStatus.find((row) => row.status === "active")?.count ?? 0;
 
@@ -111,9 +159,9 @@ export default async function GrowthPage() {
           note="Awaiting review"
         />
         <MetricCard
-          label="Attributed revenue"
-          value="—"
-          note="Billing and attribution sources not connected"
+          label="Paid invoices"
+          value={String(revenue.totalInvoices)}
+          note="Gross Stripe invoice ledger · currencies separate"
         />
       </div>
 

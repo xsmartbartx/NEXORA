@@ -1,6 +1,6 @@
 import Stripe from "stripe";
 import { and, eq } from "drizzle-orm";
-import { db, subscriptions } from "@nexora/database";
+import { db, growthRevenueAdjustments, growthRevenueEvents, subscriptions } from "@nexora/database";
 import { logEvent } from "@nexora/telemetry";
 import { PLANS, type ProductId } from "./plans";
 import {
@@ -54,7 +54,7 @@ function planForStripePrice(stripePriceId: string | undefined): (typeof PLANS)[n
 }
 
 /**
- * The one writer to `subscriptions` (§4.1: Billing feeds Entitlements, it
+ * Billing webhook ingestion. Subscription events feed `subscriptions` (§4.1: Billing feeds Entitlements, it
  * doesn't decide access itself — this function is where that feed lands).
  * One row per (organisation, product): a resubscribe after cancellation
  * updates the same row rather than creating a second one, keyed by
@@ -73,7 +73,248 @@ function planForStripePrice(stripePriceId: string | undefined): (typeof PLANS)[n
  * Checkout Session creation, see checkout.ts) — Stripe has no concept of it
  * on its own.
  */
+type StripeRecord = Record<string, unknown>;
+
+function asRecord(value: unknown): StripeRecord | null {
+  return typeof value === "object" && value !== null ? (value as StripeRecord) : null;
+}
+
+function stripeObjectId(value: unknown): string | null {
+  if (typeof value === "string" && value.length > 0) return value;
+  const object = asRecord(value);
+  return typeof object?.id === "string" && object.id.length > 0 ? object.id : null;
+}
+
+function validOrgId(value: unknown): value is string {
+  return typeof value === "string" && /^org_[A-Za-z0-9]{1,120}$/.test(value);
+}
+
+/**
+ * Store only verified invoice-paid facts. The signed Stripe event is the
+ * source of truth; org ownership is resolved from the known subscription
+ * row or its signed subscription-details metadata when webhook delivery
+ * arrives before the subscription.created event.
+ */
+async function recordPaidInvoice(event: StripeEvent): Promise<void> {
+  const invoice = asRecord(event.data.object);
+  if (!invoice) return;
+
+  const invoiceId = typeof invoice.id === "string" ? invoice.id : null;
+  const customerId = stripeObjectId(invoice.customer);
+  const parent = asRecord(invoice.parent);
+  const subscriptionDetails = asRecord(parent?.subscription_details);
+  const subscriptionId =
+    stripeObjectId(invoice.subscription) ?? stripeObjectId(subscriptionDetails?.subscription);
+  const amountPaid = invoice.amount_paid;
+  const currency = typeof invoice.currency === "string" ? invoice.currency.toLowerCase() : "";
+  const invoiceCreated = invoice.created;
+  const statusTransitions = asRecord(invoice.status_transitions);
+  const paidAt = statusTransitions?.paid_at;
+  const metadata = asRecord(subscriptionDetails?.metadata);
+  const metadataOrgId = metadata?.orgId;
+
+  if (
+    !invoiceId ||
+    !customerId ||
+    !subscriptionId ||
+    !Number.isSafeInteger(amountPaid) ||
+    (amountPaid as number) < 0 ||
+    !/^[a-z]{3}$/.test(currency) ||
+    !Number.isSafeInteger(invoiceCreated) ||
+    typeof event.id !== "string"
+  ) {
+    return;
+  }
+
+  const [subscription] = await db
+    .select({
+      orgId: subscriptions.orgId,
+      stripeCustomerId: subscriptions.stripeCustomerId,
+    })
+    .from(subscriptions)
+    .where(eq(subscriptions.stripeSubscriptionId, subscriptionId))
+    .limit(1);
+
+  if (!subscription) {
+    // Stripe does not guarantee event ordering. Retry an invoice carrying our
+    // signed org marker until the subscription webhook establishes ownership.
+    // Do not write from metadata alone: a purged organisation must not be revived.
+    if (validOrgId(metadataOrgId)) {
+      throw new Error("Stripe subscription mapping is not available yet");
+    }
+    return;
+  }
+  if (subscription.stripeCustomerId !== customerId) return;
+  if (validOrgId(metadataOrgId) && metadataOrgId !== subscription.orgId) return;
+  const orgId = subscription.orgId;
+
+  const paidAtSeconds =
+    typeof paidAt === "number" && Number.isSafeInteger(paidAt) && paidAt > 0
+      ? paidAt
+      : event.created;
+  const billingReason = typeof invoice.billing_reason === "string" ? invoice.billing_reason : null;
+
+  const [recorded] = await db
+    .insert(growthRevenueEvents)
+    .values({
+      orgId,
+      stripeEventId: event.id,
+      stripeInvoiceId: invoiceId,
+      stripeSubscriptionId: subscriptionId,
+      stripeCustomerId: customerId,
+      amountPaidMinor: amountPaid as number,
+      currency,
+      billingReason,
+      invoiceCreatedAt: new Date((invoiceCreated as number) * 1000),
+      paidAt: new Date(paidAtSeconds * 1000),
+    })
+    .onConflictDoNothing()
+    .returning({ id: growthRevenueEvents.id });
+
+  if (recorded) {
+    await logEvent({
+      orgId,
+      actorId: "stripe-webhook",
+      action: "billing.invoice_paid.recorded",
+      resourceType: "growth_revenue_event",
+      resourceId: recorded.id,
+      metadata: {
+        amountPaidMinor: amountPaid,
+        currency,
+        billingReason,
+      },
+    }).catch(() => {});
+  }
+}
+
+/**
+ * Append refund/credit-note facts only after resolving their invoice to an
+ * already verified NEXORA paid-invoice row. Credit notes are informational
+ * adjustments and are never added to cash refunds; the dashboard must keep
+ * these categories separate to avoid double subtraction.
+ */
+async function recordRevenueAdjustment(input: {
+  event: StripeEvent;
+  objectId: string;
+  invoiceId: string;
+  type: "refund" | "credit_note";
+  amount: unknown;
+  currency: unknown;
+  status: "succeeded" | "pending" | "issued" | "void";
+  occurredAt: unknown;
+}): Promise<void> {
+  const { event, objectId, invoiceId, type, status } = input;
+  const amount = input.amount;
+  const currency = typeof input.currency === "string" ? input.currency.toLowerCase() : "";
+  const occurredAt =
+    typeof input.occurredAt === "number" && Number.isSafeInteger(input.occurredAt)
+      ? input.occurredAt
+      : event.created;
+  if (
+    !invoiceId ||
+    !objectId ||
+    !Number.isSafeInteger(amount) ||
+    (amount as number) < 0 ||
+    !/^[a-z]{3}$/.test(currency) ||
+    typeof event.id !== "string"
+  )
+    return;
+
+  const [invoice] = await db
+    .select({
+      orgId: growthRevenueEvents.orgId,
+      currency: growthRevenueEvents.currency,
+    })
+    .from(growthRevenueEvents)
+    .where(eq(growthRevenueEvents.stripeInvoiceId, invoiceId))
+    .limit(1);
+  // Never infer ownership from untrusted IDs or metadata. If the paid invoice
+  // has not arrived yet, ignore this adjustment; Stripe will redeliver the
+  // original event only when configured to do so, so reconciliation is manual.
+  if (!invoice || invoice.currency !== currency) return;
+
+  const [recorded] = await db
+    .insert(growthRevenueAdjustments)
+    .values({
+      orgId: invoice.orgId,
+      stripeEventId: `${event.id}:${objectId}`,
+      stripeObjectId: objectId,
+      stripeInvoiceId: invoiceId,
+      adjustmentType: type,
+      status,
+      amountMinor: amount as number,
+      currency,
+      occurredAt: new Date(occurredAt * 1000),
+    })
+    .onConflictDoNothing()
+    .returning({ id: growthRevenueAdjustments.id });
+
+  if (recorded) {
+    await logEvent({
+      orgId: invoice.orgId,
+      actorId: "stripe-webhook",
+      action: `billing.${type === "refund" ? "refund" : "credit_note"}.recorded`,
+      resourceType: "growth_revenue_adjustment",
+      resourceId: recorded.id,
+      metadata: { amountMinor: amount, currency, status },
+    }).catch(() => {});
+  }
+}
+
+async function recordRefundedCharge(event: StripeEvent): Promise<void> {
+  const charge = asRecord(event.data.object);
+  const invoiceId = stripeObjectId(charge?.invoice);
+  const refunds = asRecord(charge?.refunds);
+  const data = Array.isArray(refunds?.data) ? refunds.data : [];
+  for (const rawRefund of data) {
+    const refund = asRecord(rawRefund);
+    if (!refund || (refund.status !== "succeeded" && refund.status !== "pending")) continue;
+    const refundId = typeof refund.id === "string" ? refund.id : null;
+    if (!refundId) continue;
+    await recordRevenueAdjustment({
+      event,
+      objectId: refundId,
+      invoiceId: invoiceId ?? "",
+      type: "refund",
+      amount: refund.amount,
+      currency: refund.currency ?? charge?.currency,
+      status: refund.status,
+      occurredAt: refund.created,
+    });
+  }
+}
+
+async function recordCreditNote(event: StripeEvent): Promise<void> {
+  const creditNote = asRecord(event.data.object);
+  const invoiceId = stripeObjectId(creditNote?.invoice);
+  const creditNoteId = typeof creditNote?.id === "string" ? creditNote.id : null;
+  if (!creditNoteId) return;
+  await recordRevenueAdjustment({
+    event,
+    objectId: creditNoteId,
+    invoiceId: invoiceId ?? "",
+    type: "credit_note",
+    amount: creditNote?.total,
+    currency: creditNote?.currency,
+    status: creditNote?.status === "void" ? "void" : "issued",
+    occurredAt: creditNote?.created,
+  });
+}
+
 export async function applySubscriptionEvent(event: StripeEvent): Promise<void> {
+  if (event.type === "charge.refunded") {
+    await recordRefundedCharge(event);
+    return;
+  }
+  if (event.type === "credit_note.created" || event.type === "credit_note.voided") {
+    await recordCreditNote(event);
+    return;
+  }
+
+  if (event.type === "invoice.paid") {
+    await recordPaidInvoice(event);
+    return;
+  }
   if (!event.type.startsWith("customer.subscription.")) return;
 
   const subscription = event.data.object as Stripe.Subscription;
