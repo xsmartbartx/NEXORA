@@ -1478,6 +1478,14 @@
     }
   }
 
+  /*
+   * Dark theme: the footer's grey scope becomes ink, a step lighter than the
+   * page, which alone is too faint an edge; a hairline sets it off.
+   */
+  [data-nx-theme="dark"] .nx-footer {
+    border-top: 1px solid hsl(var(--nx-hairline));
+  }
+
   @media (max-width: 639.98px) {
     .nx-footer__bottom {
       flex-direction: column;
