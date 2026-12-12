@@ -44,7 +44,8 @@ How it is built:
 - **Tokens sit behind explicit `data-nx-surface` scopes** (`light`, `grey`, `dark`, `ink`). A section
   is dark because it says so; every token is redeclared per scope so nested content is right.
 - **No `prefers-color-scheme` switching.** A dark console is a deliberate per-app setting
-  (`data-nx-surface="ink"` on the app root), offered first in AUREX only.
+  (`data-nx-surface="ink"` on the app root), offered first in AUREX only. (Amended by ADR-0019: the
+  visitor may now choose Light, Dark or System; Light stays the default.)
 - **Inter Variable is self-hosted** (SIL OFL 1.1, from `@fontsource-variable/inter`): Next apps load
   it with `next/font/local`; plain-CSS products serve the files from their own origin
   (`fonts.css`). No third-party font requests, so strict CSPs pass.
