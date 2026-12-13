@@ -73,7 +73,10 @@ export function checkRelayLimits(input: RelayRequest): string | null {
     return `Model "${input.model}" is not available. Allowed: ${allowed.join(", ")}.`;
   }
   const maxOutput = numberFromEnv("GATEWAY_MAX_OUTPUT_TOKENS", 1024);
-  if (input.max_tokens !== undefined && !(input.max_tokens >= 1 && input.max_tokens <= maxOutput)) {
+  if (
+    input.max_tokens !== undefined &&
+    !(Number.isInteger(input.max_tokens) && input.max_tokens >= 1 && input.max_tokens <= maxOutput)
+  ) {
     return `"max_tokens" must be between 1 and ${maxOutput}.`;
   }
   const maxInput = numberFromEnv("GATEWAY_MAX_INPUT_CHARS", 100_000);

@@ -27,10 +27,12 @@ function hashKey(key: string): string {
  * compares against or logs the raw key.
  */
 export async function authenticateApiKey(request: Request): Promise<ApiKeyAuthResult> {
-  const header = request.headers.get("authorization") ?? "";
-  const [scheme, token] = header.split(" ");
+  const header = (request.headers.get("authorization") ?? "").trim();
+  // The auth scheme is case-insensitive (RFC 9110 §11.1) and may be followed by
+  // more than one space; anything after the token is malformed, not ignored.
+  const [scheme, token, ...rest] = header.split(/\s+/);
 
-  if (scheme !== "Bearer" || !token) {
+  if (scheme?.toLowerCase() !== "bearer" || !token || rest.length > 0) {
     return {
       ok: false,
       status: 401,
