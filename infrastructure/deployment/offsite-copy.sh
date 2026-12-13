@@ -9,13 +9,20 @@
 # Setup (owner, once; nothing here creates accounts or credentials):
 #   1. gpg --import backup-public.asc          (public key only)
 #   2. rclone config                            (a remote for e.g. Hetzner Storage Box or Backblaze B2)
-#   3. /opt/backups/offsite.env, mode 600:
-#        OFFSITE_GPG_RECIPIENT=<key id or e-mail of the public key>
+#   3. /opt/backups/offsite.env, mode 600, owned by the user that runs this script:
+#        OFFSITE_GPG_RECIPIENT=<fingerprint (preferred), key id or e-mail of the public key>
 #        OFFSITE_REMOTE=<rclone remote>:<bucket or folder>/nexora
 #   4. cron, after the nightly backup (03:00) and the Linegist dump (03:30):   0 4 * * * /opt/nexora/infrastructure/deployment/offsite-copy.sh >> /opt/backups/offsite.log 2>&1
 #
 # Two sources are copied: the platform archive, and (if the folder exists) the newest Linegist database dump,
 # which Linegist's own cron writes to LINEGIST_BACKUPS. Linegist files go to "$OFFSITE_REMOTE/linegist/".
+#
+# Before anything is encrypted the recipient is checked and pinned: it must name exactly ONE public key in
+# the keyring (two keys with the same e-mail would otherwise let gpg pick either), that key must be usable
+# for encryption (not expired, not revoked), and its private half must NOT be on this host. Every archive
+# is then encrypted to that key's full fingerprint, and the output is checked to be an OpenPGP message
+# addressed to that key before it is uploaded. The config file is sourced, so it must not be writable by
+# anyone but its owner.
 #
 # Idempotent: an archive already listed in the state file is skipped. A failed run exits non-zero
 # and does not advance the heartbeat.
@@ -33,12 +40,36 @@ fail() {
 }
 
 [[ -r "$CONFIG" ]] || fail "$CONFIG is missing; see the setup notes at the top of this script"
+# The file is sourced (run as shell code), so whoever can write it runs code as this user.
+[[ -O "$CONFIG" ]] || fail "$CONFIG must be owned by $(id -un)"
+[[ -z "$(find "$CONFIG" -maxdepth 0 -perm /022)" ]] \
+  || fail "$CONFIG is writable by group or others; chmod 600 it"
 # shellcheck source=/dev/null
 source "$CONFIG"
 [[ -n "${OFFSITE_GPG_RECIPIENT:-}" ]] || fail "OFFSITE_GPG_RECIPIENT is not set in $CONFIG"
 [[ -n "${OFFSITE_REMOTE:-}" ]] || fail "OFFSITE_REMOTE is not set in $CONFIG"
 command -v gpg >/dev/null || fail "gpg is not installed"
 command -v rclone >/dev/null || fail "rclone is not installed"
+
+# Resolve the recipient to exactly one public key and pin its fingerprint.
+recipient="${OFFSITE_GPG_RECIPIENT// /}"
+listing="$(gpg --batch --with-colons --fixed-list-mode --list-keys -- "$recipient" 2>/dev/null)" \
+  || fail "no public key for $OFFSITE_GPG_RECIPIENT in the keyring; gpg --import it first"
+keys="$(printf '%s\n' "$listing" | grep -c '^pub:' || true)"
+[[ "$keys" == 1 ]] \
+  || fail "$OFFSITE_GPG_RECIPIENT matches $keys public keys; set OFFSITE_GPG_RECIPIENT to the full fingerprint"
+# Field 12 of the pub line: an upper-case E means the key as a whole can encrypt right now
+# (gpg leaves it out for an expired or revoked key, or one with no valid encryption subkey).
+[[ "$(printf '%s\n' "$listing" | awk -F: '$1 == "pub" { print $12 }')" == *E* ]] \
+  || fail "the key for $OFFSITE_GPG_RECIPIENT cannot encrypt (expired, revoked or no encryption subkey)"
+OFFSITE_FPR="$(printf '%s\n' "$listing" | awk -F: '$1 == "fpr" { print $10; exit }')"
+[[ "$OFFSITE_FPR" =~ ^[0-9A-F]{40}([0-9A-F]{24})?$ ]] || fail "could not read the fingerprint of $OFFSITE_GPG_RECIPIENT"
+# The design promise is that this host cannot read its own off-site copies.
+if gpg --batch --with-colons --list-secret-keys -- "$OFFSITE_FPR" >/dev/null 2>&1; then
+  fail "the private key $OFFSITE_FPR is on this host; remove it (keep it offline), the copies must not be readable here"
+fi
+# Key ids the encrypted output may be addressed to: the primary key and its subkeys (long ids).
+OFFSITE_KEYIDS="$(printf '%s\n' "$listing" | awk -F: '$1 == "pub" || $1 == "sub" { print $5 }')"
 
 touch "$STATE"
 copied=0
@@ -66,8 +97,24 @@ copy_latest() {
   target="$OFFSITE_REMOTE/${sub:+$sub/}$name.gpg"
 
   # --encrypt with a recipient: public-key only, no passphrase on this host, no way to decrypt here.
-  gpg --batch --yes --trust-model always --encrypt --recipient "$OFFSITE_GPG_RECIPIENT" \
+  # The recipient is the pinned fingerprint (so --trust-model always cannot pick a look-alike key) and
+  # --no-encrypt-to drops any extra recipient a gpg.conf on this host might add. The archives are
+  # already gzip-compressed, so gpg's own compression would only cost CPU.
+  gpg --batch --yes --trust-model always --no-encrypt-to --compress-algo none \
+    --encrypt --recipient "$OFFSITE_FPR" \
     --output "$encrypted" "$latest" || fail "encryption failed"
+
+  # Never upload something that is not ciphertext for our key: an empty file, or plaintext from a
+  # misbehaving gpg wrapper, would otherwise be uploaded and recorded as a good copy.
+  [[ -s "$encrypted" ]] || fail "encryption produced an empty file"
+  local addressed
+  addressed="$(gpg --batch --list-packets -- "$encrypted" 2>/dev/null \
+    | sed -n 's/.*pubkey enc packet:.* keyid \([0-9A-Fa-f]*\).*/\1/p' | tr 'a-f' 'A-F')" || true
+  [[ -n "$addressed" ]] || fail "the encrypted file is not an OpenPGP message for a public key"
+  local id
+  while read -r id; do
+    grep -qxF "$id" <<<"$OFFSITE_KEYIDS" || fail "the encrypted file is addressed to an unexpected key $id"
+  done <<<"$addressed"
 
   rclone copyto "$encrypted" "$target" || fail "upload failed"
 
@@ -77,7 +124,7 @@ copy_latest() {
   [[ "$sent" == "$remote_size" ]] || fail "size mismatch after upload (sent $sent, remote ${remote_size:-unknown})"
 
   echo "${sub:+$sub/}$name" >> "$STATE"
-  echo "$(date -u) OFFSITE OK ${sub:+$sub/}$name -> $OFFSITE_REMOTE ($sent bytes, encrypted)"
+  echo "$(date -u) OFFSITE OK ${sub:+$sub/}$name -> $OFFSITE_REMOTE ($sent bytes, encrypted to $OFFSITE_FPR)"
 }
 
 status=0
