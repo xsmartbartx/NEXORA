@@ -12,6 +12,7 @@ parallel content store or migration is introduced.
 
 - Content Studio lists each content item once and shows its latest version.
 - The version history lists immutable version identifiers and creation timestamps.
+- Content Studio provides a bounded line-by-line comparison between the latest and immediately previous versions (up to 400 lines per version).
 - Editing starts from the latest body and saves a new version; an existing version is
   never overwritten.
 - Version allocation is serialised per organisation/content item with a PostgreSQL
@@ -31,7 +32,7 @@ parallel content store or migration is introduced.
 - Archived content cannot be revised.
 - Revision body is validated and capped at 50,000 characters.
 - No publishing, scheduling, email delivery, CRM sync or n8n execution is triggered.
-- This slice does not yet include a visual side-by-side diff or structured source-evidence
+- This slice does not yet include a side-by-side historical version selector or structured source-evidence
   editor; those remain subsequent G8 work.
 
 ## Acceptance checks
