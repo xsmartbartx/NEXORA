@@ -1000,6 +1000,11 @@
     border-top: 1px solid hsl(var(--nx-hairline));
   }
 
+  .nx-sheet__theme {
+    display: flex;
+    justify-content: center;
+  }
+
   @media (min-width: 1024px) {
     .nx-sheet {
       display: none;
@@ -1451,6 +1456,38 @@
     font-weight: 500;
   }
 
+  /*
+   * The top bar's compact switch (ThemeSwitch icons): 16px icons in 28px square options, each
+   * named by a tooltip and a visually hidden label. From 640px; below that the bar has room only
+   * for search and the menu, and the footer's switch is the one on the page.
+   */
+  .nx-theme.is-icons .nx-theme__opt {
+    width: 28px;
+    min-height: 28px;
+    padding: 0;
+    color: hsl(var(--nx-fg-muted));
+  }
+
+  .nx-theme.is-icons .nx-theme__opt:hover,
+  .nx-theme.is-icons .nx-theme__opt:has(> :checked) {
+    color: hsl(var(--nx-fg));
+  }
+
+  .nx-theme.is-icons svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  :root[data-nx-theme] .nx-topbar .nx-theme {
+    display: none;
+  }
+
+  @media (min-width: 640px) {
+    :root[data-nx-theme] .nx-topbar .nx-theme {
+      display: inline-flex;
+    }
+  }
+
   /* The radio itself is invisible, so its label carries the focus ring. */
   .nx-theme__opt:has(> :focus-visible) {
     outline: var(--nx-focus-width) solid hsl(var(--nx-focus));
@@ -1475,6 +1512,11 @@
       height: auto;
       margin-right: var(--nx-space-1-5);
       opacity: 1;
+    }
+
+    .nx-theme.is-icons .nx-theme__opt {
+      width: auto;
+      padding: 0 var(--nx-space-1-5);
     }
 
     .nx-theme__opt:has(> :checked) {

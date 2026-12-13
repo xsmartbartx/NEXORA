@@ -21,7 +21,9 @@ choose, and a choice made on onenexora.com did not reach them.
    had a switch, so nothing changes for anyone who never chooses. `readThemeChoice` takes the
    fallback as a parameter; the sites keep `"light"`.
 3. **The switch is in the shell's header** (`ThemeToggle`) unless the app passes `AppShell` a
-   `footer`, which then carries the switch (Console), so no page shows two. It sits between the environment badge and the
+   `footer`, which then carries the switch (Console), so no app page shows two. (The sites show
+   one in the top bar and one in the footer since the ADR-0019 amendment; Account's sign-in pages
+   use the site bar and footer.) It sits between the environment badge and the
    organisation switcher: three icon radios (sun, moon, monitor) in a fieldset whose legend,
    "Theme", is visually hidden, each with a visible title and a screen-reader label. It shares its
    state and cookie code with the footer switch through `useThemeChoice`

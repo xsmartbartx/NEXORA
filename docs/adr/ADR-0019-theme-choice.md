@@ -26,6 +26,15 @@ that share one chrome, and the approved light design must not change for anyone 
    radios themselves show). Options are 24px tall (WCAG 2.5.8), the checked one is a raised pill
    with a `--nx-control-border` outline (3.14:1 or more against the track) and a visible focus ring.
    It is a client island (`ThemeSwitch`) inside the server-rendered footer.
+
+   Amended 2026-12-13 at the owner's request: the top bar carries the switch too, so it can be
+   found without scrolling. From 640px it sits between search and "Sign in" as a compact form of
+   the same control (`ThemeSwitch icons`): a sun, a moon and a monitor in 28px options, each with a
+   tooltip and a visually hidden label. Below 640px the bar has room only for search and the menu,
+   so the switch is at the foot of the menu sheet instead. Both switches share one store, so a
+   choice in one moves the other; `GlobalBar` and `GlobalFooter` take the page's fallback
+   (`themeFallback`), System on Account's sign-in pages (ADR-0020).
+
 3. **The choice is a cookie**, `nx-theme=light|dark|system`: `Path=/`, `Max-Age` one year,
    `SameSite=Lax`, `Secure` on https. On the apex host or any subdomain of it the cookie has
    `Domain=<apex host>`, so one choice holds on onenexora.com, docs., developers. and every NEXORA

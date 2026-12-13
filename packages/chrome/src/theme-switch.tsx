@@ -2,9 +2,8 @@
 
 import { useId } from "react";
 import { themeChoices, type ThemeChoice } from "./theme";
+import { ThemeIcon, themeLabels as labels } from "./theme-icons";
 import { useThemeChoice } from "./use-theme-choice";
-
-const labels: Record<ThemeChoice, string> = { light: "Light", dark: "Dark", system: "System" };
 
 /**
  * The theme switch in the footer's bottom row: Light, Dark and System as a compact segmented
@@ -19,22 +18,28 @@ const labels: Record<ThemeChoice, string> = { light: "Light", dark: "Dark", syst
  *
  * `fallback` is what no saved choice means on this page, and must match the head script's
  * (`<ThemeScript fallback=... />`): Light on the sites, System in the apps (ADR-0020).
+ *
+ * `icons` is the top bar's compact form: the same radios with a sun, a moon and a monitor, each
+ * named by a tooltip and a visually hidden label. The bar's and the footer's switch share one
+ * store, so choosing in one moves the other.
  */
 export function ThemeSwitch({
   apexHost,
   fallback = "light",
+  icons: iconOnly = false,
 }: {
   apexHost?: string;
   fallback?: ThemeChoice;
+  icons?: boolean;
 }) {
   const [choice, setChoice] = useThemeChoice({ apexHost, fallback });
   const name = useId();
 
   return (
-    <fieldset className="nx-theme">
+    <fieldset className={iconOnly ? "nx-theme is-icons" : "nx-theme"}>
       <legend className="visually-hidden">Theme</legend>
       {themeChoices.map((value) => (
-        <label className="nx-theme__opt" key={value}>
+        <label className="nx-theme__opt" key={value} title={iconOnly ? labels[value] : undefined}>
           <input
             className="nx-theme__input"
             type="radio"
@@ -43,7 +48,14 @@ export function ThemeSwitch({
             checked={choice === value}
             onChange={() => setChoice(value)}
           />
-          {labels[value]}
+          {iconOnly ? (
+            <>
+              <ThemeIcon choice={value} />
+              <span className="visually-hidden">{labels[value]}</span>
+            </>
+          ) : (
+            labels[value]
+          )}
         </label>
       ))}
     </fieldset>

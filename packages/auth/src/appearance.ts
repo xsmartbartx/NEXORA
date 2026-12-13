@@ -15,11 +15,30 @@ import type { ClerkAppearanceTheme } from "@clerk/shared/types";
  * `Appearance` was renamed `ClerkAppearanceTheme` in Core 3, moving from
  * the now-deprecated `@clerk/types` to `@clerk/shared/types`.
  */
+const fieldEdge = "0 0 0 1px hsl(var(--nx-control-border, var(--input)))";
+const fieldEdgeHover = "0 0 0 1px hsl(var(--nx-fg-muted, var(--muted-foreground)))";
+const fieldFocus =
+  "0 0 0 1px hsl(var(--nx-focus, var(--ring))), 0 0 0 4px hsl(var(--nx-focus, var(--ring)) / 0.25)";
+
 export const clerkAppearance: ClerkAppearanceTheme = {
   variables: {
     borderRadius: "0.5rem",
   },
   elements: {
     card: "shadow-none border border-border",
+    // Clerk draws field and social-button edges from the border colour at about 11% alpha, which
+    // leaves the email field without a visible edge on either theme (WCAG 1.4.11 wants 3:1).
+    // These use the control border the tokens define for exactly that, and the focus colour;
+    // the fallbacks are @nexora/ui's names, for the apps not yet on @nexora/chrome's tokens.
+    formFieldInput: {
+      boxShadow: fieldEdge,
+      "&:hover": { boxShadow: fieldEdgeHover },
+      "&:focus, &:focus-visible": { boxShadow: fieldFocus },
+    },
+    socialButtonsBlockButton: {
+      boxShadow: fieldEdge,
+      "&:hover": { boxShadow: fieldEdgeHover },
+      "&:focus-visible": { boxShadow: fieldFocus },
+    },
   },
 };

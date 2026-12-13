@@ -702,6 +702,7 @@ export function MobileSheet({
   links,
   signIn,
   console: consoleLink,
+  theme,
 }: {
   id: string;
   wordmark: ReactNode;
@@ -709,6 +710,8 @@ export function MobileSheet({
   links: ReactNode;
   signIn: NavLink;
   console: NavLink;
+  /** The theme switch, under the buttons: below 640px the bar itself has no room for it. */
+  theme?: ReactNode;
 }) {
   const { layer, close } = useBar();
   const isOpen = layer === "sheet";
@@ -815,6 +818,7 @@ export function MobileSheet({
         <a className="btn btn-secondary btn-lg btn-pill btn-block" href={signIn.href}>
           {signIn.label}
         </a>
+        {theme ? <div className="nx-sheet__theme">{theme}</div> : null}
       </div>
     </div>
   );
