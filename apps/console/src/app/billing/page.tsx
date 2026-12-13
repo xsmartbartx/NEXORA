@@ -173,22 +173,36 @@ function limitText(product: ProductId, limit: number | null): string {
   return n;
 }
 
+function planBadge(
+  complimentary: boolean,
+  subscription: Subscription | null,
+): { variant: "brand" | "neutral"; label: string } {
+  if (complimentary) return { variant: "brand", label: "complimentary" };
+  if (subscription) return { variant: "brand", label: subscription.status };
+  return { variant: "neutral", label: "free" };
+}
+
+function planPeriodText(complimentary: boolean, subscription: Subscription | null): string {
+  if (complimentary) return " · granted by NEXORA, no payment needed";
+  if (subscription?.currentPeriodEnd) {
+    return ` · renews ${subscription.currentPeriodEnd.toLocaleDateString()}`;
+  }
+  return "";
+}
+
 function ProductBilling({ data, isOrgAdmin }: { data: ProductBillingData; isOrgAdmin: boolean }) {
   const { product, plan, subscription, tiers, used, complimentary } = data;
   const [feature] = Object.keys(plan.limits);
   const limit = feature ? plan.limits[feature] : null;
+  const badge = planBadge(complimentary, subscription);
+  const periodText = planPeriodText(complimentary, subscription);
+  const canCheckout = isOrgAdmin && !complimentary;
 
   return (
     <div>
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-semibold">{productLabel[product]}</h2>
-        {complimentary ? (
-          <Badge variant="brand">complimentary</Badge>
-        ) : subscription ? (
-          <Badge variant="brand">{subscription.status}</Badge>
-        ) : (
-          <Badge variant="neutral">free</Badge>
-        )}
+        <Badge variant={badge.variant}>{badge.label}</Badge>
       </div>
       <p className="mt-1 text-sm text-muted-foreground">
         {plan.name} plan —{" "}
@@ -199,11 +213,7 @@ function ProductBilling({ data, isOrgAdmin }: { data: ProductBillingData; isOrgA
             : (EXTERNALLY_ENFORCED_PRODUCT_IDS as string[]).includes(product)
               ? `${limit === null ? "unlimited scans" : `${limit} scans / month`} · usage is shown in ${productLabel[product]}`
               : `${used}${limit === null ? "" : ` / ${limit}`} used this period`}
-        {complimentary
-          ? " · granted by NEXORA, no payment needed"
-          : subscription?.currentPeriodEnd
-            ? ` · renews ${subscription.currentPeriodEnd.toLocaleDateString()}`
-            : ""}
+        {periodText}
       </p>
 
       <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
@@ -223,7 +233,7 @@ function ProductBilling({ data, isOrgAdmin }: { data: ProductBillingData; isOrgA
               <p className="mt-1 text-xs text-muted-foreground">{limitText(product, tierLimit)}</p>
               {isCurrent ? (
                 <p className="mt-2 text-xs font-medium text-link">Current</p>
-              ) : isOrgAdmin && !complimentary ? (
+              ) : canCheckout ? (
                 <div className="mt-2">
                   <CheckoutButton plan={tier} />
                 </div>

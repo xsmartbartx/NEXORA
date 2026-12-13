@@ -44,7 +44,9 @@ export function isComplimentaryOrg(
  * (or a new product) is picked up without touching this file.
  */
 export function topPlan(product: ProductId): Plan {
-  return PLAN_CATALOG[product].reduce((best, plan) =>
-    plan.priceCents.month > best.priceCents.month ? plan : best,
+  const [first, ...rest] = PLAN_CATALOG[product];
+  return rest.reduce<Plan>(
+    (best, plan) => (plan.priceCents.month > best.priceCents.month ? plan : best),
+    first!,
   );
 }
