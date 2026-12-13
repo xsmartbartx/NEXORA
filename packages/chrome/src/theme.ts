@@ -30,10 +30,14 @@ const ONE_YEAR = 60 * 60 * 24 * 365;
 /** The cookie as `document.cookie` or a Cookie header lists it: the first valid one wins. */
 export const SAVED_CHOICE = new RegExp(`(?:^|;\\s*)${THEME_COOKIE}=(light|dark|system)(?:;|$)`);
 
-/** The saved choice in a cookie string; Light when there is none or it is not one of the three. */
-export function readThemeChoice(cookies: string): ThemeChoice {
+/**
+ * The saved choice in a cookie string; `fallback` when there is none or it is not one of the
+ * three. The sites default to Light (the approved look); the signed-in apps, which followed the
+ * device before they had a switch, default to System.
+ */
+export function readThemeChoice(cookies: string, fallback: ThemeChoice = "light"): ThemeChoice {
   const saved = SAVED_CHOICE.exec(cookies)?.[1];
-  return saved === "dark" || saved === "system" ? saved : "light";
+  return saved === "light" || saved === "dark" || saved === "system" ? saved : fallback;
 }
 
 export function resolveTheme(choice: ThemeChoice, prefersDark: boolean): Theme {

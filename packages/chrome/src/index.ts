@@ -5,7 +5,7 @@ export { GlobalFooter } from "./global-footer";
 export { LocalNav } from "./local-nav";
 export { ChromeLink } from "./link";
 export { THEME_COOKIE, type Theme, type ThemeChoice } from "./theme";
-export { ThemeScript, themeScript } from "./theme-script";
+export { ThemeScript, appThemeScript, createThemeScript, themeScript } from "./theme-script";
 export { ThemeSwitch } from "./theme-switch";
 export { Icon, IconTile, type IconName } from "./icons";
 export {

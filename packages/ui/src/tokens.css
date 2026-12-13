@@ -5,8 +5,9 @@
  *
  * The palette matches CodeReviewer (codereviewer.onenexora.com): Tailwind's
  * zinc neutrals with an indigo brand (indigo-600, #4f46e5). Dark is the
- * default; the light palette below applies when the visitor's system prefers
- * light, the same way CodeReviewer's `dark:` variants follow the system.
+ * default; the light palette below applies when the visitor chooses Light in
+ * the header's theme switch, or leaves it on System and the device prefers
+ * light.
  * Every component reads these variables only, so both themes need no
  * component changes. Hex equivalents are noted for checking contrast.
  */
@@ -61,8 +62,55 @@
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
 }
 
+/*
+ * The light palette, in two places with the same values (tokens.test.ts holds
+ * them equal): when the visitor chose Light, and when the device prefers light
+ * and the visitor did not choose Dark. `data-nx-theme` on <html> is set before
+ * the first paint by the head script each app's root layout renders
+ * (`appThemeScript` from @nexora/chrome, ADR-0019): it holds the visitor's
+ * Light / Dark / System choice from the `nx-theme` cookie that the shell's
+ * header switch and the sites' footer switch share. Without JavaScript there is
+ * no attribute and the device decides, as before.
+ */
+:root[data-nx-theme="light"] {
+  color-scheme: light;
+
+  --background: 0 0% 100%; /* white */
+  --foreground: 240 5.9% 10%; /* zinc-900 #18181b */
+
+  --card: 0 0% 100%;
+  --card-foreground: 240 5.9% 10%;
+
+  --popover: 0 0% 100%;
+  --popover-foreground: 240 5.9% 10%;
+
+  --primary: 243 75.4% 58.6%; /* indigo-600 */
+  --primary-foreground: 0 0% 100%;
+
+  --link: 243 75.4% 58.6%; /* indigo-600 on white is 6.3:1 */
+
+  --secondary: 240 4.8% 95.9%; /* zinc-100 */
+  --secondary-foreground: 240 5.9% 10%;
+
+  --muted: 240 4.8% 95.9%; /* zinc-100 */
+  --muted-foreground: 240 5.2% 33.9%; /* zinc-600 #52525b */
+
+  --accent: 240 4.8% 95.9%; /* hover surface, zinc-100 */
+  --accent-foreground: 240 5.9% 10%;
+
+  --destructive: 0 72.2% 50.6%; /* red-600 #dc2626; white text on it passes */
+  --destructive-foreground: 0 0% 100%;
+
+  --success: 163 93.5% 24.3%; /* emerald-700 #047857 */
+  --warning: 22.7 82.5% 31.4%; /* amber-800 #92400e: amber-700 fails 4.5:1 on its own badge tint */
+
+  --border: 240 5.9% 90%; /* zinc-200 #e4e4e7 */
+  --input: 240 4.9% 83.9%; /* zinc-300 #d4d4d8 */
+  --ring: 243 75.4% 58.6%;
+}
+
 @media (prefers-color-scheme: light) {
-  :root {
+  :root:not([data-nx-theme="dark"]) {
     color-scheme: light;
 
     --background: 0 0% 100%; /* white */

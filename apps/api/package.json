@@ -13,6 +13,7 @@
     "@clerk/backend": "^3.18.1",
     "@nexora/api-kit": "*",
     "@nexora/billing": "*",
+    "@nexora/chrome": "*",
     "@nexora/database": "*",
     "@nexora/observability": "*",
     "@nexora/registry": "*",

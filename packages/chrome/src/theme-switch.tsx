@@ -1,63 +1,10 @@
 "use client";
 
-import { useId, useLayoutEffect, useSyncExternalStore } from "react";
-import {
-  DARK_QUERY,
-  THEME_ATTRIBUTE,
-  readThemeChoice,
-  resolveTheme,
-  themeChoices,
-  themeCookies,
-  type ThemeChoice,
-} from "./theme";
+import { useId } from "react";
+import { themeChoices, type ThemeChoice } from "./theme";
+import { useThemeChoice } from "./use-theme-choice";
 
 const labels: Record<ThemeChoice, string> = { light: "Light", dark: "Dark", system: "System" };
-
-const listeners = new Set<() => void>();
-
-/** The choice made on this page, so the switch holds it even where cookies are blocked. */
-let chosen: ThemeChoice | null = null;
-
-function notify() {
-  for (const listener of listeners) listener();
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  // A page restored from the back/forward cache reads the cookie again: the choice may have
-  // changed on another page or host meanwhile (the head script re-applies it the same way).
-  function onPageShow(event: PageTransitionEvent) {
-    if (!event.persisted) return;
-    chosen = null;
-    listener();
-  }
-  window.addEventListener("pageshow", onPageShow);
-  return () => {
-    listeners.delete(listener);
-    window.removeEventListener("pageshow", onPageShow);
-  };
-}
-
-function currentChoice(): ThemeChoice {
-  return chosen ?? readThemeChoice(document.cookie);
-}
-
-/** The static HTML cannot know the choice, so no option is checked there; hydration fills it in. */
-function noChoice(): null {
-  return null;
-}
-
-function applyTheme(choice: ThemeChoice) {
-  const prefersDark = window.matchMedia(DARK_QUERY).matches;
-  document.documentElement.setAttribute(THEME_ATTRIBUTE, resolveTheme(choice, prefersDark));
-}
-
-function saveThemeChoice(choice: ThemeChoice, apexHost: string | undefined) {
-  for (const cookie of themeCookies(choice, window.location, apexHost)) document.cookie = cookie;
-  chosen = choice;
-  applyTheme(choice);
-  notify();
-}
 
 /**
  * The theme switch in the footer's bottom row: Light, Dark and System as a compact segmented
@@ -71,15 +18,8 @@ function saveThemeChoice(choice: ThemeChoice, apexHost: string | undefined) {
  * that cannot work.
  */
 export function ThemeSwitch({ apexHost }: { apexHost?: string }) {
-  const choice = useSyncExternalStore(subscribe, currentChoice, noChoice);
+  const [choice, setChoice] = useThemeChoice({ apexHost });
   const name = useId();
-
-  // The head script set the theme before the first paint, so in production this changes nothing.
-  // In development React resets <html>'s attributes when Strict Mode remounts the root layout;
-  // this puts the theme back before that frame is painted.
-  useLayoutEffect(() => {
-    applyTheme(currentChoice());
-  }, []);
 
   return (
     <fieldset className="nx-theme">
@@ -92,7 +32,7 @@ export function ThemeSwitch({ apexHost }: { apexHost?: string }) {
             name={name}
             value={value}
             checked={choice === value}
-            onChange={() => saveThemeChoice(value, apexHost)}
+            onChange={() => setChoice(value)}
           />
           {labels[value]}
         </label>
