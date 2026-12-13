@@ -82,7 +82,10 @@ export async function countOrgEventsByDay(
   action: string,
   since: Date,
 ): Promise<DailyEventCount[]> {
-  const dayBucket = sql`date_trunc('day', ${auditEvents.createdAt})`;
+  // `created_at` is timestamptz: bucket by the UTC day explicitly, so the
+  // result does not depend on the database session's TimeZone setting and
+  // lines up with the UTC days Console's zero-filled series expects.
+  const dayBucket = sql`date_trunc('day', ${auditEvents.createdAt} AT TIME ZONE 'UTC')`;
   const rows = await db
     .select({ day: sql<string>`to_char(${dayBucket}, 'YYYY-MM-DD')`, value: count() })
     .from(auditEvents)

@@ -31,6 +31,7 @@ jobs:
             https://cspm.onenexora.com
             https://api.cspm.onenexora.com/api/healthz
             https://gateway.onenexora.com
+            https://gateway-next-api.onenexora.com/v1/health
             https://vigilo.onenexora.com
             https://vigilo-api.onenexora.com/healthz
             https://neurawall.onenexora.com/readyz
