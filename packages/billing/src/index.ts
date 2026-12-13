@@ -31,7 +31,11 @@ export {
   vigiloPlanFor,
 } from "./vigilo-sync";
 export type { SignatureVerifyResult, StripeEvent } from "./webhook";
-export { createBundleCheckoutSession, createCheckoutSession } from "./checkout";
+export {
+  createBundleCheckoutSession,
+  createCheckoutSession,
+  productsAlreadySubscribed,
+} from "./checkout";
 export type {
   BundleCheckoutItem,
   CreateBundleCheckoutSessionInput,

@@ -2,7 +2,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const inserted: unknown[] = [];
 const updated: { values: unknown; orgId: string; product: string }[] = [];
-let existingRows: { orgId: string; product: string }[] = [];
+let existingRows: {
+  orgId: string;
+  product: string;
+  status?: string;
+  stripeSubscriptionId?: string;
+}[] = [];
 const syncVigiloPlan = vi.fn(async (_input: { orgId: string; planId: string }) => "synced");
 const syncCodeReviewerPlan = vi.fn(
   async (_input: { orgId: string; planId: string; asOf: number }) => "synced",
@@ -25,23 +30,43 @@ vi.mock("./codereviewer-sync", async (importOriginal) => ({
 }));
 
 vi.mock("@nexora/database", () => ({
-  subscriptions: { orgId: "orgId", product: "product" },
+  subscriptions: {
+    orgId: "orgId",
+    product: "product",
+    status: "status",
+    stripeSubscriptionId: "stripeSubscriptionId",
+  },
   db: {
     select: () => ({
       from: () => ({
-        where: (cond: { orgId?: string; product?: string }) => ({
-          limit: () =>
-            Promise.resolve(
-              existingRows.some((r) => r.orgId === cond.orgId && r.product === cond.product)
-                ? [{ id: "existing-row" }]
-                : [],
-            ),
-        }),
+        where: (cond: { orgId?: string; product?: string; stripeSubscriptionId?: string }) => {
+          const rows = existingRows
+            .map((r) => ({
+              id: "existing-row",
+              status: "active",
+              stripeSubscriptionId: "sub_test123",
+              ...r,
+            }))
+            .filter(
+              (r) =>
+                r.orgId === cond.orgId &&
+                (cond.product === undefined || r.product === cond.product) &&
+                (cond.stripeSubscriptionId === undefined ||
+                  r.stripeSubscriptionId === cond.stripeSubscriptionId),
+            );
+          return Object.assign(Promise.resolve(rows), {
+            limit: () => Promise.resolve(rows.slice(0, 1)),
+          });
+        },
       }),
     }),
     update: () => ({
       set: (values: unknown) => ({
         where: (cond: { orgId: string; product: string }) => {
+          const row = existingRows.find(
+            (r) => r.orgId === cond.orgId && r.product === cond.product,
+          );
+          if (row) Object.assign(row, values);
           updated.push({ values, orgId: cond.orgId, product: cond.product });
           return Promise.resolve();
         },
@@ -210,6 +235,87 @@ describe("applySubscriptionEvent", () => {
 
     expect(inserted).toHaveLength(0);
     expect(updated).toHaveLength(0);
+  });
+
+  it("marks a product taken off a bundle subscription as canceled", async () => {
+    existingRows = [
+      { orgId: "org_bundle", product: "sentinel" },
+      { orgId: "org_bundle", product: "cspm" },
+    ];
+
+    const event = fakeSubscriptionEvent("customer.subscription.updated", "org_bundle", [
+      { priceId: "price_sentinel_pro" },
+    ]);
+
+    await applySubscriptionEvent(event);
+
+    expect(updated).toHaveLength(2);
+    expect(updated[0]).toMatchObject({ product: "sentinel", values: { status: "active" } });
+    expect(updated[1]).toMatchObject({ product: "cspm", values: { status: "canceled" } });
+  });
+
+  it("leaves a product alone that another subscription bills", async () => {
+    existingRows = [
+      { orgId: "org_bundle", product: "sentinel" },
+      { orgId: "org_bundle", product: "cspm", stripeSubscriptionId: "sub_other" },
+    ];
+
+    const event = fakeSubscriptionEvent("customer.subscription.updated", "org_bundle", [
+      { priceId: "price_sentinel_pro" },
+    ]);
+
+    await applySubscriptionEvent(event);
+
+    expect(updated.map((u) => u.product)).toEqual(["sentinel"]);
+  });
+
+  it("does not let an old subscription's late deletion downgrade a resubscribed product", async () => {
+    existingRows = [
+      { orgId: "org_x", product: "sentinel", status: "active", stripeSubscriptionId: "sub_new" },
+    ];
+
+    const event = fakeSubscriptionEvent(
+      "customer.subscription.deleted",
+      "org_x",
+      [{ priceId: "price_sentinel_pro" }],
+      "canceled",
+    );
+
+    await applySubscriptionEvent(event);
+
+    expect(updated).toHaveLength(0);
+    expect(inserted).toHaveLength(0);
+  });
+
+  it("still applies a deletion of the subscription the row follows", async () => {
+    existingRows = [{ orgId: "org_x", product: "sentinel", status: "active" }];
+
+    const event = fakeSubscriptionEvent(
+      "customer.subscription.deleted",
+      "org_x",
+      [{ priceId: "price_sentinel_pro" }],
+      "canceled",
+    );
+
+    await applySubscriptionEvent(event);
+
+    expect(updated).toHaveLength(1);
+    expect(updated[0]!.values).toMatchObject({ status: "canceled" });
+  });
+
+  it("tells Vigilo Free when it is taken off a subscription", async () => {
+    existingRows = [
+      { orgId: "org_v", product: "sentinel" },
+      { orgId: "org_v", product: "vigilo" },
+    ];
+
+    const event = fakeSubscriptionEvent("customer.subscription.updated", "org_v", [
+      { priceId: "price_sentinel_pro" },
+    ]);
+
+    await applySubscriptionEvent(event);
+
+    expect(syncVigiloPlan).toHaveBeenCalledWith({ orgId: "org_v", planId: "free" });
   });
 
   describe("NeuraWall (Core owns the subscription of a linked installation)", () => {

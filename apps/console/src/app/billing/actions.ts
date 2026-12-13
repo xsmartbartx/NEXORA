@@ -7,9 +7,11 @@ import {
   createCheckoutSession,
   createPortalSession,
   getOrgStripeCustomerId,
+  getOrgSubscriptions,
   getPlan,
   isBundleProductId,
   isProductId,
+  productsAlreadySubscribed,
   type BundleCheckoutItem,
   type NativeProductId,
 } from "@nexora/billing";
@@ -41,7 +43,21 @@ export async function startCheckout(formData: FormData): Promise<void> {
   if (!priceId)
     throw new Error(`No Stripe price configured for ${product} ${tierRaw} (${interval}).`);
 
-  const existingStripeCustomerId = await getOrgStripeCustomerId(orgId);
+  // Already paying for this product: a new checkout would add a second
+  // Stripe Subscription and bill it twice. A plan change belongs in the
+  // Customer Portal, which swaps the price on the existing subscription.
+  const rows = await getOrgSubscriptions(orgId);
+  if (productsAlreadySubscribed(rows, [product]).length > 0) {
+    const existing = rows.find((row) => row.product === product)!;
+    redirect(
+      await createPortalSession({
+        customerId: existing.stripeCustomerId,
+        returnUrl: `${consoleUrl}/billing`,
+      }),
+    );
+  }
+
+  const existingStripeCustomerId = rows[0]?.stripeCustomerId ?? null;
 
   const url = await createCheckoutSession({
     orgId,
@@ -114,8 +130,19 @@ export async function startBundleCheckout(formData: FormData): Promise<void> {
     throw new Error("Each product can only appear once in a bundle.");
   }
 
+  const rows = await getOrgSubscriptions(orgId);
+  const alreadySubscribed = productsAlreadySubscribed(
+    rows,
+    items.map((item) => item.product),
+  );
+  if (alreadySubscribed.length > 0) {
+    throw new Error(
+      `This organisation already pays for ${alreadySubscribed.join(", ")}. Change that plan under Billing → Manage subscription, then build the bundle from the other products.`,
+    );
+  }
+
   const couponId = couponIdForProductCount(items.length);
-  const existingStripeCustomerId = await getOrgStripeCustomerId(orgId);
+  const existingStripeCustomerId = rows[0]?.stripeCustomerId ?? null;
 
   const url = await createBundleCheckoutSession({
     orgId,

@@ -86,3 +86,21 @@ export async function createBundleCheckoutSession(
   }
   return session.url;
 }
+
+/**
+ * Statuses under which Stripe still bills (or will retry billing) a
+ * subscription. A second checkout for a product in one of these would open a
+ * second Stripe Subscription next to the first, and the customer would pay
+ * for the product twice while only the newer one is recorded.
+ */
+const BILLABLE_STATUSES = new Set(["active", "trialing", "past_due", "unpaid", "incomplete"]);
+
+/** Which of `products` this organisation already pays for, so a new checkout for them must go through the Customer Portal (plan change) instead. */
+export function productsAlreadySubscribed(
+  rows: { product: string; status: string }[],
+  products: readonly ProductId[],
+): ProductId[] {
+  return products.filter((product) =>
+    rows.some((row) => row.product === product && BILLABLE_STATUSES.has(row.status)),
+  );
+}

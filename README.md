@@ -181,9 +181,10 @@ in-memory, per-instance limiter this section used to describe.
 [`packages/database/README.md`](packages/database/README.md) for
 migrations). `apps/console` needs `STRIPE_SECRET_KEY` to create real
 Checkout Sessions, and `apps/api` needs `STRIPE_WEBHOOK_SECRET` to verify
-and process subscription events — both apps also need `STRIPE_PRICE_ID_PRO` and
-`STRIPE_PRICE_ID_PRO_YEARLY` set to the "NEXORA Pro" product's monthly
-($29) and yearly ($290) Price ids, created in the Stripe dashboard first. Until configured, every
+and process subscription events — both apps also need the same
+`STRIPE_PRICE_ID_<PRODUCT>_<TIER>` (and `_YEARLY`) Price ids, one per paid
+plan in `packages/billing/src/plans.ts`, created in the Stripe dashboard
+first (the full list is in each app's `.env.example`). Until configured, every
 protected route across every app renders a clear "Setup required" or "not
 reachable" message instead of crashing — this is what a fresh local
 checkout looks like; production has all of this already set.
