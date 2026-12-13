@@ -84,6 +84,12 @@ const modules: GrowthModule[] = [
     href: "/growth/integrations",
   },
   {
+    name: "Workflow Runtime",
+    description: "Inspect workflow queues, worker leases, retries and dead-letter runs.",
+    status: "Available",
+    href: "/growth/automation",
+  },
+  {
     name: "Reports",
     description: "Generate immutable weekly, monthly and custom-period growth snapshots.",
     status: "Available",
