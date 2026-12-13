@@ -16,9 +16,18 @@ const labels: Record<ThemeChoice, string> = { light: "Light", dark: "Dark", syst
  *
  * Hidden until the head script has run (chrome.css), so without JavaScript there is no control
  * that cannot work.
+ *
+ * `fallback` is what no saved choice means on this page, and must match the head script's
+ * (`<ThemeScript fallback=... />`): Light on the sites, System in the apps (ADR-0020).
  */
-export function ThemeSwitch({ apexHost }: { apexHost?: string }) {
-  const [choice, setChoice] = useThemeChoice({ apexHost });
+export function ThemeSwitch({
+  apexHost,
+  fallback = "light",
+}: {
+  apexHost?: string;
+  fallback?: ThemeChoice;
+}) {
+  const [choice, setChoice] = useThemeChoice({ apexHost, fallback });
   const name = useId();
 
   return (

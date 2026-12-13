@@ -707,11 +707,15 @@
   }
 
   .nx-scrim {
+    /* The bar's backdrop-filter makes the bar this box's containing block, so it is sized, not
+       pinned with bottom: 0. The viewport less the bar, not 100vh: a box that ran 100vh down
+       from below the bar ended past the viewport and let a short page scroll beyond its footer. */
     position: fixed;
     top: var(--nx-topbar-height);
     left: 0;
     width: 100%;
-    height: 100vh;
+    height: calc(100vh - var(--nx-topbar-height));
+    height: calc(100dvh - var(--nx-topbar-height));
     z-index: calc(var(--nx-z-flyout) - 1);
     background: hsl(var(--nx-scrim) / calc(var(--nx-scrim-alpha) / 2));
     opacity: 0;

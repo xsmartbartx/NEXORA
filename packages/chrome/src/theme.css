@@ -277,8 +277,7 @@
 
   /*
    * Clerk's native variables. Clerk derives its hover and border shades from
-   * these. packages/auth/src/appearance.ts should drop its literal
-   * fontFamily so --clerk-font-family below applies.
+   * these; packages/auth/src/appearance.ts sets no colour or font, so they apply.
    */
   --clerk-color-primary: hsl(var(--nx-accent));
   --clerk-color-primary-foreground: hsl(var(--nx-accent-fg));
