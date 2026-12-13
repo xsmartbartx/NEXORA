@@ -86,11 +86,18 @@ export async function applySubscriptionEvent(event: StripeEvent): Promise<void> 
 
   const customerId =
     typeof subscription.customer === "string" ? subscription.customer : subscription.customer.id;
+  const isDeletion = event.type === "customer.subscription.deleted";
+  const productsOnSubscription = new Set<ProductId>();
+  let hasUnknownPrice = false;
 
   for (const item of subscription.items.data) {
     const plan = planForStripePrice(item.price.id);
-    if (!plan) continue; // Not one of our products' prices — nothing to record.
+    if (!plan) {
+      hasUnknownPrice = true;
+      continue; // Not one of our products' prices — nothing to record.
+    }
     const product: ProductId = plan.product;
+    productsOnSubscription.add(product);
 
     const values = {
       orgId,
@@ -104,17 +111,34 @@ export async function applySubscriptionEvent(event: StripeEvent): Promise<void> 
     };
 
     const [existing] = await db
-      .select({ id: subscriptions.id })
+      .select({
+        id: subscriptions.id,
+        status: subscriptions.status,
+        stripeSubscriptionId: subscriptions.stripeSubscriptionId,
+      })
       .from(subscriptions)
       .where(and(eq(subscriptions.orgId, orgId), eq(subscriptions.product, product)))
       .limit(1);
+
+    // The row already follows a different, live subscription (the org
+    // resubscribed), so the end of the old one must not downgrade it.
+    // Stripe does not guarantee delivery order, and an old subscription's
+    // `deleted` often lands after the new one's `created`.
+    if (
+      existing &&
+      existing.stripeSubscriptionId !== subscription.id &&
+      ACTIVE_STATUSES.has(existing.status) &&
+      !ACTIVE_STATUSES.has(subscription.status)
+    ) {
+      continue;
+    }
 
     if (existing) {
       await db
         .update(subscriptions)
         .set(values)
         .where(and(eq(subscriptions.orgId, orgId), eq(subscriptions.product, product)));
-    } else if (event.type !== "customer.subscription.deleted") {
+    } else if (!isDeletion) {
       // A deletion for an org+product with no row means the org itself was
       // deleted (purgeOrganizationData cancels the subscription, then Stripe
       // notifies us) — re-inserting it would resurrect the purged org's
@@ -122,28 +146,70 @@ export async function applySubscriptionEvent(event: StripeEvent): Promise<void> 
       await db.insert(subscriptions).values(values);
     }
 
-    // Vigilo enforces its own access, so it is told the resulting plan. This
-    // runs after the write above (the source of truth is already saved) and
-    // throws on failure, so Stripe redelivers an event that is safe to replay.
-    if (product === "vigilo") {
-      await syncVigiloAndRecord(
-        orgId,
-        event.type === "customer.subscription.deleted"
-          ? "free"
-          : vigiloPlanFor(subscription.status),
+    await syncExternalPlan(orgId, product, {
+      deleted: isDeletion,
+      planId: plan.id,
+      status: subscription.status,
+      eventCreated: event.created,
+    });
+  }
+
+  // A product taken off a bundle subscription (e.g. in the Customer Portal)
+  // is no longer billed, but its row still names this subscription. Without
+  // this it would stay active forever. Skipped when an item's price is not
+  // in the catalog (e.g. an env var not yet set), since that item may be
+  // the very product whose row we would otherwise cancel.
+  if (!isDeletion && !hasUnknownPrice) {
+    const rows = await db
+      .select({ product: subscriptions.product, status: subscriptions.status })
+      .from(subscriptions)
+      .where(
+        and(
+          eq(subscriptions.orgId, orgId),
+          eq(subscriptions.stripeSubscriptionId, subscription.id),
+        ),
       );
+    for (const row of rows) {
+      const product = row.product as ProductId;
+      if (productsOnSubscription.has(product) || row.status === "canceled") continue;
+      await db
+        .update(subscriptions)
+        .set({ status: "canceled", updatedAt: new Date() })
+        .where(and(eq(subscriptions.orgId, orgId), eq(subscriptions.product, product)));
+      await syncExternalPlan(orgId, product, {
+        deleted: true,
+        planId: "free",
+        status: "canceled",
+        eventCreated: event.created,
+      });
     }
-    // CodeReviewer likewise; the event time lets it ignore an update that
-    // arrives after a newer one.
-    if (product === "codereviewer") {
-      await syncCodeReviewerAndRecord(
-        orgId,
-        event.type === "customer.subscription.deleted"
-          ? "free"
-          : codereviewerPlanFor(plan.id, subscription.status),
-        event.created,
-      );
-    }
+  }
+}
+
+/** Same set as `subscription.ts`: the statuses that grant a paid plan. */
+const ACTIVE_STATUSES = new Set(["active", "trialing"]);
+
+/**
+ * Vigilo and CodeReviewer enforce their own access, so they are told the
+ * resulting plan. This runs after the write (the source of truth is already
+ * saved) and throws on failure, so Stripe redelivers an event that is safe
+ * to replay. CodeReviewer also gets the event time, so it can ignore an
+ * update that arrives after a newer one.
+ */
+async function syncExternalPlan(
+  orgId: string,
+  product: ProductId,
+  change: { deleted: boolean; planId: string; status: string; eventCreated: number },
+): Promise<void> {
+  if (product === "vigilo") {
+    await syncVigiloAndRecord(orgId, change.deleted ? "free" : vigiloPlanFor(change.status));
+  }
+  if (product === "codereviewer") {
+    await syncCodeReviewerAndRecord(
+      orgId,
+      change.deleted ? "free" : codereviewerPlanFor(change.planId, change.status),
+      change.eventCreated,
+    );
   }
 }
 
