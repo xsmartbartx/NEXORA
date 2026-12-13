@@ -45,8 +45,15 @@ export {
   getOrgStripeCustomerId,
   getOrgSubscription,
   getOrgSubscriptions,
+  resolveOrgPlan,
   resolvePlanForSubscription,
 } from "./subscription";
+export {
+  COMPLIMENTARY_ORG_IDS_ENV,
+  isComplimentaryOrg,
+  parseComplimentaryOrgIds,
+  topPlan,
+} from "./complimentary";
 export {
   getNeurawallEntitlement,
   NEURAWALL_PLAN_IDS,

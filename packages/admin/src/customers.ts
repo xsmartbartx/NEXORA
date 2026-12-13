@@ -1,11 +1,6 @@
 import { eq } from "drizzle-orm";
 import { clerkClient } from "@nexora/auth/server";
-import {
-  isProductId,
-  resolvePlanForSubscription,
-  type Plan,
-  type ProductId,
-} from "@nexora/billing";
+import { isProductId, resolveOrgPlan, type Plan, type ProductId } from "@nexora/billing";
 import {
   db,
   productSuspensions,
@@ -57,6 +52,7 @@ export interface CustomerDetail extends CustomerSummary {
 }
 
 function usageForProducts(
+  orgId: string,
   products: ControllableProduct[],
   subscriptionByProduct: Map<ProductId, Subscription>,
   usageByAction: Map<string, number>,
@@ -70,7 +66,7 @@ function usageForProducts(
       throw new Error(`Controllable product "${product.slug}" isn't a billed product.`);
     }
     const subscription = subscriptionByProduct.get(product.slug) ?? null;
-    const plan = resolvePlanForSubscription(subscription, product.slug);
+    const plan = resolveOrgPlan(orgId, subscription, product.slug);
 
     // A product can have several metered features; a customer-facing
     // summary needs one number, so take the feature closest to its limit
@@ -159,6 +155,7 @@ export async function listCustomers(): Promise<CustomerSummary[]> {
     membersCount: org.membersCount ?? 0,
     createdAt: new Date(org.createdAt),
     products: usageForProducts(
+      org.id,
       controllableProducts,
       groupByProduct(subscriptionsByOrg.get(org.id) ?? []),
       usageByOrg.get(org.id) ?? new Map(),
@@ -209,6 +206,7 @@ export async function getCustomer(orgId: string): Promise<CustomerDetail | null>
     membersCount: organization.membersCount ?? memberships.data.length,
     createdAt: new Date(organization.createdAt),
     products: usageForProducts(
+      orgId,
       controllableProducts,
       groupByProduct(subscriptionRows),
       usageByOrg.get(orgId) ?? new Map(),

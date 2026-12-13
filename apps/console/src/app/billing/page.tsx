@@ -6,6 +6,7 @@ import {
   getOrgPlan,
   getOrgSubscription,
   getPlansForProduct,
+  isComplimentaryOrg,
   PRODUCT_IDS,
   type Plan,
   type ProductId,
@@ -27,6 +28,8 @@ interface ProductBillingData {
   subscription: Subscription | null;
   tiers: Plan[];
   used: number;
+  /** Top plan granted by NEXORA (`NEXORA_COMPLIMENTARY_ORG_IDS`), not bought through Stripe. */
+  complimentary: boolean;
 }
 
 // Data fetching is deliberately kept out of any JSX — React doesn't render
@@ -48,7 +51,14 @@ async function loadBillingData(orgId: string): Promise<ProductBillingData[] | nu
           feature && !(EXTERNALLY_ENFORCED_PRODUCT_IDS as string[]).includes(product)
             ? await countOrgEvents(orgId, `${feature}.completed`, periodStart)
             : 0;
-        return { product, plan, subscription, tiers: getPlansForProduct(product), used };
+        return {
+          product,
+          plan,
+          subscription,
+          tiers: getPlansForProduct(product),
+          used,
+          complimentary: isComplimentaryOrg(orgId),
+        };
       }),
     );
   } catch {
@@ -164,7 +174,7 @@ function limitText(product: ProductId, limit: number | null): string {
 }
 
 function ProductBilling({ data, isOrgAdmin }: { data: ProductBillingData; isOrgAdmin: boolean }) {
-  const { product, plan, subscription, tiers, used } = data;
+  const { product, plan, subscription, tiers, used, complimentary } = data;
   const [feature] = Object.keys(plan.limits);
   const limit = feature ? plan.limits[feature] : null;
 
@@ -172,7 +182,9 @@ function ProductBilling({ data, isOrgAdmin }: { data: ProductBillingData; isOrgA
     <div>
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-semibold">{productLabel[product]}</h2>
-        {subscription ? (
+        {complimentary ? (
+          <Badge variant="brand">complimentary</Badge>
+        ) : subscription ? (
           <Badge variant="brand">{subscription.status}</Badge>
         ) : (
           <Badge variant="neutral">free</Badge>
@@ -187,9 +199,11 @@ function ProductBilling({ data, isOrgAdmin }: { data: ProductBillingData; isOrgA
             : (EXTERNALLY_ENFORCED_PRODUCT_IDS as string[]).includes(product)
               ? `${limit === null ? "unlimited scans" : `${limit} scans / month`} · usage is shown in ${productLabel[product]}`
               : `${used}${limit === null ? "" : ` / ${limit}`} used this period`}
-        {subscription?.currentPeriodEnd
-          ? ` · renews ${subscription.currentPeriodEnd.toLocaleDateString()}`
-          : ""}
+        {complimentary
+          ? " · granted by NEXORA, no payment needed"
+          : subscription?.currentPeriodEnd
+            ? ` · renews ${subscription.currentPeriodEnd.toLocaleDateString()}`
+            : ""}
       </p>
 
       <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
@@ -209,7 +223,7 @@ function ProductBilling({ data, isOrgAdmin }: { data: ProductBillingData; isOrgA
               <p className="mt-1 text-xs text-muted-foreground">{limitText(product, tierLimit)}</p>
               {isCurrent ? (
                 <p className="mt-2 text-xs font-medium text-link">Current</p>
-              ) : isOrgAdmin ? (
+              ) : isOrgAdmin && !complimentary ? (
                 <div className="mt-2">
                   <CheckoutButton plan={tier} />
                 </div>

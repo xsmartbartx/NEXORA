@@ -9,6 +9,7 @@ import {
   getOrgStripeCustomerId,
   getPlan,
   isBundleProductId,
+  isComplimentaryOrg,
   isProductId,
   type BundleCheckoutItem,
   type NativeProductId,
@@ -24,6 +25,11 @@ const consoleUrl = process.env.NEXT_PUBLIC_CONSOLE_URL ?? "http://localhost:3002
  */
 export async function startCheckout(formData: FormData): Promise<void> {
   const { orgId } = await requireOrg();
+  // Complimentary organisations already have every product's top plan; a
+  // checkout would only charge them for nothing.
+  if (isComplimentaryOrg(orgId)) {
+    throw new Error("This organisation already has every product's top plan at no charge.");
+  }
   const productRaw = formData.get("product");
   if (typeof productRaw !== "string" || !isProductId(productRaw)) {
     throw new Error(`Unknown product: ${String(productRaw)}`);
@@ -71,6 +77,11 @@ function couponIdForProductCount(count: number): string | null {
  */
 export async function startBundleCheckout(formData: FormData): Promise<void> {
   const { orgId } = await requireOrg();
+  // Complimentary organisations already have every product's top plan; a
+  // checkout would only charge them for nothing.
+  if (isComplimentaryOrg(orgId)) {
+    throw new Error("This organisation already has every product's top plan at no charge.");
+  }
 
   const itemsRaw = formData.get("items");
   if (typeof itemsRaw !== "string") throw new Error("Missing bundle items.");

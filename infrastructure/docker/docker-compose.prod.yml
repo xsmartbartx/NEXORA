@@ -289,6 +289,8 @@ services:
       # Linegist usage card on /usage. Same value as CONSOLE_SHARED_SECRET in ~/linegist/deploy/oci/.env; unset hides the card.
       LINEGIST_SHARED_SECRET: ${LINEGIST_SHARED_SECRET:-}
       DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD}@postgres:5432/nexora
+      # Clerk org ids that get every product's top plan without paying (packages/billing/src/complimentary.ts).
+      NEXORA_COMPLIMENTARY_ORG_IDS: ${NEXORA_COMPLIMENTARY_ORG_IDS:-}
       # Staff Control Center (/admin/control-center). Prometheus is reached
       # over this compose network; the rest are optional read-only tokens —
       # a tile whose token is unset says "not connected" instead of failing.
@@ -359,6 +361,8 @@ services:
       CODEREVIEWER_SYNC_SECRET: ${CODEREVIEWER_SYNC_SECRET:-}
       CODEREVIEWER_URL: ${CODEREVIEWER_URL:-https://codereviewer.onenexora.com}
       DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD}@postgres:5432/nexora
+      # Clerk org ids that get every product's top plan without paying (packages/billing/src/complimentary.ts).
+      NEXORA_COMPLIMENTARY_ORG_IDS: ${NEXORA_COMPLIMENTARY_ORG_IDS:-}
       REDIS_URL: redis://redis:6379
     depends_on:
       db-migrate:
@@ -420,6 +424,8 @@ services:
       CLERK_SECRET_KEY: ${CLERK_SECRET_KEY}
       NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}
       DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD}@postgres:5432/nexora
+      # Clerk org ids that get every product's top plan without paying (packages/billing/src/complimentary.ts).
+      NEXORA_COMPLIMENTARY_ORG_IDS: ${NEXORA_COMPLIMENTARY_ORG_IDS:-}
     depends_on:
       db-migrate:
         condition: service_completed_successfully
@@ -444,6 +450,8 @@ services:
       CLERK_SECRET_KEY: ${CLERK_SECRET_KEY}
       NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}
       DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD}@postgres:5432/nexora
+      # Clerk org ids that get every product's top plan without paying (packages/billing/src/complimentary.ts).
+      NEXORA_COMPLIMENTARY_ORG_IDS: ${NEXORA_COMPLIMENTARY_ORG_IDS:-}
     depends_on:
       db-migrate:
         condition: service_completed_successfully
@@ -469,6 +477,8 @@ services:
       NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}
       GATEWAY_UPSTREAM_API_KEY: ${GATEWAY_UPSTREAM_API_KEY}
       DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD}@postgres:5432/nexora
+      # Clerk org ids that get every product's top plan without paying (packages/billing/src/complimentary.ts).
+      NEXORA_COMPLIMENTARY_ORG_IDS: ${NEXORA_COMPLIMENTARY_ORG_IDS:-}
       REDIS_URL: redis://redis:6379
     depends_on:
       db-migrate:
