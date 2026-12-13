@@ -78,6 +78,12 @@ const modules: GrowthModule[] = [
     href: "/growth/experiments",
   },
   {
+    name: "Integration Hub",
+    description: "Manage provider inventory and organisation-scoped integration setup requests.",
+    status: "Available",
+    href: "/growth/integrations",
+  },
+  {
     name: "Reports",
     description: "Generate immutable weekly, monthly and custom-period growth snapshots.",
     status: "Available",

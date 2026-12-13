@@ -108,29 +108,39 @@ export default async function GrowthReportsPage() {
                     <div>
                       <h3 className="font-semibold">{report.title}</h3>
                       <p className="mt-1 text-xs text-muted-foreground">
-                        {report.reportType.replaceAll("_", " ")} · {formatDate(report.periodStart)} –{" "}
-                        {formatDate(report.periodEnd)}
+                        {report.reportType.replaceAll("_", " ")} · {formatDate(report.periodStart)}{" "}
+                        – {formatDate(report.periodEnd)}
                       </p>
                       <p className="mt-1 text-xs text-muted-foreground">
                         Created {formatDate(report.createdAt)} · schema v{report.schemaVersion}
                       </p>
                     </div>
                     <div className="flex gap-3 text-sm">
-                      <a className="font-medium text-link hover:underline" href={`/growth/reports/${report.id}/export?format=json`}>
+                      <a
+                        className="font-medium text-link hover:underline"
+                        href={`/growth/reports/${report.id}/export?format=json`}
+                      >
                         JSON export
                       </a>
-                      <a className="font-medium text-link hover:underline" href={`/growth/reports/${report.id}/export?format=csv`}>
+                      <a
+                        className="font-medium text-link hover:underline"
+                        href={`/growth/reports/${report.id}/export?format=csv`}
+                      >
                         CSV export
                       </a>
                     </div>
                   </div>
                   <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
-                    {(["campaigns", "content", "approvals", "leads", "experiments"] as const).map((key) => (
-                      <div key={key} className="rounded-lg bg-muted/50 p-3">
-                        <p className="text-xs capitalize text-muted-foreground">{key}</p>
-                        <p className="mt-1 text-xl font-semibold tabular-nums">{metrics[key]?.total ?? 0}</p>
-                      </div>
-                    ))}
+                    {(["campaigns", "content", "approvals", "leads", "experiments"] as const).map(
+                      (key) => (
+                        <div key={key} className="rounded-lg bg-muted/50 p-3">
+                          <p className="text-xs capitalize text-muted-foreground">{key}</p>
+                          <p className="mt-1 text-xl font-semibold tabular-nums">
+                            {metrics[key]?.total ?? 0}
+                          </p>
+                        </div>
+                      ),
+                    )}
                   </div>
                 </article>
               );

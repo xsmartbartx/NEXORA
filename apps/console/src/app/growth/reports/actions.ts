@@ -179,7 +179,11 @@ export async function createGrowthReportFromForm(formData: FormData): Promise<vo
     action: "console.growth.report.snapshot_created",
     resourceType: "growth_report_snapshot",
     resourceId: created.id,
-    metadata: { reportType, periodStart: periodStart.toISOString(), periodEnd: periodEnd.toISOString() },
+    metadata: {
+      reportType,
+      periodStart: periodStart.toISOString(),
+      periodEnd: periodEnd.toISOString(),
+    },
   });
 
   revalidatePath("/growth");

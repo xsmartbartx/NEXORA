@@ -979,18 +979,12 @@ export const growthReportSnapshots = pgTable(
       table.periodStart,
       table.periodEnd,
     ),
-    check(
-      "growth_report_snapshots_title_chk",
-      sql`length(trim(${table.title})) between 1 and 180`,
-    ),
+    check("growth_report_snapshots_title_chk", sql`length(trim(${table.title})) between 1 and 180`),
     check(
       "growth_report_snapshots_type_chk",
       sql`${table.reportType} in ('weekly_growth', 'monthly_growth', 'custom')`,
     ),
-    check(
-      "growth_report_snapshots_period_chk",
-      sql`${table.periodEnd} > ${table.periodStart}`,
-    ),
+    check("growth_report_snapshots_period_chk", sql`${table.periodEnd} > ${table.periodStart}`),
     check("growth_report_snapshots_schema_version_chk", sql`${table.schemaVersion} > 0`),
   ],
 );
