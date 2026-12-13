@@ -59,6 +59,17 @@ describe("deploy.sh", () => {
     expect(linegist).not.toContain("standalone");
   });
 
+  it("applies NEXORA's pending migrations before any service is rebuilt", () => {
+    const nexora = codeOnly(branch("nexora"));
+    expect(nexora).toContain("packages/database/drizzle/meta/_journal.json");
+    expect(nexora).toContain("select count(*) from drizzle.__drizzle_migrations");
+    expect(nexora).toContain('if [ "$applied" -lt "$wanted" ]; then');
+    // run, not up -d: it waits for the migration and fails the deploy when it fails.
+    const migrate = nexora.indexOf('"${compose[@]}" run --rm --no-deps db-migrate');
+    expect(migrate).toBeGreaterThan(-1);
+    expect(migrate).toBeLessThan(nexora.indexOf('"${compose[@]}" build "$@"'));
+  });
+
   it("runs the Gateway's migrations before its api restarts, and only for api", () => {
     const gateway = codeOnly(branch("gateway"));
     expect(gateway).toContain("cd /opt/gateway && git pull --ff-only");
