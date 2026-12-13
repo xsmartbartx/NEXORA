@@ -807,6 +807,7 @@ export const growthStrategyRecommendations = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
+    uniqueIndex("growth_strategy_recommendations_org_id_idx").on(table.orgId, table.id),
     uniqueIndex("growth_strategy_recommendations_org_fit_category_idx").on(
       table.orgId,
       table.sourceFitId,
@@ -848,3 +849,105 @@ export type NewGrowthStrategyRecommendation = typeof growthStrategyRecommendatio
 
 export type GrowthSegmentProductFit = typeof growthSegmentProductFits.$inferSelect;
 export type NewGrowthSegmentProductFit = typeof growthSegmentProductFits.$inferInsert;
+
+/**
+ * Human-governed growth experiment briefs. Status changes update the register only;
+ * they never publish content, contact customers or spend budget.
+ */
+
+/**
+ * Human-governed growth experiment briefs. This is a planning and evidence
+ * register only: changing a status never publishes content or contacts users.
+ */
+export const growthExperiments = pgTable(
+  "growth_experiments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: text("org_id").notNull(),
+    sourceRecommendationId: uuid("source_recommendation_id"),
+    segmentId: uuid("segment_id").notNull(),
+    productSlug: text("product_slug").notNull(),
+    name: text("name").notNull(),
+    hypothesis: text("hypothesis").notNull(),
+    experimentType: text("experiment_type").notNull(),
+    primaryMetric: text("primary_metric").notNull(),
+    baselineValue: text("baseline_value"),
+    targetValue: text("target_value"),
+    guardrailMetrics: text("guardrail_metrics").array().notNull().default([]),
+    minimumDetectableEffectPct: integer("minimum_detectable_effect_pct"),
+    confidenceLevel: integer("confidence_level").notNull().default(95),
+    statisticalPower: integer("statistical_power").notNull().default(80),
+    sampleSizeTarget: integer("sample_size_target"),
+    successCriteria: text("success_criteria").notNull(),
+    stopCriteria: text("stop_criteria").notNull(),
+    ownerId: text("owner_id").notNull(),
+    startsAt: timestamp("starts_at", { withTimezone: true }),
+    endsAt: timestamp("ends_at", { withTimezone: true }),
+    budgetCents: integer("budget_cents"),
+    currency: text("currency").notNull().default("USD"),
+    status: text("status").notNull().default("draft"),
+    outcomeSummary: text("outcome_summary").notNull().default(""),
+    decisionNote: text("decision_note").notNull().default(""),
+    createdBy: text("created_by").notNull(),
+    updatedBy: text("updated_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("growth_experiments_org_id_idx").on(table.orgId, table.id),
+    index("growth_experiments_org_status_idx").on(table.orgId, table.status),
+    index("growth_experiments_org_updated_idx").on(table.orgId, table.updatedAt),
+    check("growth_experiments_name_chk", sql.raw("length(trim(name)) between 1 and 180")),
+    check(
+      "growth_experiments_type_chk",
+      sql.raw(
+        "experiment_type in ('discovery', 'landing_page', 'messaging', 'content', 'channel', 'onboarding', 'pricing_research', 'other')",
+      ),
+    ),
+    check(
+      "growth_experiments_status_chk",
+      sql.raw(
+        "status in ('draft', 'proposed', 'approved', 'running', 'paused', 'completed', 'cancelled')",
+      ),
+    ),
+    check("growth_experiments_confidence_chk", sql.raw("confidence_level in (90, 95, 99)")),
+    check("growth_experiments_power_chk", sql.raw("statistical_power in (80, 90)")),
+    check(
+      "growth_experiments_mde_chk",
+      sql.raw(
+        "minimum_detectable_effect_pct is null or minimum_detectable_effect_pct between 1 and 100",
+      ),
+    ),
+    check(
+      "growth_experiments_sample_size_chk",
+      sql.raw("sample_size_target is null or sample_size_target > 0"),
+    ),
+    check("growth_experiments_budget_chk", sql.raw("budget_cents is null or budget_cents >= 0")),
+    check(
+      "growth_experiments_dates_chk",
+      sql.raw("ends_at is null or starts_at is null or ends_at >= starts_at"),
+    ),
+    check("growth_experiments_guardrails_chk", sql.raw("cardinality(guardrail_metrics) <= 20")),
+    check(
+      "growth_experiments_baseline_chk",
+      sql.raw("baseline_value is null or baseline_value ~ '^-?[0-9]+([.][0-9]{1,4})?$'"),
+    ),
+    check(
+      "growth_experiments_target_chk",
+      sql.raw("target_value is null or target_value ~ '^-?[0-9]+([.][0-9]{1,4})?$'"),
+    ),
+    foreignKey({
+      columns: [table.orgId, table.segmentId],
+      foreignColumns: [growthCustomerSegments.orgId, growthCustomerSegments.id],
+      name: "growth_experiment_segment_fk",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [table.orgId, table.sourceRecommendationId],
+      foreignColumns: [growthStrategyRecommendations.orgId, growthStrategyRecommendations.id],
+      name: "growth_experiment_recommendation_fk",
+    }),
+  ],
+);
+
+export type GrowthExperiment = typeof growthExperiments.$inferSelect;
+export type NewGrowthExperiment = typeof growthExperiments.$inferInsert;
