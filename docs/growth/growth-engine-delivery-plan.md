@@ -135,6 +135,7 @@ Add each only when an actual UI/API use case exists. Keep raw behavioural events
 ## 4. Recommended delivery order
 
 ### G7 — Product profiles and campaign completeness
+
 1. Add registry-backed product profile editing, scoped to active organisation.
 2. Include ICP, target roles/segments, problem statements, positioning, evidence links and approved claims.
 3. Add campaign editing/status transitions, audience, channels, destination, UTM parameters, target metric and owner.
@@ -144,6 +145,7 @@ Add each only when an actual UI/API use case exists. Keep raw behavioural events
 **Acceptance:** a campaign is traceable to one registry product, audience, channel, UTM convention and measurable target; profile claims are linked to evidence and reviewed.
 
 ### G8 — Content quality and approvals
+
 1. Add content revision UI that creates a new immutable version instead of mutating an existing version.
 2. Render a version diff and show AI-generated/source evidence metadata.
 3. Persist approval decision history against the exact content version and intended channel.
@@ -153,6 +155,7 @@ Add each only when an actual UI/API use case exists. Keep raw behavioural events
 **Acceptance:** any approved asset has a stable version ID, channel, reviewer, timestamp and auditable decision. A modified draft requires a new approval.
 
 ### G9 — Reporting snapshots
+
 1. Add `growth_reports` for weekly/monthly snapshots.
 2. Capture reporting window, generation time, source timestamps, schema version, aggregation logic version and quality notes.
 3. Derive operational metrics from NEXORA records and imported metrics from validated connectors.
@@ -162,6 +165,7 @@ Add each only when an actual UI/API use case exists. Keep raw behavioural events
 **Acceptance:** the same stored snapshot can be reproduced and its source coverage explained.
 
 ### G10 — Integration connection lifecycle (read-only first)
+
 1. Implement connect/disconnect and health-check lifecycle for one provider at a time.
 2. Resolve credentials exclusively from a managed secret service via opaque `credential_ref`; never store tokens in Postgres, browser state, n8n payloads or logs.
 3. Request least-privilege scopes and verify the actual granted scope set.
@@ -171,6 +175,7 @@ Add each only when an actual UI/API use case exists. Keep raw behavioural events
 **Acceptance:** a tenant can connect/disconnect an integration, check its status and revoke it without exposing the provider secret. Each API call is logged with safe metadata.
 
 ### G11 — Workflow runtime and n8n (no external side effects initially)
+
 1. Add a trusted worker that claims `queued` rows atomically (e.g. `FOR UPDATE SKIP LOCKED`).
 2. Re-validate organisation, run, integration, scope and resource ownership immediately before execution.
 3. Sign NEXORA-to-n8n events and verify n8n callbacks; enforce timestamp tolerance, nonce/delivery replay protection and schema version.
@@ -181,6 +186,7 @@ Add each only when an actual UI/API use case exists. Keep raw behavioural events
 **Acceptance:** retries do not duplicate records or side effects; cross-tenant run identifiers cannot be used to inspect or retry another tenant's workflows.
 
 ### G12 — Analytics and source-of-truth integration
+
 1. Define canonical event names, IDs, product IDs, campaign IDs and timestamps.
 2. Ingest PostHog, Search Console and later CRM/provider metrics through read-only adapters.
 3. Store source, time zone, currency, metric definition, import timestamp, freshness and completeness.
@@ -190,6 +196,7 @@ Add each only when an actual UI/API use case exists. Keep raw behavioural events
 **Acceptance:** every chart has metric definition, source, period, freshness and attribution caveat. No metric defaults silently to zero.
 
 ### G13 — Controlled outbound operations (last)
+
 1. Add email/publishing adapters only for official, currently supported provider APIs.
 2. Validate campaign status, exact content version, approval, recipient eligibility, consent and suppression immediately before dispatch.
 3. Require explicit operator action and show an immutable preview of the exact outgoing payload.
@@ -301,6 +308,7 @@ Never infer attribution from a page view alone. First-touch and last-touch lead 
 ## 8. Release gates
 
 ### Growth P0 — Internal operations
+
 - [x] Existing org-scoped campaign/content/approval foundation
 - [x] Existing AI draft generation through NEXORA Gateway
 - [x] Existing lead register and basic UTM touchpoints
@@ -313,12 +321,14 @@ Never infer attribution from a page view alone. First-touch and last-touch lead 
 - [ ] Workflow run visibility and retry policy
 
 ### Growth P1 — Connected measurement
+
 - [ ] Read-only GitHub release connector
 - [ ] Read-only PostHog/Search Console metric import
 - [ ] Verified billing/product event joins
 - [ ] Revenue/CAC/conversion/retention definitions and reporting
 
 ### Growth P2 — Controlled automation
+
 - [ ] n8n worker and callback boundary
 - [ ] Channel-specific content approval
 - [ ] CRM/email adapters with consent/suppression controls
