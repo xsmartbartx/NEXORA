@@ -4,6 +4,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   writeFileSync,
 } from "node:fs";
@@ -15,9 +16,29 @@ import { describe, expect, it } from "vitest";
 const script = path.join(path.dirname(fileURLToPath(import.meta.url)), "offsite-copy.sh");
 const text = readFileSync(script, "utf8");
 
+const FPR = "0123456789ABCDEF0123456789ABCDEF01234567";
+const SUBKEY = "FEDCBA9876543210";
+
+type HostOpts = {
+  config?: string | null;
+  configMode?: number;
+  failRclone?: boolean;
+  shortUpload?: boolean;
+  /** how many public keys the recipient matches (default 1) */
+  keys?: number;
+  /** field 12 of the pub line (default "scESC": can encrypt) */
+  caps?: string;
+  /** the private key is on the host */
+  secret?: boolean;
+  /** the key id the "encrypted" output claims to be addressed to (default SUBKEY) */
+  addressedTo?: string;
+  /** gpg writes the plaintext instead of ciphertext */
+  plaintextOut?: boolean;
+};
+
 // A throwaway host: fake gpg and rclone on PATH that record how they were called, a fake
 // archive directory, and a remote that is just a local folder.
-function host(opts: { config?: string | null; failRclone?: boolean; shortUpload?: boolean } = {}) {
+function host(opts: HostOpts = {}) {
   const root = mkdtempSync(path.join(os.tmpdir(), "offsite-"));
   const bin = path.join(root, "bin");
   const remote = path.join(root, "remote");
@@ -26,14 +47,34 @@ function host(opts: { config?: string | null; failRclone?: boolean; shortUpload?
   for (const dir of [bin, remote, archives]) mkdirSync(dir, { recursive: true });
   const calls = path.join(root, "calls.log");
 
+  const pubLines = Array.from({ length: opts.keys ?? 1 }, (_, i) =>
+    [
+      `pub:u:255:22:${FPR.slice(-16)}:1700000000:::u:::${opts.caps ?? "scESC"}:::::ed25519:::0:`,
+      `fpr:::::::::${i === 0 ? FPR : FPR.replace("0123", "9999")}:`,
+      "uid:u::::1700000000::HASH::Backup <backup@example.test>::::::::::0:",
+      `sub:u:255:18:${SUBKEY}:1700000000::::::e:::::cv25519::`,
+      `fpr:::::::::AAAAAAAAAAAAAAAAAAAAAAAA${SUBKEY}:`,
+    ].join("\n"),
+  ).join("\n");
+
   writeFileSync(
     path.join(bin, "gpg"),
     `#!/usr/bin/env bash
+case " $* " in
+  *" --list-keys "*) ${(opts.keys ?? 1) === 0 ? "exit 2" : `printf '%s\\n' '${pubLines}'`}; exit 0 ;;
+  *" --list-secret-keys "*) ${opts.secret ? "exit 0" : "exit 2"} ;;
+  *" --list-packets "*)
+    # only the fake ciphertext (it starts with ENC:) parses as an OpenPGP message
+    [[ "$(head -c 4 "\${@: -1}")" == "ENC:" ]] || { echo "gpg: no valid OpenPGP data found." >&2; exit 2; }
+    echo "# off=0 ctb=84 tag=1 hlen=2 plen=94"
+    echo ":pubkey enc packet: version 3, algo 18, keyid ${opts.addressedTo ?? SUBKEY}"
+    echo "	data: [263 bits]"; exit 0 ;;
+esac
 echo "gpg $*" >> "${calls}"
 out=""; prev=""
 for a in "$@"; do [[ "$prev" == "--output" ]] && out="$a"; prev="$a"; done
 last="\${@: -1}"
-{ printf 'ENC:'; cat "$last"; } > "$out"
+${opts.plaintextOut ? `cat "$last" > "$out"` : `{ printf 'ENC:'; cat "$last"; } > "$out"`}
 `,
   );
   writeFileSync(
@@ -58,6 +99,7 @@ esac
       config,
       opts.config ?? `OFFSITE_GPG_RECIPIENT=backup@example.test\nOFFSITE_REMOTE=remote:${remote}\n`,
     );
+    chmodSync(config, opts.configMode ?? 0o600);
   }
   writeFileSync(path.join(archives, "platform-backup-20261001T030000Z.tar.gz"), "old");
   writeFileSync(path.join(archives, "platform-backup-20261002T030000Z.tar.gz"), "newest archive");
@@ -90,7 +132,9 @@ describe("offsite-copy.sh", () => {
     const h = host();
     const r = h.run();
     expect(r.status).toBe(0);
-    expect(h.log()).toMatch(/gpg .*--encrypt --recipient backup@example\.test/);
+    // encrypted to the pinned fingerprint, not to the e-mail written in the config
+    expect(h.log()).toMatch(new RegExp(`gpg .*--no-encrypt-to .*--encrypt --recipient ${FPR} `));
+    expect(r.stdout).toContain(`encrypted to ${FPR}`);
     const uploaded = readFileSync(
       path.join(h.remote, "platform-backup-20261002T030000Z.tar.gz.gpg"),
       "utf8",
@@ -104,7 +148,9 @@ describe("offsite-copy.sh", () => {
   });
 
   it("never gives the host a way to decrypt: no passphrase, no --decrypt, no secret key use", () => {
-    expect(text).not.toMatch(/--decrypt|--passphrase|--symmetric|secret-key|gpg -d/);
+    expect(text).not.toMatch(/--decrypt|--passphrase|--symmetric|--export-secret|gpg -d/);
+    // the only secret-key operation is the check that the private key is NOT on the host
+    expect(text.match(/secret-key/g)).toHaveLength(1);
     expect(text).toContain("--encrypt --recipient");
   });
 
@@ -128,6 +174,44 @@ describe("offsite-copy.sh", () => {
     expect(r.status).toBe(1);
     expect(r.stderr).toMatch(message);
     expect(h.log()).toBe("");
+    expect(existsSync(h.heartbeat)).toBe(false);
+  });
+
+  it.each([
+    ["the recipient matches no public key", { keys: 0 }, /no public key for backup@example\.test/],
+    [
+      "the recipient matches two public keys",
+      { keys: 2 },
+      /matches 2 public keys.*full fingerprint/,
+    ],
+    ["the key cannot encrypt (expired or revoked)", { caps: "sc" }, /cannot encrypt/],
+    ["the private key is on the host", { secret: true }, /private key .* is on this host/],
+    ["the config is writable by others", { configMode: 0o666 }, /writable by group or others/],
+  ])("refuses to encrypt anything when %s", (_n, opts, message) => {
+    const h = host(opts as HostOpts);
+    const r = h.run();
+    expect(r.status).toBe(1);
+    expect(r.stderr).toMatch(message);
+    expect(h.log()).toBe("");
+    expect(readdirSync(h.remote)).toEqual([]);
+    expect(existsSync(h.heartbeat)).toBe(false);
+  });
+
+  it.each([
+    ["gpg wrote plaintext instead of ciphertext", { plaintextOut: true }, /not an OpenPGP message/],
+    [
+      "the output is addressed to another key",
+      { addressedTo: "1111111111111111" },
+      /unexpected key 1111111111111111/,
+    ],
+  ])("does not upload or record the copy when %s", (_n, opts, message) => {
+    const h = host(opts);
+    const r = h.run();
+    expect(r.status).toBe(1);
+    expect(r.stderr).toMatch(message);
+    expect(h.log()).not.toContain("rclone");
+    expect(readdirSync(h.remote)).toEqual([]);
+    expect(readFileSync(h.state, "utf8")).toBe("");
     expect(existsSync(h.heartbeat)).toBe(false);
   });
 
