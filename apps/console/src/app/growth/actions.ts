@@ -193,10 +193,7 @@ export async function requestGrowthApproval(contentVersionId: string) {
       .select({ contentItemId: growthContentVersions.contentItemId })
       .from(growthContentVersions)
       .where(
-        and(
-          eq(growthContentVersions.id, contentVersionId),
-          eq(growthContentVersions.orgId, orgId),
-        ),
+        and(eq(growthContentVersions.id, contentVersionId), eq(growthContentVersions.orgId, orgId)),
       )
       .limit(1);
 
@@ -218,7 +215,8 @@ export async function requestGrowthApproval(contentVersionId: string) {
       .limit(1);
 
     if (!item) throw new Error("Content item not found in this organisation");
-    if (item.status === "archived") throw new Error("Archived content cannot be submitted for approval");
+    if (item.status === "archived")
+      throw new Error("Archived content cannot be submitted for approval");
 
     const [latestVersion] = await tx
       .select({ id: growthContentVersions.id })
@@ -471,12 +469,7 @@ export async function createGrowthContentRevision(contentItemId: string, body: s
     const [item] = await tx
       .select({ id: growthContentItems.id, status: growthContentItems.status })
       .from(growthContentItems)
-      .where(
-        and(
-          eq(growthContentItems.id, contentItemId),
-          eq(growthContentItems.orgId, orgId),
-        ),
-      )
+      .where(and(eq(growthContentItems.id, contentItemId), eq(growthContentItems.orgId, orgId)))
       .limit(1);
 
     if (!item) throw new Error("Content item not found in this organisation");
@@ -542,12 +535,7 @@ export async function createGrowthContentRevision(contentItemId: string, body: s
     await tx
       .update(growthContentItems)
       .set({ status: "draft", updatedAt: now })
-      .where(
-        and(
-          eq(growthContentItems.id, contentItemId),
-          eq(growthContentItems.orgId, orgId),
-        ),
-      );
+      .where(and(eq(growthContentItems.id, contentItemId), eq(growthContentItems.orgId, orgId)));
 
     return { itemId: contentItemId, versionId: version.id, version: version.version };
   });
