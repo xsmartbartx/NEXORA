@@ -15,8 +15,17 @@
  * - The page is light. Sections opt into another surface with
  *   data-nx-surface="light" | "grey" | "dark" | "ink". Every colour token is
  *   redeclared on each scope, so anything nested inside a scope (including
- *   Tailwind utilities from theme.css) picks the right value. There is no
- *   prefers-color-scheme switching anywhere.
+ *   Tailwind utilities from theme.css) picks the right value.
+ * - The visitor may choose a theme (ADR-0019, amending ADR-0018's "no
+ *   prefers-color-scheme switching"): Light, Dark or System, saved in the
+ *   nx-theme cookie and applied before the first paint as data-nx-theme on
+ *   <html> by the head script (ThemeScript). Light, and no choice at all, is
+ *   the page above, unchanged. Under data-nx-theme="dark" the scopes remap to
+ *   the two dark sets below through their selector lists, never through new
+ *   values: the page and light scopes (including the flyout, search, sheet and
+ *   menu panels that carry data-nx-surface="light") take the dark set, grey
+ *   takes ink, dark and ink stay as they are; shadows follow. Nothing here
+ *   reads prefers-color-scheme: System is resolved by the head script.
  * - Colour tokens never reference other tokens with var(): custom properties
  *   resolve where they are declared, so a derived token on :root would keep the
  *   light value inside a dark section.
@@ -161,8 +170,13 @@
   --nx-scrim: 240 12% 4.9%; /* #0b0b0e */
 }
 
-/* Dark band: marketing feature sections and immersive hero visuals. */
-[data-nx-surface="dark"] {
+/*
+ * Dark band: marketing feature sections and immersive hero visuals. In the dark
+ * theme also the page itself and every light scope.
+ */
+[data-nx-surface="dark"],
+[data-nx-theme="dark"],
+[data-nx-theme="dark"] [data-nx-surface="light"] {
   color-scheme: dark;
 
   /* Surfaces */
@@ -227,8 +241,12 @@
   --nx-scrim: 0 0% 0%; /* #000000 */
 }
 
-/* Ink band: softer dark used for security sections, code panels and terminals. */
-[data-nx-surface="ink"] {
+/*
+ * Ink band: softer dark used for security sections, code panels and terminals.
+ * In the dark theme also every grey scope (alternating bands, the footer).
+ */
+[data-nx-surface="ink"],
+[data-nx-theme="dark"] [data-nx-surface="grey"] {
   color-scheme: dark;
 
   /* Surfaces */
@@ -554,9 +572,16 @@
   --nx-z-skiplink: 1400;
 }
 
-/* Shadows on dark scopes: deeper, plus a faint top hairline so edges read. */
+/*
+ * Shadows on dark scopes: deeper, plus a faint top hairline so edges read. The
+ * dark theme's page, light and grey scopes are dark too (specificity keeps them
+ * ahead of the light shadows below).
+ */
 [data-nx-surface="dark"],
-[data-nx-surface="ink"] {
+[data-nx-surface="ink"],
+[data-nx-theme="dark"],
+[data-nx-theme="dark"] [data-nx-surface="light"],
+[data-nx-theme="dark"] [data-nx-surface="grey"] {
   --nx-shadow-xs: 0 0 0 1px hsl(0 0% 100% / 0.05), 0 1px 2px hsl(0 0% 0% / 0.4);
   --nx-shadow-sm: 0 0 0 1px hsl(0 0% 100% / 0.06), 0 2px 6px hsl(0 0% 0% / 0.4);
   --nx-shadow-md: 0 0 0 1px hsl(0 0% 100% / 0.06), 0 6px 16px hsl(0 0% 0% / 0.45);

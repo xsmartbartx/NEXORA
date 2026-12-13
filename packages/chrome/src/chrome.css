@@ -1392,6 +1392,100 @@
     background: hsl(var(--nx-fg-muted));
   }
 
+  /*
+   * Theme switch (ADR-0019): the spec's segmented control at footer size. A
+   * --nx-fill-secondary pill track with a 2px inset; the checked option is a
+   * --nx-bg-raised pill with --nx-shadow-xs, a 1px --nx-control-border outline
+   * (what meets 3:1 against the track) and a 500 label. Each option is a
+   * native radio laid invisibly over its label, 24px tall (WCAG 2.5.8). It only
+   * shows once the head script has set data-nx-theme, so without JavaScript
+   * there is no control that cannot work.
+   */
+  .nx-theme {
+    display: none;
+    min-width: 0;
+    margin: 0;
+    padding: 2px;
+    border: 0;
+    border-radius: var(--nx-radius-pill);
+    background: hsl(var(--nx-fill-secondary));
+  }
+
+  :root[data-nx-theme] .nx-theme {
+    display: inline-flex;
+  }
+
+  .nx-theme__opt {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--nx-target-min);
+    padding: 0 var(--nx-space-3);
+    border: 1px solid transparent;
+    border-radius: var(--nx-radius-pill);
+    color: hsl(var(--nx-fg));
+    font-size: var(--nx-text-app-caption-size);
+    line-height: 1;
+    font-weight: 400;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background-color var(--nx-duration-move) var(--nx-ease-in-out),
+      border-color var(--nx-duration-move) var(--nx-ease-in-out),
+      box-shadow var(--nx-duration-move) var(--nx-ease-in-out);
+  }
+
+  .nx-theme__opt:hover {
+    background: hsl(var(--nx-fg) / 0.06);
+  }
+
+  .nx-theme__opt:has(> :checked) {
+    border-color: hsl(var(--nx-control-border));
+    background: hsl(var(--nx-bg-raised));
+    box-shadow: var(--nx-shadow-xs);
+    font-weight: 500;
+  }
+
+  /* The radio itself is invisible, so its label carries the focus ring. */
+  .nx-theme__opt:has(> :focus-visible) {
+    outline: var(--nx-focus-width) solid hsl(var(--nx-focus));
+    outline-offset: var(--nx-focus-offset);
+  }
+
+  .nx-theme__input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  /* Forced colours: the native radios show, drawn in system colours. */
+  @media (forced-colors: active) {
+    .nx-theme__input {
+      position: static;
+      width: auto;
+      height: auto;
+      margin-right: var(--nx-space-1-5);
+      opacity: 1;
+    }
+
+    .nx-theme__opt:has(> :checked) {
+      border-color: Highlight;
+    }
+  }
+
+  /*
+   * Dark theme: the footer's grey scope becomes ink, a step lighter than the
+   * page, which alone is too faint an edge; a hairline sets it off.
+   */
+  [data-nx-theme="dark"] .nx-footer {
+    border-top: 1px solid hsl(var(--nx-hairline));
+  }
+
   @media (max-width: 639.98px) {
     .nx-footer__bottom {
       flex-direction: column;

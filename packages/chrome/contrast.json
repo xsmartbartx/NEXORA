@@ -3,8 +3,8 @@
   "source": "packages/chrome/src/tokens.css",
   "standard": "WCAG 2.2 AA: text 4.5:1 (1.4.3), non-text UI and graphics 3:1 (1.4.11)",
   "summary": {
-    "pairsChecked": 483,
-    "passed": 483,
+    "pairsChecked": 1112,
+    "passed": 1112,
     "failed": 0,
     "allPass": true,
     "lowestTextRatio": 4.54,
@@ -1035,6 +1035,28 @@
         "kind": "ui",
         "pass": true,
         "use": "checked checkbox, switch on, active tab and nav indicator, primary button edge"
+      },
+      {
+        "fg": "--nx-control-border",
+        "bg": "--nx-fill-secondary",
+        "fgHex": "#82868f",
+        "bgHex": "#eceef2",
+        "ratio": 3.14,
+        "min": 3,
+        "kind": "ui",
+        "pass": true,
+        "use": "segmented control and theme switch: the checked option's outline against the track"
+      },
+      {
+        "fg": "--nx-focus",
+        "bg": "--nx-fill-secondary",
+        "fgHex": "#0a5bd8",
+        "bgHex": "#eceef2",
+        "ratio": 5.16,
+        "min": 3,
+        "kind": "ui",
+        "pass": true,
+        "use": "focus ring over a segmented control's track"
       },
       {
         "fg": "--nx-danger",
@@ -2315,6 +2337,28 @@
         "use": "checked checkbox, switch on, active tab and nav indicator, primary button edge"
       },
       {
+        "fg": "--nx-control-border",
+        "bg": "--nx-fill-secondary",
+        "fgHex": "#7e828b",
+        "bgHex": "#e6e8ed",
+        "ratio": 3.14,
+        "min": 3,
+        "kind": "ui",
+        "pass": true,
+        "use": "segmented control and theme switch: the checked option's outline against the track"
+      },
+      {
+        "fg": "--nx-focus",
+        "bg": "--nx-fill-secondary",
+        "fgHex": "#0a5bd8",
+        "bgHex": "#e6e8ed",
+        "ratio": 4.89,
+        "min": 3,
+        "kind": "ui",
+        "pass": true,
+        "use": "focus ring over a segmented control's track"
+      },
+      {
         "fg": "--nx-danger",
         "bg": "--nx-bg",
         "fgHex": "#c8241f",
@@ -3591,6 +3635,28 @@
         "kind": "ui",
         "pass": true,
         "use": "checked checkbox, switch on, active tab and nav indicator, primary button edge"
+      },
+      {
+        "fg": "--nx-control-border",
+        "bg": "--nx-fill-secondary",
+        "fgHex": "#6e727b",
+        "bgHex": "#24252a",
+        "ratio": 3.17,
+        "min": 3,
+        "kind": "ui",
+        "pass": true,
+        "use": "segmented control and theme switch: the checked option's outline against the track"
+      },
+      {
+        "fg": "--nx-focus",
+        "bg": "--nx-fill-secondary",
+        "fgHex": "#5b9bff",
+        "bgHex": "#24252a",
+        "ratio": 5.52,
+        "min": 3,
+        "kind": "ui",
+        "pass": true,
+        "use": "focus ring over a segmented control's track"
       },
       {
         "fg": "--nx-danger",
@@ -4871,6 +4937,28 @@
         "use": "checked checkbox, switch on, active tab and nav indicator, primary button edge"
       },
       {
+        "fg": "--nx-control-border",
+        "bg": "--nx-fill-secondary",
+        "fgHex": "#7a7e87",
+        "bgHex": "#2e3036",
+        "ratio": 3.24,
+        "min": 3,
+        "kind": "ui",
+        "pass": true,
+        "use": "segmented control and theme switch: the checked option's outline against the track"
+      },
+      {
+        "fg": "--nx-focus",
+        "bg": "--nx-fill-secondary",
+        "fgHex": "#5b9bff",
+        "bgHex": "#2e3036",
+        "ratio": 4.76,
+        "min": 3,
+        "kind": "ui",
+        "pass": true,
+        "use": "focus ring over a segmented control's track"
+      },
+      {
         "fg": "--nx-danger",
         "bg": "--nx-bg",
         "fgHex": "#ff6b63",
@@ -5372,6 +5460,74 @@
       }
     ]
   },
+  "themeDark": {
+    "page": {
+      "set": "dark",
+      "samePairsAs": "results.dark",
+      "pairsChecked": 118,
+      "passed": 118,
+      "lowestTextRatio": 4.54,
+      "lowestUiRatio": 3.17,
+      "rows": []
+    },
+    "light": {
+      "set": "dark",
+      "samePairsAs": "results.dark",
+      "pairsChecked": 118,
+      "passed": 118,
+      "lowestTextRatio": 4.54,
+      "lowestUiRatio": 3.17,
+      "rows": []
+    },
+    "grey": {
+      "set": "ink",
+      "samePairsAs": "results.ink",
+      "pairsChecked": 118,
+      "passed": 118,
+      "lowestTextRatio": 4.54,
+      "lowestUiRatio": 3.08,
+      "rows": []
+    },
+    "dark": {
+      "set": "dark",
+      "samePairsAs": "results.dark",
+      "pairsChecked": 118,
+      "passed": 118,
+      "lowestTextRatio": 4.54,
+      "lowestUiRatio": 3.17,
+      "rows": []
+    },
+    "ink": {
+      "set": "ink",
+      "samePairsAs": "results.ink",
+      "pairsChecked": 118,
+      "passed": 118,
+      "lowestTextRatio": 4.54,
+      "lowestUiRatio": 3.08,
+      "rows": []
+    },
+    "topbar": {
+      "pairsChecked": 28,
+      "passed": 28,
+      "lowestTextRatio": 10.09,
+      "lowestUiRatio": 4.04,
+      "rows": []
+    },
+    "tooltip": {
+      "pairsChecked": 1,
+      "passed": 1,
+      "lowestTextRatio": 12.36,
+      "lowestUiRatio": null,
+      "rows": []
+    },
+    "code": {
+      "pairsChecked": 2,
+      "passed": 2,
+      "lowestTextRatio": 8.13,
+      "lowestUiRatio": null,
+      "rows": []
+    }
+  },
   "informational": [
     {
       "scope": "light",
@@ -5505,6 +5661,27 @@
       "bg": "--nx-bg",
       "ratio": 3.36,
       "note": "decorative product art hue; never text, links, buttons or data marks"
+    },
+    {
+      "scope": "theme-dark",
+      "fg": "grey band --nx-bg",
+      "bg": "page --nx-bg",
+      "ratio": 1.11,
+      "note": "the step between an ink-coloured band or the footer and the dark page: an edge, but a faint one"
+    },
+    {
+      "scope": "theme-dark page",
+      "fg": "--nx-hairline",
+      "bg": "--nx-bg",
+      "ratio": 1.43,
+      "note": "the hairline between two bands that share a colour in the dark theme, and above the footer"
+    },
+    {
+      "scope": "theme-dark grey",
+      "fg": "--nx-hairline",
+      "bg": "--nx-bg",
+      "ratio": 1.47,
+      "note": "the hairline between two bands that share a colour in the dark theme, and above the footer"
     }
   ]
 }

@@ -332,4 +332,30 @@
   main > [data-nx-surface] {
     overflow-x: clip;
   }
+
+  /*
+   * Dark theme (ADR-0019): light bands take the dark set and grey bands the ink
+   * set, so a dark band next to a light one, or an ink band next to a grey one,
+   * would run into a band of its own colour. A hairline marks where one ends.
+   * Bands that are the same in the light theme stay joined, as they are there.
+   */
+  [data-nx-theme="dark"]
+    :is(
+      [data-nx-surface="light"] + [data-nx-surface="dark"],
+      [data-nx-surface="dark"] + [data-nx-surface="light"],
+      [data-nx-surface="grey"] + [data-nx-surface="ink"],
+      [data-nx-surface="ink"] + [data-nx-surface="grey"]
+    ) {
+    border-top: 1px solid hsl(var(--nx-hairline));
+  }
+
+  /*
+   * Dark theme: the ink code panel sits a step above the dark page (on a grey
+   * band, now ink, not at all), so it keeps its edge with a hairline inside it.
+   */
+  [data-nx-theme="dark"] .code-panel {
+    box-shadow:
+      inset 0 0 0 1px hsl(var(--nx-hairline)),
+      var(--nx-shadow-lg);
+  }
 }

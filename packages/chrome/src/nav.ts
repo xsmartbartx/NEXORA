@@ -22,6 +22,12 @@ export interface ChromeConfig {
   brand: string;
   /** Origin of the apex site without a trailing slash, or "" on the apex site itself. */
   apexUrl: string;
+  /**
+   * Host of the apex site ("onenexora.com"), also on the apex site itself, where `apexUrl` is "".
+   * A choice that holds on every NEXORA host, the theme, is saved in a cookie on this domain while
+   * the page is on it or one of its subdomains; elsewhere (localhost, previews) it is host-only.
+   */
+  apexHost?: string;
   consoleUrl: string;
   accountUrl: string;
   docsUrl: string;
@@ -41,6 +47,7 @@ export type ChromeSection = "developers" | "docs";
 export const defaultChromeConfig: ChromeConfig = {
   brand: "NEXORA",
   apexUrl: "https://onenexora.com",
+  apexHost: "onenexora.com",
   consoleUrl: "https://console.onenexora.com",
   accountUrl: "https://account.onenexora.com",
   docsUrl: "https://docs.onenexora.com",

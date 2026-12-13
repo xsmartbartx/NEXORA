@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import { GlobalBar, GlobalFooter, LocalNav } from "@nexora/chrome";
+import { GlobalBar, GlobalFooter, LocalNav, ThemeScript } from "@nexora/chrome";
 import "./globals.css";
 import { inter, interExtended } from "@nexora/chrome/fonts";
+import { CodeScroll } from "@/components/code-scroll";
 import { DocsSidebar } from "@/components/docs-sidebar";
 import { chromeConfig } from "@/lib/chrome-config";
 import { docsNav, docsPrimaryNav, docsSearch } from "@/lib/nav";
@@ -16,7 +17,15 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${inter.variable} ${interExtended.variable}`}>
+    <html
+      lang="en"
+      className={`${inter.variable} ${interExtended.variable}`}
+      // ThemeScript sets data-nx-theme on <html> before React hydrates (ADR-0019).
+      suppressHydrationWarning
+    >
+      <head>
+        <ThemeScript />
+      </head>
       <body className="flex min-h-dvh flex-col">
         <GlobalBar
           config={chromeConfig}
@@ -37,6 +46,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <main id="main" className="docs-main">
             {children}
           </main>
+          <CodeScroll />
         </div>
         <GlobalFooter config={chromeConfig} />
       </body>

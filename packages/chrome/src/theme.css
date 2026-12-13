@@ -19,6 +19,14 @@
  *      every surface scope for the same reason.
  *   3. A small base layer: fonts, body colours, focus, selection, scrolling.
  *
+ * Theme (ADR-0019): the page is light unless the visitor chooses Dark, or
+ * System on a dark device. The root layout renders <ThemeScript /> from
+ * @nexora/chrome in <head> (with suppressHydrationWarning on <html>); it sets
+ * data-nx-theme on <html> before the first paint and tokens.css remaps the
+ * scopes, so every utility and alias here follows without a `dark:` variant.
+ * Where one is still wanted, `dark:` means the chosen theme, never the
+ * device's prefers-color-scheme on its own.
+ *
  * Fonts: this file declares no @font-face. Next apps load Inter Variable with
  * next/font/local and put its generated family first in --nx-font-sans;
  * plain-CSS products import fonts.css and serve the files under /fonts/.
@@ -32,6 +40,8 @@
 /* ------------------------------------------------------------------------- */
 /* 1. Tailwind names                                                          */
 /* ------------------------------------------------------------------------- */
+@custom-variant dark (&:where([data-nx-theme="dark"], [data-nx-theme="dark"] *));
+
 @theme inline {
   /* NEXORA names: bg-nx-bg, text-nx-fg-muted, border-nx-control-border, ... */
   --color-nx-bg: hsl(var(--nx-bg));
@@ -296,6 +306,7 @@
 
 @layer base {
   html {
+    /* Dark under data-nx-theme="dark": the token scopes in tokens.css set it, outside any layer. */
     color-scheme: light;
     font-family: var(--nx-font-sans);
     font-optical-sizing: auto;
