@@ -15,7 +15,15 @@ const isPublicRoute = createRouteMatcher(["/sign-in(.*)", "/sign-up(.*)"]);
 
 export default isClerkConfigured()
   ? clerkMiddleware(async (auth, req) => {
-      if (!isPublicRoute(req)) await auth.protect();
+      if (isPublicRoute(req)) return;
+      // auth.protect() on its own sends a signed-out visitor to Clerk's hosted sign-in
+      // (accounts.onenexora.com); NEXORA's own is this app's /sign-in, as for console. req.url is
+      // the container's bind address behind the reverse proxy, so the way back is built from the
+      // app's public URL.
+      const accountUrl = process.env.NEXT_PUBLIC_ACCOUNT_URL ?? "https://account.onenexora.com";
+      const returnTo = `${accountUrl}${req.nextUrl.pathname}${req.nextUrl.search}`;
+      const unauthenticatedUrl = `${accountUrl}/sign-in?redirect_url=${encodeURIComponent(returnTo)}`;
+      await auth.protect({ unauthenticatedUrl });
     })
   : () => NextResponse.next();
 
