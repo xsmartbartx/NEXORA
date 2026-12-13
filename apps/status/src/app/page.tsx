@@ -1,4 +1,3 @@
-import { Badge, Card, cn } from "@nexora/ui";
 import {
   categoryLabel,
   components,
@@ -19,10 +18,11 @@ const statusLabel: Record<ComponentStatus, string> = {
   down: "Down",
 };
 
-const statusVariant: Record<ComponentStatus, "success" | "warning" | "neutral"> = {
-  operational: "success",
-  degraded: "warning",
-  down: "neutral",
+/** The chrome's badge for each status (chrome.css): green, amber, red, each with its label. */
+const statusBadge: Record<ComponentStatus, string> = {
+  operational: "badge badge-success",
+  degraded: "badge badge-warning",
+  down: "badge badge-danger",
 };
 
 const headline: Record<ComponentStatus, string> = {
@@ -51,77 +51,67 @@ export default async function StatusPage() {
   );
 
   return (
-    <div className="mx-auto max-w-3xl px-6 py-16">
-      <Card>
-        <div className="flex items-center gap-3">
-          <span
-            className={cn(
-              "h-2.5 w-2.5 rounded-full",
-              overall === "operational" && "bg-success",
-              overall === "degraded" && "bg-warning",
-              overall === "down" && "bg-destructive",
-            )}
-          />
-          <h1 className="text-xl font-semibold">{headline[overall]}</h1>
+    <div className="nx-container-text">
+      <header className="st-hero">
+        <p className="t-eyebrow">System status</p>
+        <div className="st-headline">
+          <span className={`st-dot is-${overall}`} aria-hidden="true" />
+          <h1 className="t-title-1">{headline[overall]}</h1>
         </div>
-      </Card>
+      </header>
 
       {groupByCategory(snapshot.components).map(([category, items]) => (
-        <div key={category} className="mt-8">
-          <h2 className="mb-3 text-sm font-semibold text-foreground">{categoryLabel[category]}</h2>
-          <div className="flex flex-col divide-y divide-border rounded-xl border border-border">
+        <section key={category} className="st-group" aria-labelledby={`st-${category}`}>
+          <h2 id={`st-${category}`}>{categoryLabel[category]}</h2>
+          <div className="st-panel">
             {items.map((component) => (
-              <div key={component.name} className="flex items-center justify-between gap-4 p-4">
+              <div key={component.name} className="st-row">
                 <div>
-                  <p className="font-medium">{component.name}</p>
-                  <p className="text-xs text-muted-foreground">{component.description}</p>
+                  <p className="st-row__name">{component.name}</p>
+                  <p className="st-row__desc">{component.description}</p>
                 </div>
-                <div className="flex items-center gap-3">
-                  {component.latencyMs !== null && (
-                    <span className="text-xs tabular-nums text-muted-foreground">
-                      {component.latencyMs} ms
-                    </span>
-                  )}
-                  <Badge variant={statusVariant[component.status]}>
+                <div className="st-row__meta">
+                  {component.latencyMs !== null && <span>{component.latencyMs} ms</span>}
+                  <span className={statusBadge[component.status]}>
                     {statusLabel[component.status]}
-                  </Badge>
+                  </span>
                 </div>
               </div>
             ))}
           </div>
-        </div>
+        </section>
       ))}
 
-      <div className="mt-10">
-        <h2 className="mb-3 text-sm font-semibold text-foreground">Planned maintenance</h2>
+      <section className="st-block" aria-labelledby="st-maintenance">
+        <h2 id="st-maintenance">Planned maintenance</h2>
         {upcomingMaintenance.length === 0 ? (
-          <p className="text-sm text-muted-foreground">None scheduled.</p>
+          <p className="t-muted">None scheduled.</p>
         ) : (
-          <ul className="flex flex-col gap-2 text-sm">
+          <ul className="st-list">
             {upcomingMaintenance.map((m) => (
               <li key={m.id}>
-                <span className="font-medium">{m.title}</span>{" "}
-                <span className="text-muted-foreground">
+                <span className="st-row__name">{m.title}</span>{" "}
+                <span className="t-muted">
                   {m.startsAt} to {m.endsAt}
                 </span>
               </li>
             ))}
           </ul>
         )}
-      </div>
+      </section>
 
-      <div className="mt-10">
-        <h2 className="mb-3 text-sm font-semibold text-foreground">Incident history</h2>
+      <section className="st-block" aria-labelledby="st-incidents">
+        <h2 id="st-incidents">Incident history</h2>
         {incidents.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <p className="t-muted">
             No incidents have been published. Incidents are listed here as they happen.
           </p>
         ) : (
-          <div className="flex flex-col gap-4">
+          <div>
             {incidents.map((incident) => (
-              <Card key={incident.id}>
-                <p className="font-medium">{incident.title}</p>
-                <ul className="mt-3 flex flex-col gap-2 text-sm text-muted-foreground">
+              <article key={incident.id} className="st-panel st-incident">
+                <p className="st-row__name">{incident.title}</p>
+                <ul className="st-list st-row__desc mt-3">
                   {incident.updates.map((update) => (
                     <li key={update.at}>
                       <span className="font-medium capitalize">{update.status}</span> ·{" "}
@@ -129,13 +119,13 @@ export default async function StatusPage() {
                     </li>
                   ))}
                 </ul>
-              </Card>
+              </article>
             ))}
           </div>
         )}
-      </div>
+      </section>
 
-      <p className="mt-8 text-center text-xs text-muted-foreground">
+      <p className="st-checked">
         Checked live at{" "}
         <time dateTime={snapshot.checkedAt.toISOString()}>
           {snapshot.checkedAt.toISOString().replace("T", " ").slice(0, 19)} UTC
