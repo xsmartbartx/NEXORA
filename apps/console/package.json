@@ -26,7 +26,8 @@
     "react-dom": "19.3.1",
     "@nexora/ai-relay": "*",
     "@nexora/integrations": "*",
-    "@nexora/workflow-runtime": "*"
+    "@nexora/workflow-runtime": "*",
+    "@nexora/growth-intelligence": "*"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
