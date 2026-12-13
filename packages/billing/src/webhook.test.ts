@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const inserted: unknown[] = [];
+const revenueInserted: unknown[] = [];
+let revenueConflict = false;
 const updated: { values: unknown; orgId: string; product: string }[] = [];
-let existingRows: { orgId: string; product: string }[] = [];
+let existingRows: Record<string, string>[] = [];
 const syncVigiloPlan = vi.fn(async (_input: { orgId: string; planId: string }) => "synced");
 const syncCodeReviewerPlan = vi.fn(
   async (_input: { orgId: string; planId: string; asOf: number }) => "synced",
@@ -25,17 +27,22 @@ vi.mock("./codereviewer-sync", async (importOriginal) => ({
 }));
 
 vi.mock("@nexora/database", () => ({
-  subscriptions: { orgId: "orgId", product: "product" },
+  subscriptions: {
+    orgId: "orgId",
+    product: "product",
+    stripeSubscriptionId: "stripeSubscriptionId",
+  },
+  growthRevenueEvents: { id: "growthRevenueEvents" },
   db: {
     select: () => ({
       from: () => ({
-        where: (cond: { orgId?: string; product?: string }) => ({
-          limit: () =>
-            Promise.resolve(
-              existingRows.some((r) => r.orgId === cond.orgId && r.product === cond.product)
-                ? [{ id: "existing-row" }]
-                : [],
-            ),
+        where: (cond: Record<string, string>) => ({
+          limit: () => {
+            const row = existingRows.find((candidate) =>
+              Object.entries(cond).every(([key, value]) => candidate[key] === value),
+            );
+            return Promise.resolve(row ? [{ ...row, id: "existing-row" }] : []);
+          },
         }),
       }),
     }),
@@ -47,8 +54,19 @@ vi.mock("@nexora/database", () => ({
         },
       }),
     }),
-    insert: () => ({
+    insert: (table: { id?: string }) => ({
       values: (values: unknown) => {
+        if (table.id === "growthRevenueEvents") {
+          return {
+            onConflictDoNothing: () => ({
+              returning: () => {
+                if (revenueConflict) return Promise.resolve([]);
+                revenueInserted.push(values);
+                return Promise.resolve([{ id: "revenue-event-id" }]);
+              },
+            }),
+          };
+        }
         inserted.push(values);
         return Promise.resolve();
       },
@@ -137,6 +155,8 @@ function fakeSubscriptionEvent(
 describe("applySubscriptionEvent", () => {
   beforeEach(() => {
     inserted.length = 0;
+    revenueInserted.length = 0;
+    revenueConflict = false;
     updated.length = 0;
     existingRows = [];
     logEvent.mockClear();
@@ -449,5 +469,142 @@ describe("applySubscriptionEvent", () => {
         }),
       );
     });
+  });
+});
+
+function fakeInvoicePaidEvent(input: {
+  orgId?: string;
+  customerId?: string;
+  subscriptionId?: string;
+  invoiceId?: string;
+}) {
+  return {
+    id: "evt_invoice_paid_123",
+    type: "invoice.paid",
+    created: 1_700_000_123,
+    data: {
+      object: {
+        id: input.invoiceId ?? "in_paid_123",
+        customer: input.customerId ?? "cus_test123",
+        subscription: input.subscriptionId ?? "sub_test123",
+        amount_paid: 4990,
+        currency: "usd",
+        billing_reason: "subscription_cycle",
+        created: 1_700_000_000,
+        status_transitions: { paid_at: 1_700_000_100 },
+        parent: input.orgId ? { subscription_details: { metadata: { orgId: input.orgId } } } : null,
+      },
+    },
+  } as unknown as Parameters<typeof applySubscriptionEvent>[0];
+}
+
+describe("invoice.paid revenue ingestion", () => {
+  beforeEach(() => {
+    revenueInserted.length = 0;
+    revenueConflict = false;
+    existingRows = [];
+    logEvent.mockClear();
+  });
+
+  it("records verified invoice facts against the owning organisation", async () => {
+    existingRows = [
+      {
+        orgId: "org_revenue",
+        product: "sentinel",
+        stripeSubscriptionId: "sub_test123",
+        stripeCustomerId: "cus_test123",
+      },
+    ];
+
+    await applySubscriptionEvent(fakeInvoicePaidEvent({}));
+
+    expect(revenueInserted).toEqual([
+      expect.objectContaining({
+        orgId: "org_revenue",
+        stripeEventId: "evt_invoice_paid_123",
+        stripeInvoiceId: "in_paid_123",
+        stripeSubscriptionId: "sub_test123",
+        stripeCustomerId: "cus_test123",
+        amountPaidMinor: 4990,
+        currency: "usd",
+        billingReason: "subscription_cycle",
+        invoiceCreatedAt: new Date(1_700_000_000_000),
+        paidAt: new Date(1_700_000_100_000),
+      }),
+    ]);
+    expect(logEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        orgId: "org_revenue",
+        action: "billing.invoice_paid.recorded",
+      }),
+    );
+  });
+
+  it("retries when invoice delivery precedes the subscription ownership record", async () => {
+    await expect(
+      applySubscriptionEvent(fakeInvoicePaidEvent({ orgId: "org_early" })),
+    ).rejects.toThrow("Stripe subscription mapping is not available yet");
+    expect(revenueInserted).toHaveLength(0);
+  });
+
+  it("supports the nested subscription reference used by newer Stripe invoice payloads", async () => {
+    existingRows = [
+      {
+        orgId: "org_nested",
+        product: "sentinel",
+        stripeSubscriptionId: "sub_test123",
+        stripeCustomerId: "cus_test123",
+      },
+    ];
+    const event = fakeInvoicePaidEvent({ orgId: "org_nested" });
+    const invoice = event.data.object as unknown as Record<string, unknown>;
+    invoice.subscription = null;
+    invoice.parent = {
+      subscription_details: {
+        subscription: { id: "sub_test123" },
+        metadata: { orgId: "org_nested" },
+      },
+    };
+    await applySubscriptionEvent(event);
+    expect(revenueInserted).toHaveLength(1);
+    expect(revenueInserted[0]).toMatchObject({ orgId: "org_nested" });
+  });
+
+  it("ignores an invoice when the Stripe customer does not match the stored subscription", async () => {
+    existingRows = [
+      {
+        orgId: "org_revenue",
+        product: "sentinel",
+        stripeSubscriptionId: "sub_test123",
+        stripeCustomerId: "cus_other",
+      },
+    ];
+    await applySubscriptionEvent(fakeInvoicePaidEvent({}));
+    expect(revenueInserted).toHaveLength(0);
+  });
+
+  it("does not duplicate an invoice when Stripe redelivers the paid event", async () => {
+    existingRows = [
+      {
+        orgId: "org_revenue",
+        product: "sentinel",
+        stripeSubscriptionId: "sub_test123",
+        stripeCustomerId: "cus_test123",
+      },
+    ];
+    revenueConflict = true;
+    await applySubscriptionEvent(fakeInvoicePaidEvent({}));
+    expect(revenueInserted).toHaveLength(0);
+  });
+
+  it("ignores unrelated event types and malformed invoice amounts", async () => {
+    const unrelated = fakeSubscriptionEvent("invoice.payment_failed", "org_revenue", [
+      { priceId: "price_sentinel_pro" },
+    ]);
+    await applySubscriptionEvent(unrelated);
+    const malformed = fakeInvoicePaidEvent({});
+    (malformed.data.object as unknown as { amount_paid: number }).amount_paid = -1;
+    await applySubscriptionEvent(malformed);
+    expect(revenueInserted).toHaveLength(0);
   });
 });

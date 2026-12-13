@@ -32,10 +32,10 @@ export async function POST(request: Request) {
   try {
     await applySubscriptionEvent(verification.event);
   } catch (err) {
-    // 400, not 500: a malformed/unassociable event won't succeed on retry either.
+    // 500 allows Stripe to retry transient database or out-of-order delivery failures.
     const message =
       err instanceof Error ? err.message : "Unknown error processing subscription event.";
-    return apiError(400, "webhook_processing_failed", message);
+    return apiError(500, "webhook_processing_failed", message);
   }
 
   return NextResponse.json({ received: true });

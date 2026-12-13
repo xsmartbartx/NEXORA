@@ -1,6 +1,13 @@
 import Stripe from "stripe";
 import { and, eq, isNull } from "drizzle-orm";
-import { apiKeys, auditEvents, db, productSuspensions, subscriptions } from "@nexora/database";
+import {
+  apiKeys,
+  auditEvents,
+  db,
+  growthRevenueEvents,
+  productSuspensions,
+  subscriptions,
+} from "@nexora/database";
 import { getStripeClient, isStripeConfigured } from "./stripe-client";
 
 const ENDED_STATUSES = new Set(["canceled", "incomplete_expired"]);
@@ -47,6 +54,7 @@ export async function purgeOrganizationData(orgId: string): Promise<void> {
     await tx.delete(apiKeys).where(eq(apiKeys.orgId, orgId));
     await tx.delete(productSuspensions).where(eq(productSuspensions.orgId, orgId));
     await tx.delete(auditEvents).where(eq(auditEvents.orgId, orgId));
+    await tx.delete(growthRevenueEvents).where(eq(growthRevenueEvents.orgId, orgId));
     await tx.delete(subscriptions).where(eq(subscriptions.orgId, orgId));
   });
 }
