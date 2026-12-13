@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { db, productSuspensions, subscriptions, type Subscription } from "@nexora/database";
+import { isComplimentaryOrg } from "./complimentary";
 import { resolvePlanForSubscription } from "./subscription";
 
 /**
@@ -37,6 +38,10 @@ export function resolveNeurawallEntitlement(
     current_period_end: null,
   };
   if (suspended) return community;
+  // Complimentary organisations get the top plan with no paid period to expire.
+  if (isComplimentaryOrg(orgId)) {
+    return { org_id: orgId, plan_id: "enterprise", current_period_end: null };
+  }
   const plan = resolvePlanForSubscription(subscription, NEURAWALL_PRODUCT);
   const planId = NEURAWALL_PLAN_IDS.find((id) => id === plan.id);
   if (!planId || !subscription) return community; // "free" is not a wire id: it is Community

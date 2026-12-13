@@ -6,7 +6,11 @@ vi.mock("./stripe-client", () => ({
   getStripeClient: () => ({ checkout: { sessions: { create } } }),
 }));
 
-import { createBundleCheckoutSession, createCheckoutSession } from "./checkout";
+import {
+  createBundleCheckoutSession,
+  createCheckoutSession,
+  productsAlreadySubscribed,
+} from "./checkout";
 
 const urls = { successUrl: "https://console/ok", cancelUrl: "https://console/cancel" };
 
@@ -95,5 +99,24 @@ describe("createBundleCheckoutSession", () => {
       ...urls,
     });
     expect(create.mock.calls[0]![0]).not.toHaveProperty("discounts");
+  });
+});
+
+describe("productsAlreadySubscribed", () => {
+  it("names a product the organisation still pays for", () => {
+    const rows = [
+      { product: "sentinel", status: "active" },
+      { product: "cspm", status: "past_due" },
+      { product: "gateway", status: "canceled" },
+    ];
+    expect(productsAlreadySubscribed(rows, ["sentinel", "cspm", "gateway"])).toEqual([
+      "sentinel",
+      "cspm",
+    ]);
+  });
+
+  it("lets a product with no row, or an ended subscription, check out", () => {
+    const rows = [{ product: "gateway", status: "incomplete_expired" }];
+    expect(productsAlreadySubscribed(rows, ["gateway", "vigilo"])).toEqual([]);
   });
 });

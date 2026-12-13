@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { db, subscriptions, type Subscription } from "@nexora/database";
+import { isComplimentaryOrg, topPlan } from "./complimentary";
 import { DEFAULT_TIER, getPlan, type Plan, type ProductId } from "./plans";
 
 /**
@@ -25,7 +26,23 @@ export function resolvePlanForSubscription(
   return getPlan(product, subscription.planId);
 }
 
+/**
+ * The plan an organisation is entitled to: the top plan for a complimentary
+ * organisation (`complimentary.ts`), otherwise whatever its subscription row
+ * says. Every caller that knows the org id should resolve through this, not
+ * `resolvePlanForSubscription`, so Console, the API and the admin view agree.
+ */
+export function resolveOrgPlan(
+  orgId: string,
+  subscription: Pick<Subscription, "planId" | "status"> | null,
+  product: ProductId,
+): Plan {
+  if (isComplimentaryOrg(orgId)) return topPlan(product);
+  return resolvePlanForSubscription(subscription, product);
+}
+
 export async function getOrgPlan(orgId: string, product: ProductId): Promise<Plan> {
+  if (isComplimentaryOrg(orgId)) return topPlan(product);
   const row = await getOrgSubscription(orgId, product);
   return resolvePlanForSubscription(row, product);
 }

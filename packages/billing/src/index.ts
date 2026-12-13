@@ -31,7 +31,11 @@ export {
   vigiloPlanFor,
 } from "./vigilo-sync";
 export type { SignatureVerifyResult, StripeEvent } from "./webhook";
-export { createBundleCheckoutSession, createCheckoutSession } from "./checkout";
+export {
+  createBundleCheckoutSession,
+  createCheckoutSession,
+  productsAlreadySubscribed,
+} from "./checkout";
 export type {
   BundleCheckoutItem,
   CreateBundleCheckoutSessionInput,
@@ -45,8 +49,15 @@ export {
   getOrgStripeCustomerId,
   getOrgSubscription,
   getOrgSubscriptions,
+  resolveOrgPlan,
   resolvePlanForSubscription,
 } from "./subscription";
+export {
+  COMPLIMENTARY_ORG_IDS_ENV,
+  isComplimentaryOrg,
+  parseComplimentaryOrgIds,
+  topPlan,
+} from "./complimentary";
 export {
   getNeurawallEntitlement,
   NEURAWALL_PLAN_IDS,
