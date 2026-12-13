@@ -416,10 +416,7 @@ export async function listGrowthContentItems() {
       .orderBy(desc(growthContentVersions.version)),
   ]);
 
-  const versionsByItem = new Map<
-    string,
-    { id: string; version: number; createdAt: string }[]
-  >();
+  const versionsByItem = new Map<string, { id: string; version: number; createdAt: string }[]>();
   const latestBodyByItem = new Map<string, string>();
   const previousBodyByItem = new Map<string, { version: number; body: string }>();
 
