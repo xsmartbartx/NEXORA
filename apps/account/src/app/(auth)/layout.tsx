@@ -13,6 +13,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
     <div className="flex min-h-dvh flex-col">
       <GlobalBar
         config={chromeConfig}
+        themeFallback="system"
         localNav={<LocalNav label="Account" name="Account" href="/" sections={[]} />}
       />
       <main id="main" className="flex flex-1 flex-col">

@@ -9,6 +9,8 @@ import {
   SearchPanel,
 } from "./bar-client";
 import { ChromeLink } from "./link";
+import type { ThemeChoice } from "./theme";
+import { ThemeSwitch } from "./theme-switch";
 import {
   defaultChromeConfig,
   getNavModel,
@@ -64,10 +66,13 @@ export function GlobalBar({
   config = defaultChromeConfig,
   localNav,
   search = [],
+  themeFallback = "light",
 }: {
   config?: ChromeConfig;
   localNav?: ReactNode;
   search?: SearchEntry[];
+  /** What no saved theme choice means on this page: the head script's fallback (ADR-0020). */
+  themeFallback?: ThemeChoice;
 }) {
   const model = getNavModel(config);
   const wordmark = <Wordmark brand={model.brand} href={model.homeHref} />;
@@ -101,6 +106,7 @@ export function GlobalBar({
           </nav>
           <div className="nx-topbar__actions">
             <SearchPanel index={[...search, ...getSearchIndex(model)]} />
+            <ThemeSwitch apexHost={config.apexHost} fallback={themeFallback} icons />
             <a className="nx-signin" href={model.signIn.href}>
               {model.signIn.label}
             </a>
@@ -118,6 +124,7 @@ export function GlobalBar({
         categories={model.categories}
         signIn={model.signIn}
         console={model.console}
+        theme={<ThemeSwitch apexHost={config.apexHost} fallback={themeFallback} />}
         links={model.links.map((item) => (
           <li key={item.href}>
             <ChromeLink
