@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { GlobalBar, GlobalFooter, LocalNav, ThemeScript } from "@nexora/chrome";
 import "./globals.css";
 import { inter, interExtended } from "@nexora/chrome/fonts";
+import { CodeScroll } from "@/components/code-scroll";
 import { DocsSidebar } from "@/components/docs-sidebar";
 import { chromeConfig } from "@/lib/chrome-config";
 import { docsNav, docsPrimaryNav, docsSearch } from "@/lib/nav";
@@ -45,6 +46,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <main id="main" className="docs-main">
             {children}
           </main>
+          <CodeScroll />
         </div>
         <GlobalFooter config={chromeConfig} />
       </body>
