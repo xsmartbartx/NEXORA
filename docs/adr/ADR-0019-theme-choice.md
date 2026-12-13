@@ -1,6 +1,6 @@
 # ADR-0019: A theme choice: Light, Dark and System
 
-Status: accepted, 2026-12-12. Amends ADR-0018's "No `prefers-color-scheme` switching" for the sites
+Status: accepted, 2026-12-12; extended to the signed-in apps by ADR-0020. Amends ADR-0018's "No `prefers-color-scheme` switching" for the sites
 on `@nexora/chrome` (onenexora.com, docs.onenexora.com, developers.onenexora.com).
 
 ## Context

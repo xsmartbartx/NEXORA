@@ -7,7 +7,7 @@ import {
   themeCookies,
   type ThemeChoice,
 } from "./theme";
-import { themeScript } from "./theme-script";
+import { appThemeScript, themeScript } from "./theme-script";
 
 describe("readThemeChoice", () => {
   it("is Light with no cookie, or with a value that is not a choice", () => {
@@ -26,6 +26,15 @@ describe("readThemeChoice", () => {
   it("does not take another cookie whose name ends the same", () => {
     expect(readThemeChoice("old-nx-theme=dark")).toBe("light");
     expect(readThemeChoice("old-nx-theme=dark; nx-theme=system")).toBe("system");
+  });
+});
+
+describe("readThemeChoice with a fallback", () => {
+  it("is the fallback with no valid cookie, and the saved choice otherwise", () => {
+    expect(readThemeChoice("", "system")).toBe("system");
+    expect(readThemeChoice("nx-theme=sepia", "system")).toBe("system");
+    expect(readThemeChoice("nx-theme=light", "system")).toBe("light");
+    expect(readThemeChoice("nx-theme=dark", "system")).toBe("dark");
   });
 });
 
@@ -81,10 +90,12 @@ function runScript({
   cookie = "",
   prefersDark = false,
   matchMedia = true,
+  script = themeScript,
 }: {
   cookie?: string | (() => string);
   prefersDark?: boolean;
   matchMedia?: boolean;
+  script?: string;
 }) {
   const attributes: Record<string, string> = {};
   const media = { matches: prefersDark, onChange: [] as (() => void)[] };
@@ -111,7 +122,7 @@ function runScript({
     addEventListener: (_type: string, listener: (event: { persisted: boolean }) => void) =>
       pageShow.push(listener),
   };
-  new Function("document", "window", themeScript)(document, window);
+  new Function("document", "window", script)(document, window);
   return {
     theme: () => attributes["data-nx-theme"],
     setCookie: (value: string) => {
@@ -169,5 +180,39 @@ describe("the head script", () => {
     expect(blocked.theme()).toBe("light");
     expect(runScript({ cookie: "nx-theme=system", matchMedia: false }).theme()).toBe("light");
     expect(runScript({ cookie: "nx-theme=dark", matchMedia: false }).theme()).toBe("dark");
+  });
+});
+
+describe("the signed-in apps' head script", () => {
+  const script = appThemeScript;
+
+  it("follows the device with no saved choice, live, as the apps did before the switch", () => {
+    expect(runScript({ script, prefersDark: true }).theme()).toBe("dark");
+    expect(runScript({ script, prefersDark: false }).theme()).toBe("light");
+    const page = runScript({ script });
+    page.deviceSwitches(true);
+    expect(page.theme()).toBe("dark");
+  });
+
+  it("takes a choice saved on any NEXORA host, as theme.ts does", () => {
+    for (const choice of themeChoices) {
+      for (const prefersDark of [false, true]) {
+        const page = runScript({ script, cookie: `nx-theme=${choice}`, prefersDark });
+        expect(page.theme()).toBe(
+          resolveTheme(readThemeChoice(`nx-theme=${choice}`, "system"), prefersDark),
+        );
+      }
+    }
+  });
+
+  it("follows the device when cookies cannot be read", () => {
+    const blocked = runScript({
+      script,
+      prefersDark: true,
+      cookie: () => {
+        throw new Error("SecurityError");
+      },
+    });
+    expect(blocked.theme()).toBe("dark");
   });
 });

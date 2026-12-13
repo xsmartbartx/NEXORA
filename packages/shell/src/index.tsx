@@ -5,3 +5,4 @@ export { ProductSwitcher } from "./product-switcher";
 export { EnvironmentBadge } from "./environment-badge";
 export { platformLinks } from "./platform-links";
 export { SetupRequiredNotice } from "./setup-required-notice";
+export { ThemeToggle } from "./theme-toggle";

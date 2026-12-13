@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@nexora/auth": "*",
+    "@nexora/chrome": "*",
     "@nexora/registry": "*",
     "@nexora/ui": "*"
   },

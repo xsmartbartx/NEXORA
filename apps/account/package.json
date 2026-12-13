@@ -12,6 +12,7 @@
   "dependencies": {
     "@clerk/nextjs": "^7.10.5",
     "@nexora/auth": "*",
+    "@nexora/chrome": "*",
     "@nexora/observability": "*",
     "@nexora/shell": "*",
     "@nexora/ui": "*",
