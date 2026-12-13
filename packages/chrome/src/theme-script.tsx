@@ -47,6 +47,11 @@ export const appThemeScript = createThemeScript("system");
  * attribute the script sets is not in the server HTML, by design (the pages stay static).
  */
 export function ThemeScript({ fallback = "light" }: { fallback?: ThemeChoice } = {}) {
-  const __html = fallback === "light" ? themeScript : createThemeScript(fallback);
+  const __html =
+    fallback === "light"
+      ? themeScript
+      : fallback === "system"
+        ? appThemeScript
+        : createThemeScript(fallback);
   return <script dangerouslySetInnerHTML={{ __html }} />;
 }

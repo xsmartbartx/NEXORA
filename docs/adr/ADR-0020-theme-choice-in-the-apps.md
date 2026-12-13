@@ -12,9 +12,9 @@ choose, and a choice made on onenexora.com did not reach them.
 
 ## Decision
 
-1. **The same cookie, the same script.** Each app's root layout renders `appThemeScript` from
-   `@nexora/chrome/theme-script` in `<head>` and puts `suppressHydrationWarning` on `<html>`. It is
-   the ADR-0019 head script built with `createThemeScript("system")`: it sets `data-nx-theme` before
+1. **The same cookie, the same script.** Each app's root layout renders
+   `<ThemeScript fallback="system" />` from `@nexora/chrome/theme-script` in `<head>` and puts `suppressHydrationWarning` on `<html>`. It is
+   the ADR-0019 head script built with `createThemeScript("system")` (`appThemeScript`): it sets `data-nx-theme` before
    the first paint and follows the device live while the choice is System.
 2. **No saved choice is System here, Light on the sites.** The apps followed the device before they
    had a switch, so nothing changes for anyone who never chooses. `readThemeChoice` takes the
@@ -25,11 +25,12 @@ choose, and a choice made on onenexora.com did not reach them.
    state and cookie code with the footer switch through `useThemeChoice`
    (`@nexora/chrome/use-theme-choice`), so the two cannot drift. The apex host for the cookie's
    Domain comes from `NEXT_PUBLIC_WEBSITE_URL`, as in the chrome.
-4. **`@nexora/ui/tokens.css` keys the light palette on the attribute**: `:root[data-nx-theme="light"]`
-   and, inside `@media (prefers-color-scheme: light)`, `:root:not([data-nx-theme="dark"])`. The two
-   blocks carry the same values (`tokens.test.ts` holds them equal). Without JavaScript there is no
-   attribute and the device decides, as before. No colour value is new; Clerk's components follow
-   through the `--clerk-color-*` variables as they already did.
+4. **`@nexora/ui/tokens.css` keys the light palette on the attribute**, `:root[data-nx-theme="light"]`,
+   and no longer reads `prefers-color-scheme` itself: the head script resolves System, as on the
+   sites. One block, so the palette is written once. Without JavaScript there is no attribute and
+   the apps stay on the dark default; they need JavaScript to run at all (Clerk, the client shell).
+   No colour value is new; Clerk's components follow through the `--clerk-color-*` variables as
+   they already did.
 5. **The header's full nav shows from `xl` (1280px)**; below that the existing scrolling second row
    is used, so the added switch never pushes the account menu off the screen.
 
