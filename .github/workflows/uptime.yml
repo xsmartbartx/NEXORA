@@ -1,6 +1,6 @@
 name: Uptime
 
-# Probes every public endpoint of NEXORA, Vigilo, NeuraWall, CodeReviewer, Prism and AUREX. A failed run is the
+# Probes every public endpoint of NEXORA, Vigilo, NeuraWall, CodeReviewer, Prism, AUREX and OmniFlow. A failed run is the
 # alert: GitHub emails the repository owner when a scheduled workflow fails.
 on:
   schedule:
@@ -27,8 +27,9 @@ jobs:
             https://api.onenexora.com/v1/health
             https://docs.onenexora.com
             https://developers.onenexora.com
-            https://sentinel.onenexora.com
+            https://linegist.onenexora.com/api/health
             https://cspm.onenexora.com
+            https://api.cspm.onenexora.com/api/healthz
             https://gateway.onenexora.com
             https://vigilo.onenexora.com
             https://vigilo-api.onenexora.com/healthz
@@ -36,6 +37,7 @@ jobs:
             https://codereviewer.onenexora.com/api/health
             https://prism.onenexora.com/readyz
             https://aurex.onenexora.com/api/v1/health
+            https://omniflow.onenexora.com/healthz
             # 503 once the nightly backup (incl. off-site upload) is >26h old.
             https://status.onenexora.com/api/backup
             # 503 once the monthly restore drill has not passed for 35 days (or never ran).

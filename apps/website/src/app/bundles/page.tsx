@@ -1,25 +1,23 @@
 import type { Metadata } from "next";
 import { BUNDLE_PRODUCT_IDS, getPlansForProduct } from "@nexora/billing/plans";
+import { getProductBySlug } from "@nexora/registry";
 import { BundleBuilder, type BundleProductPlans } from "./bundle-builder";
 
 export const metadata: Metadata = {
   title: "Bundle Builder",
   description:
-    "Pick two or three of Sentinel, CSPM and Gateway and check out together for a combined discount instead of subscribing to each one separately.",
+    "Pick two or three of Linegist, CSPM and Gateway and check out together for a combined discount instead of subscribing to each one separately.",
 };
 
-const productLabel: Record<string, string> = {
-  sentinel: "Sentinel",
-  cspm: "CSPM",
-  gateway: "Gateway",
-};
+/** Display names come from the registry (the "sentinel" slug is shown as Linegist). */
+const productLabel = (slug: string): string => getProductBySlug(slug)?.short_name ?? slug;
 
 export default function BundlesPage() {
   // Free tiers are excluded — a "bundle" of free plans has nothing to
   // discount or check out. Only the priced tiers make sense here.
   const productsPlans: BundleProductPlans[] = BUNDLE_PRODUCT_IDS.map((product) => ({
     product,
-    label: productLabel[product] ?? product,
+    label: productLabel(product),
     tiers: getPlansForProduct(product)
       .filter((plan) => plan.id !== "free")
       .map((plan) => ({

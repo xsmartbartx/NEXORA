@@ -1,4 +1,4 @@
-# G13.1 — Revenue Intelligence: verified paid invoice ledger
+# G13.2 — Revenue Intelligence: refund and credit-note adjustments
 
 ## Purpose
 
@@ -28,7 +28,7 @@ No customer email, name, address, payment method or raw Stripe payload is persis
 
 - The dashboard reports **gross paid invoice amounts**, not net revenue or recognised accounting revenue.
 - Values are never summed across different currencies.
-- Refunds, credit notes, disputes, chargebacks and tax reconciliation are not included yet.
+- Refunds and credit notes are recorded in a separate append-only ledger and grouped by currency, type and status. Disputes, chargebacks and tax reconciliation are not included yet.
 - A zero-value paid invoice remains a paid invoice record and is counted.
 - No CAC, LTV, conversion-to-revenue, campaign ROI or profitability is inferred.
 - Existing subscriptions are an entitlement read model and are not used to invent historical revenue.
@@ -39,7 +39,7 @@ Organisation deletion purges the NEXORA revenue ledger in the same database tran
 
 ## Migration and rollout
 
-Migration `0020_growth_revenue_events.sql` creates the ledger and indexes. It must be applied through the normal database migration process before invoice events can be stored. The Stripe webhook endpoint must also be subscribed to the `invoice.paid` event in the Stripe dashboard. No production migration or Stripe endpoint configuration is executed by this pull request.
+Migration `0020_growth_revenue_events.sql` creates the paid-invoice ledger. Migration `0021_growth_revenue_adjustments.sql` creates the append-only adjustment ledger and indexes. It must be applied through the normal database migration process before invoice events can be stored. The Stripe webhook endpoint must also be subscribed to `invoice.paid`, `charge.refunded`, `credit_note.created` and `credit_note.voided` events in the Stripe dashboard. No production migration or Stripe endpoint configuration is executed by this pull request.
 
 ## Next slices
 

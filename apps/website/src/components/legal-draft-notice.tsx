@@ -11,9 +11,9 @@ import { siteConfig } from "@/lib/site-config";
  */
 export function LegalDraftNotice() {
   return (
-    <div className="rounded-xl border border-warning/40 bg-warning/10 px-5 py-4 text-sm text-warning">
+    <div className="rounded-xl border border-nx-warning/40 bg-nx-warning-tint px-5 py-4 text-sm text-nx-warning">
       <p className="font-semibold">Draft — not reviewed by a lawyer.</p>
-      <p className="mt-1 text-warning/90">
+      <p className="mt-1">
         This document is a starting draft, not a finished legal document. It has not been reviewed
         by a lawyer, references a legal entity and jurisdiction that don&rsquo;t exist yet, and must
         not be treated as binding until reviewed and approved for the jurisdictions NEXORA actually

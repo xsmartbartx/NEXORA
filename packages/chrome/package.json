@@ -1,0 +1,34 @@
+{
+  "name": "@nexora/chrome",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The NEXORA design language in code: tokens, the Tailwind theme layer, and the global top bar and footer shared by onenexora.com and, later, every product.",
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./nav": "./src/nav.ts",
+    "./tokens.css": "./src/tokens.css",
+    "./theme.css": "./src/theme.css",
+    "./chrome.css": "./src/chrome.css",
+    "./fonts.css": "./src/fonts.css"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node scripts/contrast.mjs --check"
+  },
+  "dependencies": {
+    "@nexora/registry": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "typescript": "^6"
+  },
+  "peerDependencies": {
+    "next": "^16",
+    "react": "^19"
+  }
+}

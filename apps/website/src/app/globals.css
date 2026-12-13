@@ -1,58 +1,40 @@
 @import "tailwindcss";
-@import "@nexora/ui/tokens.css";
+/*
+ * The NEXORA design language (ADR-0018): tokens on :root and every
+ * data-nx-surface scope, the Tailwind @theme mapping (with the @nexora/ui
+ * names as aliases, so existing utilities like bg-background and
+ * text-muted-foreground resolve to the new values), the global bar and
+ * footer, and the marketing page primitives.
+ */
+@import "@nexora/chrome/tokens.css";
+@import "@nexora/chrome/theme.css";
+@import "@nexora/chrome/chrome.css";
+@import "./marketing.css";
 
 /*
  * Tailwind's automatic content scanner does not follow the node_modules
- * symlink into workspace packages, so @nexora/ui's class names (e.g. on
- * Button) would otherwise never be detected. Declare it explicitly.
+ * symlink into workspace packages, so class names used there (e.g. on
+ * @nexora/ui's Button) would otherwise never be detected. Declare them.
  */
 @source "../../../../packages/ui/src";
+@source "../../../../packages/chrome/src";
 
-@theme inline {
-  --color-background: hsl(var(--background));
-  --color-foreground: hsl(var(--foreground));
-
-  --color-card: hsl(var(--card));
-  --color-card-foreground: hsl(var(--card-foreground));
-
-  --color-popover: hsl(var(--popover));
-  --color-popover-foreground: hsl(var(--popover-foreground));
-
-  --color-primary: hsl(var(--primary));
-  --color-primary-foreground: hsl(var(--primary-foreground));
-  --color-link: hsl(var(--link));
-
-  --color-secondary: hsl(var(--secondary));
-  --color-secondary-foreground: hsl(var(--secondary-foreground));
-
-  --color-muted: hsl(var(--muted));
-  --color-muted-foreground: hsl(var(--muted-foreground));
-
-  --color-accent: hsl(var(--accent));
-  --color-accent-foreground: hsl(var(--accent-foreground));
-
-  --color-destructive: hsl(var(--destructive));
-  --color-destructive-foreground: hsl(var(--destructive-foreground));
-
-  --color-success: hsl(var(--success));
-  --color-warning: hsl(var(--warning));
-
-  --color-border: hsl(var(--border));
-  --color-input: hsl(var(--input));
-  --color-ring: hsl(var(--ring));
-
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-
-  /* The system stack, as on CodeReviewer: no web font to download. */
-  --font-sans:
-    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+/*
+ * Inter Variable, self-hosted through next/font (see fonts.ts): its generated
+ * families go first in the stack every token and utility reads.
+ */
+:root {
+  --nx-font-sans:
+    var(--nx-font-inter), var(--nx-font-inter-ext), -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
-body {
-  background: hsl(var(--background));
-  color: hsl(var(--foreground));
+/*
+ * <main> is a flex column (so a short page still pushes the footer down);
+ * page wrappers like "mx-auto max-w-3xl" would otherwise shrink to their
+ * content's width there, and a wide code block would widen the page.
+ */
+#main > * {
+  width: 100%;
+  min-width: 0;
 }

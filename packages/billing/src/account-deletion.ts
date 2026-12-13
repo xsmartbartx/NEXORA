@@ -5,6 +5,7 @@ import {
   auditEvents,
   db,
   growthRevenueEvents,
+  growthRevenueAdjustments,
   productSuspensions,
   subscriptions,
 } from "@nexora/database";
@@ -54,6 +55,7 @@ export async function purgeOrganizationData(orgId: string): Promise<void> {
     await tx.delete(apiKeys).where(eq(apiKeys.orgId, orgId));
     await tx.delete(productSuspensions).where(eq(productSuspensions.orgId, orgId));
     await tx.delete(auditEvents).where(eq(auditEvents.orgId, orgId));
+    await tx.delete(growthRevenueAdjustments).where(eq(growthRevenueAdjustments.orgId, orgId));
     await tx.delete(growthRevenueEvents).where(eq(growthRevenueEvents.orgId, orgId));
     await tx.delete(subscriptions).where(eq(subscriptions.orgId, orgId));
   });

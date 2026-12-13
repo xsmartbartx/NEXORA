@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { cn } from "@nexora/ui";
-import { categoryLabels, getPublicProducts, type ProductCategory } from "@nexora/registry";
-import { ProductCard } from "@/components/product-card";
+import { getNavModel } from "@nexora/chrome";
+import { categoryLabels, type ProductCategory } from "@nexora/registry";
+import { ProductFamily } from "@/components/product-family";
+import { chromeConfig } from "@/lib/chrome-config";
+import { countWord } from "@/lib/format";
 
 export const metadata: Metadata = {
-  title: "Products",
+  title: "All products",
   description: "Every NEXORA product, in one registry-driven catalogue.",
 };
 
@@ -21,63 +23,83 @@ export default async function ProductsPage(props: PageProps<"/products">) {
   const activeCategory =
     typeof rawCategory === "string" && isCategory(rawCategory) ? rawCategory : null;
 
-  const products = getPublicProducts().filter(
-    (p) => !activeCategory || p.category === activeCategory,
+  const model = getNavModel(chromeConfig);
+  const shown = model.categories.filter(
+    (category) => !activeCategory || category.id === activeCategory,
+  );
+  const count = shown.reduce((total, category) => total + category.products.length, 0);
+
+  const chip = (label: string, href: string, current: boolean) => (
+    <li key={href}>
+      <Link
+        href={href}
+        aria-current={current ? "page" : undefined}
+        className={
+          current
+            ? "inline-flex min-h-9 items-center rounded-full bg-nx-fg px-4 text-sm font-medium text-nx-bg"
+            : "inline-flex min-h-9 items-center rounded-full bg-nx-fill-secondary px-4 text-sm font-medium text-nx-fg hover:bg-nx-fill-secondary-hover"
+        }
+      >
+        {label}
+      </Link>
+    </li>
   );
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-20">
-      <span className="text-sm font-medium text-link">Catalogue</span>
-      <h1 className="mt-3 text-4xl font-semibold tracking-tight">Products</h1>
-      <p className="mt-4 max-w-2xl text-lg text-muted-foreground">
-        Every product listed here shares NEXORA&rsquo;s identity, billing and API surface. This page
-        is rendered directly from the Product Registry.
-      </p>
-
-      <div className="mt-8 flex flex-wrap gap-2">
-        <Link
-          href="/products"
-          className={cn(
-            "rounded-full border px-3 py-1 text-sm transition-colors",
-            !activeCategory
-              ? "border-primary bg-primary/10 text-link"
-              : "border-border text-muted-foreground hover:text-foreground",
-          )}
-        >
-          All
-        </Link>
-        {categories.map((category) => (
-          <Link
-            key={category}
-            href={`/products?category=${category}`}
-            className={cn(
-              "rounded-full border px-3 py-1 text-sm transition-colors",
-              activeCategory === category
-                ? "border-primary bg-primary/10 text-link"
-                : "border-border text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {categoryLabels[category]}
-          </Link>
-        ))}
-      </div>
-
-      {products.length > 0 ? (
-        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {products.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
-      ) : (
-        <div className="mt-16 rounded-xl border border-dashed border-border p-10 text-center">
-          <p className="text-muted-foreground">
-            No public product{activeCategory ? ` in ${categoryLabels[activeCategory]}` : ""} yet.
+    <>
+      <section className="p-hero" data-nx-surface="light" aria-labelledby="products-title">
+        <div className="nx-container center">
+          <p className="t-eyebrow">Products</p>
+          <h1 className="t-display-2 mt-3" id="products-title">
+            All products.
+          </h1>
+          <p className="t-lead mt-6">
+            Security, AI, developer and cloud tools on one platform, rendered directly from the
+            product registry.
           </p>
-          <Link href="/labs" className="mt-2 inline-block text-sm text-link hover:underline">
-            See what&rsquo;s in Labs &rarr;
-          </Link>
+          <nav aria-label="Filter by category" className="mt-8">
+            <ul className="flex flex-wrap justify-center gap-2">
+              {chip("All", "/products", !activeCategory)}
+              {model.categories.map((category) =>
+                chip(
+                  category.label,
+                  `/products?category=${category.id}`,
+                  activeCategory === category.id,
+                ),
+              )}
+            </ul>
+          </nav>
         </div>
-      )}
-    </div>
+      </section>
+
+      <section className="section" data-nx-surface="grey" aria-labelledby="catalogue-title">
+        <div className="nx-container">
+          <h2 className="t-headline" id="catalogue-title">
+            {count > 0
+              ? `${countWord(count)} ${count === 1 ? "product" : "products"}${
+                  activeCategory ? ` in ${categoryLabels[activeCategory]}` : ""
+                }.`
+              : `No public product${activeCategory ? ` in ${categoryLabels[activeCategory]}` : ""} yet.`}
+          </h2>
+          {count > 0 ? (
+            <ProductFamily categories={shown} />
+          ) : (
+            <p className="t-lead mt-6">
+              <Link className="link-more" href="/labs">
+                See what is in Labs
+              </Link>
+            </p>
+          )}
+          <div className="links-row">
+            <Link className="link-more" href="/pricing">
+              Compare plans
+            </Link>
+            <Link className="link-more" href="/labs">
+              Labs
+            </Link>
+          </div>
+        </div>
+      </section>
+    </>
   );
 }

@@ -1,10 +1,9 @@
 import type { PlatformPillar } from "@nexora/registry";
 
 /**
- * The static half of the navigation contract (§8.2). Platform pillars pull
- * their labels from the registry package (single source of truth for pillar
- * names); Products and Labs pull their entries from the registry itself at
- * render time. Nothing here duplicates registry data.
+ * Static site structure: platform pillars and solutions. The global bar and
+ * footer come from @nexora/chrome (built from the registry); nothing here
+ * duplicates registry data.
  */
 
 export const platformPillarSlugs: PlatformPillar[] = ["ai", "security", "cloud"];
@@ -49,23 +48,3 @@ export const solutions: Solution[] = [
 export function getSolution(slug: string): Solution | undefined {
   return solutions.find((s) => s.slug === slug);
 }
-
-export interface NavItem {
-  label: string;
-  href: string;
-  /** Renders as a plain `<a>` — a different app/subdomain, not a route in this app. */
-  external?: boolean;
-}
-
-const developersUrl = process.env.NEXT_PUBLIC_DEVELOPERS_URL ?? "https://developers.onenexora.com";
-
-export const primaryNav: NavItem[] = [
-  { label: "Platform", href: "/platform" },
-  { label: "Products", href: "/products" },
-  { label: "Marketplace", href: "/marketplace" },
-  { label: "Solutions", href: "/solutions" },
-  { label: "Pricing", href: "/pricing" },
-  { label: "Developers", href: developersUrl, external: true },
-  { label: "Labs", href: "/labs" },
-  { label: "Company", href: "/company" },
-];

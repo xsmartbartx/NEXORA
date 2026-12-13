@@ -148,6 +148,13 @@
       "when": 1796140800000,
       "tag": "0020_growth_revenue_events",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796227200000,
+      "tag": "0021_growth_revenue_adjustments",
+      "breakpoints": true
     }
   ]
 }

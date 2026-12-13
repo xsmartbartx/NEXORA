@@ -54,12 +54,12 @@ export default function QuickstartPage() {
     {
       "id": "prod_sentinel",
       "slug": "sentinel",
-      "name": "AI Cloud Log Sentinel",
+      "name": "Linegist",
       "tagline": "Paste a log sample, find the ten lines worth reading.",
       "category": "security",
       "platform_pillar": "security",
       "lifecycle": "beta",
-      "url": "https://sentinel.onenexora.com"
+      "url": "https://linegist.onenexora.com"
     }
   ]
 }`}</code>

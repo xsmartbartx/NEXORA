@@ -1,6 +1,6 @@
 "use client";
 
-import { getAllProducts, lifecycleLabels } from "@nexora/registry";
+import { getPublicProducts, lifecycleLabels } from "@nexora/registry";
 import { cn } from "@nexora/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { platformLinks } from "./platform-links";
@@ -68,7 +68,8 @@ export function CommandPalette({ navItems }: { navItems: ShellNavItem[] }) {
       { label: "Developers", href: links.developers },
       { label: "Docs", href: links.docs },
     ].map((item) => ({ ...item, group: "Platform" }));
-    const products = getAllProducts().map((product) => {
+    // Public records only, as in the product switcher (§5.3).
+    const products = getPublicProducts().map((product) => {
       const isLive = product.lifecycle !== "concept" && product.lifecycle !== "alpha";
       return {
         label: product.short_name,

@@ -1,11 +1,13 @@
 "use client";
 
-import { getAllProducts, lifecycleLabels } from "@nexora/registry";
+import { getPublicProducts, lifecycleLabels } from "@nexora/registry";
 import { cn } from "@nexora/ui";
 import { useState } from "react";
 import { platformLinks } from "./platform-links";
 
-const products = getAllProducts();
+// Public records only: the shell runs in customer-facing apps (Account among them), and
+// §5.3 keeps internal, pre-beta records to Labs and internal Console views.
+const products = getPublicProducts();
 
 export function ProductSwitcher() {
   const [open, setOpen] = useState(false);

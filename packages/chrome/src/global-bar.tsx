@@ -1,0 +1,116 @@
+import type { ReactNode } from "react";
+import {
+  BarProvider,
+  BarScrim,
+  BarScrollState,
+  MenuButton,
+  MobileSheet,
+  ProductsFlyout,
+  SearchPanel,
+} from "./bar-client";
+import { ChromeLink } from "./link";
+import { defaultChromeConfig, getNavModel, getSearchIndex, type ChromeConfig } from "./nav";
+
+const BAR_ID = "nx-topbar";
+const SHEET_ID = "nx-sheet";
+
+/** The wordmark: a drawn N plus the brand name, which is configuration. */
+export function Wordmark({ brand, href }: { brand: string; href: string }) {
+  return (
+    <ChromeLink className="nx-wordmark" href={href}>
+      <svg viewBox="0 0 118 18" role="img" aria-label={brand}>
+        <path
+          d="M2 16V2.5l9 13V2"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <text
+          x="22"
+          y="14.2"
+          fill="currentColor"
+          fontSize="14.5"
+          fontWeight="700"
+          letterSpacing="2.2"
+          textLength="94"
+          lengthAdjust="spacingAndGlyphs"
+        >
+          {brand}
+        </text>
+      </svg>
+    </ChromeLink>
+  );
+}
+
+/**
+ * The global NEXORA top bar: 48px, translucent, sticky, the same on the apex
+ * site and (later) every product. Server-rendered; only the Products flyout,
+ * search, the mobile sheet and the scroll state are client components.
+ *
+ * `localNav` is a slot for a product's own sub-nav (see `LocalNav`), rendered
+ * directly under the bar so it can stick below it.
+ */
+export function GlobalBar({
+  config = defaultChromeConfig,
+  localNav,
+}: {
+  config?: ChromeConfig;
+  localNav?: ReactNode;
+}) {
+  const model = getNavModel(config);
+  const wordmark = <Wordmark brand={model.brand} href={model.homeHref} />;
+
+  return (
+    <BarProvider>
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
+      <header className="nx-topbar" id={BAR_ID}>
+        <div className="nx-topbar__inner">
+          {wordmark}
+          <nav className="nx-nav" aria-label="Global">
+            <ul className="nx-nav__list">
+              <ProductsFlyout categories={model.categories} explore={model.explore} />
+              {model.links.map((item) => (
+                <li key={item.href}>
+                  <ChromeLink className="nx-nav__link" href={item.href} data-nx-match={item.match}>
+                    {item.label}
+                  </ChromeLink>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <div className="nx-topbar__actions">
+            <SearchPanel index={getSearchIndex(model)} />
+            <a className="nx-signin" href={model.signIn.href}>
+              {model.signIn.label}
+            </a>
+            <a className="btn btn-primary nx-console" href={model.console.href}>
+              {model.console.label}
+            </a>
+            <MenuButton sheetId={SHEET_ID} />
+          </div>
+        </div>
+        <BarScrim />
+      </header>
+      <MobileSheet
+        id={SHEET_ID}
+        wordmark={wordmark}
+        categories={model.categories}
+        signIn={model.signIn}
+        console={model.console}
+        links={model.links.map((item) => (
+          <li key={item.href}>
+            <ChromeLink className="nx-sheet__link" href={item.href}>
+              {item.label}
+            </ChromeLink>
+          </li>
+        ))}
+      />
+      {localNav}
+      <BarScrollState barId={BAR_ID} />
+    </BarProvider>
+  );
+}
