@@ -4,7 +4,7 @@
 # restart containers at the same time, then pulls and rebuilds only the
 # services named.
 #
-#   deploy.sh nexora website console     # NEXORA services (docker-compose.prod.yml)
+#   deploy.sh nexora website console     # NEXORA services (docker-compose.prod.yml), pending migrations first
 #   deploy.sh vigilo web api             # Vigilo services (its COMPOSE_FILE in .env)
 #   deploy.sh neurawall control-plane    # NeuraWall (/opt/neurawall, deploy/compose/nexora-host.yml)
 #   deploy.sh gateway api web            # standalone Gateway (/opt/gateway, deploy/compose.prod.yml)
@@ -39,6 +39,20 @@ case "$project" in
     cd /opt/nexora && git pull --ff-only
     cd infrastructure/docker
     compose=(sudo docker compose --env-file .env.prod -f docker-compose.prod.yml)
+    # Database changes first. `up --no-deps` below never starts db-migrate, so a migration merged
+    # with an app change used to wait until someone ran `deploy.sh nexora db-migrate`, while the
+    # new code already expected it. When the checkout lists more migrations than the database has
+    # applied, build db-migrate and run it to completion (a failure stops the deploy here, before
+    # any service is rebuilt). No database yet, or none reachable, counts as none applied.
+    wanted="$(grep -c '"tag"' ../../packages/database/drizzle/meta/_journal.json)"
+    applied="$("${compose[@]}" exec -T postgres psql -U postgres -d nexora -tAc \
+      'select count(*) from drizzle.__drizzle_migrations' 2>/dev/null || true)"
+    case "$applied" in '' | *[!0-9]*) applied=0 ;; esac
+    if [ "$applied" -lt "$wanted" ]; then
+      echo "Database: $applied of $wanted migrations applied; running db-migrate first."
+      "${compose[@]}" build db-migrate
+      "${compose[@]}" run --rm --no-deps db-migrate
+    fi
     "${compose[@]}" build "$@"
     "${compose[@]}" up -d --no-deps "$@"
     ;;

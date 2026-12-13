@@ -54,7 +54,8 @@ default version) and the license key if one was added.
    dump for it (CodeReviewer, Prism): restore the others, then start that product empty and restore it
    from its own backup if it has one (`prism restore <archive>` for a Prism backup).
 
-5. **Start.** `infrastructure/deployment/deploy.sh nexora db-migrate website account console api gateway docs developers status sentinel cspm`,
+5. **Start.** `infrastructure/deployment/deploy.sh nexora website account console api gateway docs developers status sentinel cspm`
+   (it applies the database migrations first, as on every NEXORA deploy),
    then the Vigilo and NeuraWall stacks, `deploy.sh codereviewer`, `deploy.sh linegist`, `deploy.sh omniflow`,
    `deploy.sh prism` (after cloning `/opt/prism`; it needs no secrets file, see `docs/nexora.md` in the Prism
    repository), then `deploy.sh edge`.
