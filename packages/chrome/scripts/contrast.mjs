@@ -301,12 +301,14 @@ const results = {};
 let checked = 0;
 let failed = 0;
 const failures = [];
+const lowest = { text: Infinity, ui: Infinity };
 
 /** Checks one pair (`a` on `b`), counts it, and adds its row to `rows` after the `fields`. */
 function check(rows, label, a, b, min, kind, use, fields) {
   const r = ratio(a, b);
   const pass = r >= min;
   checked++;
+  lowest[kind] = Math.min(lowest[kind], +r.toFixed(2));
   if (!pass) {
     failed++;
     failures.push(`${label} = ${r.toFixed(2)} (needs ${min})`);
@@ -419,34 +421,72 @@ checkCode(results.code, "code on ink", scopes.ink);
 
 /* The dark theme (data-nx-theme="dark" on <html>), as it renders. Every pair in the page (no
  * scope: body text, the docs, the bar when no band is under it) and in each scope with its themed
- * values; `set` names the set whose colours it borrows. The bar is always dark here: it inherits
- * the page's values, or carries data-nx-surface="dark" over a dark or ink band, over any backdrop
- * that theme can put under it. Then the tooltip and the code panel, which stays ink. */
-results["theme-dark"] = [];
+ * values. The bar is always dark here: it inherits the page's values, or carries
+ * data-nx-surface="dark" over a dark or ink band, over any backdrop that theme can put under it.
+ * Then the tooltip and the code panel, which stays ink.
+ *
+ * The remap only borrows the dark and ink sets, so nearly every one of these pairs is a colour pair
+ * already listed above. Each is still checked and counted (a failure is named in `failures` like
+ * any other), but `themeDark` lists, per section, only the rows whose colours and threshold no
+ * earlier row lists, with the section's count and lowest ratios. Each scope also names the set it
+ * borrows (`set`) and, in `samePairsAs`, the light-theme results it matches pair for pair: null when
+ * any pair differs (a value the remap missed, or a new one), and such a pair is then a listed row. */
+const pairKey = (row) => `${row.fgHex} on ${row.bgHex} >= ${row.min}`;
+const listed = new Set(Object.values(results).flat().map(pairKey));
+const themeDark = {};
+
+/** A dark-theme section as the report keeps it: its counts and only the rows not listed before. */
+function darkSection(rows, extra = {}) {
+  const fresh = [];
+  for (const row of rows) {
+    if (listed.has(pairKey(row))) continue;
+    listed.add(pairKey(row));
+    fresh.push(row);
+  }
+  const min = (kind) => {
+    const ratios = rows.filter((row) => row.kind === kind).map((row) => row.ratio);
+    return ratios.length ? Math.min(...ratios) : null;
+  };
+  return {
+    ...extra,
+    pairsChecked: rows.length,
+    passed: rows.filter((row) => row.pass).length,
+    lowestTextRatio: min("text"),
+    lowestUiRatio: min("ui"),
+    rows: fresh,
+  };
+}
+
 for (const target of THEMED) {
-  checkScope(results["theme-dark"], `dark theme ${target}`, darkTheme[target], {
-    scope: target,
-    set: borrowed[target] ?? target,
-  });
+  const rows = [];
+  const set = borrowed[target] ?? target;
+  checkScope(rows, `dark theme ${target}`, darkTheme[target], { scope: target });
+  const same = rows.every(
+    (row, i) => row.fgHex === results[set][i]?.fgHex && row.bgHex === results[set][i]?.bgHex,
+  );
+  themeDark[target] = darkSection(rows, { set, samePairsAs: same ? `results.${set}` : null });
 }
 
 const darkBackdrops = { "black (#000000)": [0, 0, 0], "white (#ffffff)": [255, 255, 255] };
 for (const target of THEMED) {
   darkBackdrops[`${target} --nx-bg`] = colourIn(darkTheme[target], "bg", target);
 }
-results["theme-dark topbar"] = [];
+const darkBar = [];
 checkBar(
-  results["theme-dark topbar"],
+  darkBar,
   "dark theme topbar",
   { page: darkTheme.page, dark: darkTheme.dark },
   darkBackdrops,
 );
+themeDark.topbar = darkSection(darkBar);
 
-results["theme-dark tooltip"] = [];
-checkTooltip(results["theme-dark tooltip"], "dark theme tooltip");
+const darkTooltip = [];
+checkTooltip(darkTooltip, "dark theme tooltip");
+themeDark.tooltip = darkSection(darkTooltip);
 
-results["theme-dark code"] = [];
-checkCode(results["theme-dark code"], "dark theme code on ink", darkTheme.ink);
+const darkCode = [];
+checkCode(darkCode, "dark theme code on ink", darkTheme.ink);
+themeDark.code = darkSection(darkCode);
 
 /* Informational: values that are deliberately exempt or banned. */
 const informational = [];
@@ -521,21 +561,12 @@ const report = {
     passed: checked - failed,
     failed,
     allPass: failed === 0,
-    lowestTextRatio: Math.min(
-      ...Object.values(results)
-        .flat()
-        .filter((r) => r.kind === "text")
-        .map((r) => r.ratio),
-    ),
-    lowestUiRatio: Math.min(
-      ...Object.values(results)
-        .flat()
-        .filter((r) => r.kind === "ui")
-        .map((r) => r.ratio),
-    ),
+    lowestTextRatio: lowest.text,
+    lowestUiRatio: lowest.ui,
   },
   failures,
   results,
+  themeDark,
   informational,
 };
 
