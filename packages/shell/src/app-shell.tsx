@@ -21,6 +21,16 @@ export interface AppShellProps {
   appName: string;
   navItems: ShellNavItem[];
   children: React.ReactNode;
+  /**
+   * Rendered under the page, e.g. the app's footer with the theme switch. Without one, the
+   * header carries the theme switch instead (ADR-0020).
+   */
+  footer?: React.ReactNode;
+}
+
+/** A nav item is current on its own path and below it ("/usage" on "/usage/events"). */
+function isCurrent(pathname: string, href: string): boolean {
+  return pathname === href || pathname.startsWith(`${href}/`);
 }
 
 /**
@@ -28,7 +38,7 @@ export interface AppShellProps {
  * wordmark, product switcher, nav, environment badge, theme switch, org
  * switcher, account menu. Identical component, different `appName`/`navItems` per app.
  */
-export function AppShell({ appName, navItems, children }: AppShellProps) {
+export function AppShell({ appName, navItems, children, footer }: AppShellProps) {
   const pathname = usePathname();
   const links = platformLinks();
 
@@ -36,8 +46,8 @@ export function AppShell({ appName, navItems, children }: AppShellProps) {
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <ClerkNotConfiguredNotice />
       <CommandPalette navItems={navItems} />
-      <header className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur">
-        <div className="flex h-16 items-center gap-4 px-6">
+      <header className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur-xl backdrop-saturate-150">
+        <div className="flex h-14 items-center gap-4 px-6">
           <ProductSwitcher />
 
           <a href={links.website} className="flex items-center gap-2">
@@ -48,14 +58,15 @@ export function AppShell({ appName, navItems, children }: AppShellProps) {
 
           <nav className="ml-4 hidden min-w-0 items-center gap-1 overflow-x-auto xl:flex">
             {navItems.map((item) => {
-              const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+              const active = isCurrent(pathname, item.href);
               return (
                 <Link
                   key={item.href}
                   href={item.href}
+                  aria-current={active ? "page" : undefined}
                   className={cn(
-                    "whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground",
-                    active ? "text-foreground" : "text-muted-foreground",
+                    "whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors hover:bg-accent hover:text-accent-foreground",
+                    active ? "bg-accent text-foreground" : "text-muted-foreground",
                   )}
                 >
                   {item.label}
@@ -77,7 +88,8 @@ export function AppShell({ appName, navItems, children }: AppShellProps) {
               </kbd>
             </button>
             <EnvironmentBadge />
-            <ThemeToggle />
+            {/* An app whose footer carries the theme switch (Console) needs no second one. */}
+            {footer ? null : <ThemeToggle />}
             {isClerkConfigured() ? (
               <>
                 <OrganizationSwitcher hidePersonal={false} />
@@ -93,19 +105,29 @@ export function AppShell({ appName, navItems, children }: AppShellProps) {
         </div>
 
         <nav className="flex items-center gap-1 overflow-x-auto border-t border-border px-6 py-2 xl:hidden">
-          {navItems.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="shrink-0 rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground"
-            >
-              {item.label}
-            </Link>
-          ))}
+          {navItems.map((item) => {
+            const active = isCurrent(pathname, item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "shrink-0 rounded-full px-3 py-1.5 text-[13px] font-medium hover:bg-accent hover:text-foreground",
+                  active ? "bg-accent text-foreground" : "text-muted-foreground",
+                )}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
         </nav>
       </header>
 
-      <main className="flex flex-1 flex-col">{children}</main>
+      <main id="main" className="flex flex-1 flex-col">
+        {children}
+      </main>
+      {footer}
     </div>
   );
 }

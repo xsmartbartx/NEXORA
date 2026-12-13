@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { ThemeScript } from "@nexora/chrome/theme-script";
 import { AppClerkProvider } from "@nexora/auth/client";
 import { isAdmin } from "@nexora/auth/server";
+import { ThemeScript } from "@nexora/chrome";
+import { inter, interExtended } from "@nexora/chrome/fonts";
 import { AppShell } from "@nexora/shell";
+import { ConsoleFooter } from "@/components/console-footer";
 
 export const metadata: Metadata = {
   title: {
@@ -40,13 +42,18 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     : navItems;
 
   return (
-    <html lang="en" className="h-full antialiased" suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`h-full ${inter.variable} ${interExtended.variable}`}
+      // ThemeScript sets data-nx-theme on <html> before React hydrates (ADR-0019).
+      suppressHydrationWarning
+    >
       <head>
-        <ThemeScript fallback="system" />
+        <ThemeScript />
       </head>
       <body className="min-h-full">
         <AppClerkProvider>
-          <AppShell appName="Console" navItems={items}>
+          <AppShell appName="Console" navItems={items} footer={<ConsoleFooter />}>
             {children}
           </AppShell>
         </AppClerkProvider>
