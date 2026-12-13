@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { FooterColumnToggle } from "./bar-client";
 import { ChromeLink } from "./link";
 import { defaultChromeConfig, getNavModel, type ChromeConfig, type NavLink } from "./nav";
+import type { ThemeChoice } from "./theme";
 import { ThemeSwitch } from "./theme-switch";
 
 function LinkList({ links }: { links: NavLink[] }) {
@@ -27,12 +28,15 @@ export function GlobalFooter({
   config = defaultChromeConfig,
   notes,
   notice,
+  themeFallback = "light",
 }: {
   config?: ChromeConfig;
   /** Numbered footnotes for claims on the page. */
   notes?: ReactNode;
   /** A short line in the bottom row, e.g. the draft status of the legal pages. */
   notice?: ReactNode;
+  /** What no saved theme choice means on this page: the head script's fallback (ADR-0020). */
+  themeFallback?: ThemeChoice;
 }) {
   const model = getNavModel(config);
   const year = new Date().getFullYear();
@@ -71,7 +75,7 @@ export function GlobalFooter({
           </p>
           {notice ? <p className="nx-footer__notice">{notice}</p> : null}
           <span className="spacer" />
-          <ThemeSwitch apexHost={config.apexHost} />
+          <ThemeSwitch apexHost={config.apexHost} fallback={themeFallback} />
           <a className="status-pill" href={model.status.href}>
             <span className="status-pill__dot" aria-hidden="true" />
             {model.status.label}
