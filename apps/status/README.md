@@ -18,7 +18,7 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
-Text uses the system font stack defined in `packages/ui/src/tokens.css`, so no web font is downloaded.
+The page uses the NEXORA design language from `@nexora/chrome` (ADR-0018): the global bar and footer, the tokens, and Inter Variable, self-hosted from `@nexora/chrome/fonts`. It follows the visitor's Light, Dark or System choice (ADR-0019).
 
 ## Learn More
 

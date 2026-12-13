@@ -1,0 +1,138 @@
+/*
+ * The status page: an overall headline with a status dot, then each group as one raised panel
+ * of rows (name and description on the left, latency and a status badge on the right). Colours
+ * come from the tokens, so the page follows the visitor's theme (ADR-0019).
+ */
+@layer components {
+  .st-hero {
+    padding-top: clamp(3rem, 1.6rem + 4vw, 6rem);
+    padding-bottom: var(--nx-space-10);
+  }
+
+  .st-headline {
+    display: flex;
+    align-items: center;
+    gap: var(--nx-space-4);
+    margin-top: var(--nx-space-3);
+  }
+
+  .st-dot {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: hsl(var(--nx-fg-muted));
+    box-shadow: 0 0 0 4px hsl(var(--nx-fg-muted) / 0.16);
+  }
+
+  .st-dot.is-operational {
+    background: hsl(var(--nx-success));
+    box-shadow: 0 0 0 4px hsl(var(--nx-success) / 0.18);
+  }
+
+  .st-dot.is-degraded {
+    background: hsl(var(--nx-warning));
+    box-shadow: 0 0 0 4px hsl(var(--nx-warning) / 0.18);
+  }
+
+  .st-dot.is-down {
+    background: hsl(var(--nx-danger));
+    box-shadow: 0 0 0 4px hsl(var(--nx-danger) / 0.18);
+  }
+
+  .st-group + .st-group,
+  .st-block {
+    margin-top: var(--nx-space-10);
+  }
+
+  .st-group h2,
+  .st-block h2 {
+    margin-bottom: var(--nx-space-3);
+    font-size: var(--nx-text-app-heading-size);
+    line-height: 1.4;
+    font-weight: 600;
+  }
+
+  .st-panel {
+    border: 1px solid hsl(var(--nx-hairline));
+    border-radius: var(--nx-radius-lg);
+    background: hsl(var(--nx-bg-raised));
+    box-shadow: var(--nx-shadow-xs);
+    overflow: hidden;
+  }
+
+  .st-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--nx-space-4);
+    padding: var(--nx-space-4) var(--nx-space-5);
+  }
+
+  .st-row + .st-row {
+    border-top: 1px solid hsl(var(--nx-hairline));
+  }
+
+  /* The name side shrinks and wraps long hostnames, so the badge never leaves the panel. */
+  .st-row > :first-child {
+    min-width: 0;
+  }
+
+  .st-row__name {
+    font-weight: 500;
+  }
+
+  .st-row__desc {
+    margin-top: 2px;
+    overflow-wrap: anywhere;
+    font-size: var(--nx-text-app-body-size);
+    color: hsl(var(--nx-fg-muted));
+  }
+
+  .st-row__meta {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--nx-space-3);
+    font-size: var(--nx-text-app-body-size);
+    color: hsl(var(--nx-fg-muted));
+    font-variant-numeric: tabular-nums;
+  }
+
+  .st-list > li + li {
+    margin-top: var(--nx-space-2);
+  }
+
+  .st-incident {
+    padding: var(--nx-space-5);
+  }
+
+  .st-incident + .st-incident {
+    margin-top: var(--nx-space-4);
+  }
+
+  .st-checked {
+    margin-top: var(--nx-space-12);
+    padding-bottom: var(--nx-section-pad-y);
+    text-align: center;
+    font-size: var(--nx-text-app-body-size);
+    color: hsl(var(--nx-fg-muted));
+  }
+
+  /* Phones: the latency and badge drop under the name rather than squeezing it. */
+  @media (max-width: 639px) {
+    .st-row {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--nx-space-2);
+      padding: var(--nx-space-4);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .st-dot {
+      forced-color-adjust: none;
+      border: 1px solid CanvasText;
+    }
+  }
+}

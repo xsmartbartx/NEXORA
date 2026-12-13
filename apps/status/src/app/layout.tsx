@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { GlobalBar, GlobalFooter, LocalNav, ThemeScript } from "@nexora/chrome";
 import "./globals.css";
-import { LogoMark } from "@nexora/ui";
+import { inter, interExtended } from "@nexora/chrome/fonts";
+import { chromeConfig } from "@/lib/chrome-config";
 
 export const metadata: Metadata = {
   title: {
@@ -12,18 +14,24 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className="h-full antialiased">
-      <body className="flex min-h-full flex-col bg-background text-foreground">
-        <header className="border-b border-border">
-          <div className="mx-auto flex h-16 max-w-3xl items-center px-6">
-            <a href="https://onenexora.com" className="flex items-center gap-2">
-              <LogoMark className="h-6 w-6" />
-              <span className="text-base font-semibold tracking-tight">NEXORA</span>
-            </a>
-            <span className="ml-3 text-sm text-muted-foreground">Status</span>
-          </div>
-        </header>
-        <main className="flex flex-1 flex-col">{children}</main>
+    <html
+      lang="en"
+      className={`${inter.variable} ${interExtended.variable}`}
+      // ThemeScript sets data-nx-theme on <html> before React hydrates (ADR-0019).
+      suppressHydrationWarning
+    >
+      <head>
+        <ThemeScript />
+      </head>
+      <body className="flex min-h-dvh flex-col">
+        <GlobalBar
+          config={chromeConfig}
+          localNav={<LocalNav label="Status" name="Status" href="/" sections={[]} />}
+        />
+        <main id="main" className="flex flex-1 flex-col">
+          {children}
+        </main>
+        <GlobalFooter config={chromeConfig} />
       </body>
     </html>
   );
