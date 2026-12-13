@@ -1,8 +1,8 @@
 # NEXORA Growth Engine — delivery plan
 
-**Status:** Active implementation plan  
-**Last reviewed:** 2026-11-27  
-**Repository:** `xsmartbartx/NEXORA`  
+**Status:** Active implementation plan
+**Last reviewed:** 2026-11-27
+**Repository:** `xsmartbartx/NEXORA`
 **Product surface:** `console.onenexora.com/growth`
 
 ## Executive decision
@@ -22,15 +22,27 @@ This plan treats those components as existing implementation, not future work. I
 
 ## 1. Existing architecture — preserve these boundaries
 
-| Concern                         | Existing NEXORA owner                  | Growth integration rule                                                                                           |
-| ------------------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Authentication and organisation | `@nexora/auth` / Clerk                 | Resolve active org and user server-side on every operation                                                        |
-| Product truth                   | `@nexora/registry`                     | Store stable product slug; read metadata/lifecycle from registry                                                  |
-| Persistence                     | `@nexora/database`                     | No direct app-level Postgres drivers; every tenant query filters `org_id`                                         |
-| Audit and usage                 | `@nexora/telemetry` / `audit_events`   | Record security-sensitive mutations, never credentials or unnecessary PII                                         |
-| AI providers                    | `@nexora/ai-relay` / AI Gateway        | Server-side only; enforce entitlement, rate limits and model allow-list                                           |
-| Workflow integration            | `@nexora/integrations` and n8n adapter | Contracts are not live connectivity; workflow execution remains disabled until worker and security controls exist |
-| UI                              | `apps/console`                         | Keep Growth inside the existing authenticated Console shell                                                       |
+- **Concern:** Authentication and organisation
+  - **Existing NEXORA owner:** `@nexora/auth` / Clerk
+  - **Growth integration rule:** Resolve active org and user server-side on every operation
+- **Concern:** Product truth
+  - **Existing NEXORA owner:** `@nexora/registry`
+  - **Growth integration rule:** Store stable product slug; read metadata/lifecycle from registry
+- **Concern:** Persistence
+  - **Existing NEXORA owner:** `@nexora/database`
+  - **Growth integration rule:** No direct app-level Postgres drivers; every tenant query filters `org_id`
+- **Concern:** Audit and usage
+  - **Existing NEXORA owner:** `@nexora/telemetry` / `audit_events`
+  - **Growth integration rule:** Record security-sensitive mutations, never credentials or unnecessary PII
+- **Concern:** AI providers
+  - **Existing NEXORA owner:** `@nexora/ai-relay` / AI Gateway
+  - **Growth integration rule:** Server-side only; enforce entitlement, rate limits and model allow-list
+- **Concern:** Workflow integration
+  - **Existing NEXORA owner:** `@nexora/integrations` and n8n adapter
+  - **Growth integration rule:** Contracts are not live connectivity; workflow execution remains disabled until worker and security controls exist
+- **Concern:** UI
+  - **Existing NEXORA owner:** `apps/console`
+  - **Growth integration rule:** Keep Growth inside the existing authenticated Console shell
 
 ### Target request/data flow
 
@@ -54,18 +66,36 @@ PostgreSQL is the durable business system of record. n8n is an execution/orchest
 
 ## 2. Module status and deliverables
 
-| Module              | Current verified code surface            | Next implementation focus                                                          |
-| ------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------- |
-| Overview            | `/growth`                                | Workflow health and data freshness; distinguish unavailable metrics                |
-| Products            | Product Registry link/read               | Organisation-specific growth profiles (ICP, positioning, claims, proof references) |
-| Campaigns           | `/growth/campaigns`                      | Edit/archive, channels, audience, success metric, UTM templates                    |
-| Content Studio      | `/growth/content`                        | Version compare/edit, source evidence, structured outputs, editorial checks        |
-| Approvals           | `/growth/approvals`                      | Approval history, approver permissions, per-channel exact-version approval         |
-| Analytics           | `/growth/analytics`                      | Trusted imports and metric definitions; no unsupported business KPI claims         |
-| Reports             | Planned                                  | Persisted snapshots with source timestamps and caveats                             |
-| Acquisition & Leads | `/growth/leads`                          | Privacy lifecycle, stage history and optional trusted CRM synchronization          |
-| Integrations        | Existing package/schema foundation       | Secure connect/disconnect lifecycle, secret manager, tested scopes                 |
-| Automation          | Workflow DB ledger + n8n config contract | Worker, signature verification, retries, dead-letter queue and run visibility      |
+- **Module:** Overview
+  - **Current verified code surface:** `/growth`
+  - **Next implementation focus:** Workflow health and data freshness; distinguish unavailable metrics
+- **Module:** Products
+  - **Current verified code surface:** Product Registry link/read
+  - **Next implementation focus:** Organisation-specific growth profiles (ICP, positioning, claims, proof references)
+- **Module:** Campaigns
+  - **Current verified code surface:** `/growth/campaigns`
+  - **Next implementation focus:** Edit/archive, channels, audience, success metric, UTM templates
+- **Module:** Content Studio
+  - **Current verified code surface:** `/growth/content`
+  - **Next implementation focus:** Version compare/edit, source evidence, structured outputs, editorial checks
+- **Module:** Approvals
+  - **Current verified code surface:** `/growth/approvals`
+  - **Next implementation focus:** Approval history, approver permissions, per-channel exact-version approval
+- **Module:** Analytics
+  - **Current verified code surface:** `/growth/analytics`
+  - **Next implementation focus:** Trusted imports and metric definitions; no unsupported business KPI claims
+- **Module:** Reports
+  - **Current verified code surface:** Planned
+  - **Next implementation focus:** Persisted snapshots with source timestamps and caveats
+- **Module:** Acquisition & Leads
+  - **Current verified code surface:** `/growth/leads`
+  - **Next implementation focus:** Privacy lifecycle, stage history and optional trusted CRM synchronization
+- **Module:** Integrations
+  - **Current verified code surface:** Existing package/schema foundation
+  - **Next implementation focus:** Secure connect/disconnect lifecycle, secret manager, tested scopes
+- **Module:** Automation
+  - **Current verified code surface:** Workflow DB ledger + n8n config contract
+  - **Next implementation focus:** Worker, signature verification, retries, dead-letter queue and run visibility
 
 ## 3. Data model: reuse before extending
 
@@ -81,14 +111,24 @@ Do not introduce duplicate versions of these records. Before adding tables, comp
 
 ### Candidate entities still required (after a schema review)
 
-| Entity                     | Responsibility                                                         | Important constraints                                                          |
-| -------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `growth_product_profiles`  | Tenant-owned ICP, positioning, use cases, evidence and approved claims | Unique `(org_id, product_slug)`; product slug must resolve to Product Registry |
-| `growth_campaign_channels` | Channel-specific destination, UTM policy and target                    | FK to campaign; constrained channel; tenant scoped                             |
-| `growth_media_assets`      | Object-storage references and metadata                                 | No binary blobs or public credentials in Postgres                              |
-| `growth_metric_daily`      | Validated daily aggregate metrics                                      | Unique dimensions; metric definition, currency, source and freshness           |
-| `growth_reports`           | Reproducible weekly/monthly snapshots                                  | Immutable snapshot + source version/timestamp                                  |
-| `growth_lead_stage_events` | Historical stage transitions                                           | Append-only; records actor/time and prior/new stage                            |
+- **Entity:** `growth_product_profiles`
+  - **Responsibility:** Tenant-owned ICP, positioning, use cases, evidence and approved claims
+  - **Important constraints:** Unique `(org_id, product_slug)`; product slug must resolve to Product Registry
+- **Entity:** `growth_campaign_channels`
+  - **Responsibility:** Channel-specific destination, UTM policy and target
+  - **Important constraints:** FK to campaign; constrained channel; tenant scoped
+- **Entity:** `growth_media_assets`
+  - **Responsibility:** Object-storage references and metadata
+  - **Important constraints:** No binary blobs or public credentials in Postgres
+- **Entity:** `growth_metric_daily`
+  - **Responsibility:** Validated daily aggregate metrics
+  - **Important constraints:** Unique dimensions; metric definition, currency, source and freshness
+- **Entity:** `growth_reports`
+  - **Responsibility:** Reproducible weekly/monthly snapshots
+  - **Important constraints:** Immutable snapshot + source version/timestamp
+- **Entity:** `growth_lead_stage_events`
+  - **Responsibility:** Historical stage transitions
+  - **Important constraints:** Append-only; records actor/time and prior/new stage
 
 Add each only when an actual UI/API use case exists. Keep raw behavioural events in PostHog or the source analytics system; persist validated aggregates and minimal attribution.
 
@@ -160,33 +200,89 @@ Add each only when an actual UI/API use case exists. Keep raw behavioural events
 
 ## 5. Core workflow definitions
 
-| Workflow                     | Trigger                             | Processing                                                    | Persisted result                                  | Guard                                    |
-| ---------------------------- | ----------------------------------- | ------------------------------------------------------------- | ------------------------------------------------- | ---------------------------------------- |
-| WF-01 GitHub Release Monitor | Verified release event              | Match allowlisted repo and registry product; create candidate | Workflow run + content/idea candidate             | Signed webhook + repository allow-list   |
-| WF-02 AI Content Draft       | User submits brief                  | Build constrained prompt through AI Gateway                   | Immutable draft version + provider/model metadata | Entitlement, rate limit, [VERIFY] claims |
-| WF-03 Channel Adaptation     | User selects target channel         | Adapt approved base draft to format                           | New draft version per channel                     | New approval per version/channel         |
-| WF-04 SEO Draft              | Approved article brief              | Build article structure and factual checklist                 | Article draft and source refs                     | Evidence review                          |
-| WF-05 Content Calendar       | Owner requests schedule suggestions | Suggest cadence from capacity and campaign goals              | Proposed calendar entries                         | Human confirms dates                     |
-| WF-06 Metrics Import         | Scheduled read-only sync            | Fetch aggregates, validate schema and freshness               | Daily metric rows + import run                    | Provider scope and source timestamps     |
-| WF-07 Lead CRM Sync          | Consented lead event                | Upsert minimum permitted fields                               | CRM mapping status                                | Consent and suppression check            |
-| WF-08 Lifecycle Event        | Product/billing event               | Resolve transactional eligibility and approved template       | Delivery request/result                           | Transactional vs marketing separation    |
-| WF-09 Activation Cohort      | Product telemetry aggregate         | Aggregate cohort outcomes                                     | Cohort report data                                | Minimum cohort threshold / privacy       |
-| WF-10 Weekly Report          | Weekly schedule                     | Snapshot metrics and source coverage                          | Immutable report snapshot                         | Owner review                             |
+- **Workflow:** WF-01 GitHub Release Monitor
+  - **Trigger:** Verified release event
+  - **Processing:** Match allowlisted repo and registry product; create candidate
+  - **Persisted result:** Workflow run + content/idea candidate
+  - **Guard:** Signed webhook + repository allow-list
+- **Workflow:** WF-02 AI Content Draft
+  - **Trigger:** User submits brief
+  - **Processing:** Build constrained prompt through AI Gateway
+  - **Persisted result:** Immutable draft version + provider/model metadata
+  - **Guard:** Entitlement, rate limit, [VERIFY] claims
+- **Workflow:** WF-03 Channel Adaptation
+  - **Trigger:** User selects target channel
+  - **Processing:** Adapt approved base draft to format
+  - **Persisted result:** New draft version per channel
+  - **Guard:** New approval per version/channel
+- **Workflow:** WF-04 SEO Draft
+  - **Trigger:** Approved article brief
+  - **Processing:** Build article structure and factual checklist
+  - **Persisted result:** Article draft and source refs
+  - **Guard:** Evidence review
+- **Workflow:** WF-05 Content Calendar
+  - **Trigger:** Owner requests schedule suggestions
+  - **Processing:** Suggest cadence from capacity and campaign goals
+  - **Persisted result:** Proposed calendar entries
+  - **Guard:** Human confirms dates
+- **Workflow:** WF-06 Metrics Import
+  - **Trigger:** Scheduled read-only sync
+  - **Processing:** Fetch aggregates, validate schema and freshness
+  - **Persisted result:** Daily metric rows + import run
+  - **Guard:** Provider scope and source timestamps
+- **Workflow:** WF-07 Lead CRM Sync
+  - **Trigger:** Consented lead event
+  - **Processing:** Upsert minimum permitted fields
+  - **Persisted result:** CRM mapping status
+  - **Guard:** Consent and suppression check
+- **Workflow:** WF-08 Lifecycle Event
+  - **Trigger:** Product/billing event
+  - **Processing:** Resolve transactional eligibility and approved template
+  - **Persisted result:** Delivery request/result
+  - **Guard:** Transactional vs marketing separation
+- **Workflow:** WF-09 Activation Cohort
+  - **Trigger:** Product telemetry aggregate
+  - **Processing:** Aggregate cohort outcomes
+  - **Persisted result:** Cohort report data
+  - **Guard:** Minimum cohort threshold / privacy
+- **Workflow:** WF-10 Weekly Report
+  - **Trigger:** Weekly schedule
+  - **Processing:** Snapshot metrics and source coverage
+  - **Persisted result:** Immutable report snapshot
+  - **Guard:** Owner review
 
 ## 6. Analytics definitions and guardrails
 
-| Metric            | Definition                                                                      | Publish condition                                      |
-| ----------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| Traffic           | Source-defined sessions over a UTC reporting window                             | Connector source and session definition known          |
-| Leads             | Distinct lead records created in reporting window                               | Deduplication policy documented                        |
-| Qualified leads   | Distinct leads whose current or historical status meets explicit criteria       | Qualification criteria and time semantics defined      |
-| Signup conversion | Attributable signups / attributable eligible sessions                           | Matching IDs and denominator completeness known        |
-| Activation        | New accounts completing the product-specific first-value event                  | Product event definition and cohort window known       |
-| Paid conversion   | Eligible trials/free accounts entering a paid subscription                      | Billing event is authoritative and join key verified   |
-| CAC               | Fully allocated acquisition spend / new paying customers                        | Cost allocation and customer attribution complete      |
-| ROAS              | Attributed revenue / paid media spend                                           | Billing/refund and ad spend sources reconciled         |
-| Churn             | Customers/subscriptions lost during a defined period / eligible starting base   | Subscription status semantics and period basis defined |
-| Retention         | Cohort members meeting a defined activity or billing condition / initial cohort | Cohort definition and event completeness documented    |
+- **Metric:** Traffic
+  - **Definition:** Source-defined sessions over a UTC reporting window
+  - **Publish condition:** Connector source and session definition known
+- **Metric:** Leads
+  - **Definition:** Distinct lead records created in reporting window
+  - **Publish condition:** Deduplication policy documented
+- **Metric:** Qualified leads
+  - **Definition:** Distinct leads whose current or historical status meets explicit criteria
+  - **Publish condition:** Qualification criteria and time semantics defined
+- **Metric:** Signup conversion
+  - **Definition:** Attributable signups / attributable eligible sessions
+  - **Publish condition:** Matching IDs and denominator completeness known
+- **Metric:** Activation
+  - **Definition:** New accounts completing the product-specific first-value event
+  - **Publish condition:** Product event definition and cohort window known
+- **Metric:** Paid conversion
+  - **Definition:** Eligible trials/free accounts entering a paid subscription
+  - **Publish condition:** Billing event is authoritative and join key verified
+- **Metric:** CAC
+  - **Definition:** Fully allocated acquisition spend / new paying customers
+  - **Publish condition:** Cost allocation and customer attribution complete
+- **Metric:** ROAS
+  - **Definition:** Attributed revenue / paid media spend
+  - **Publish condition:** Billing/refund and ad spend sources reconciled
+- **Metric:** Churn
+  - **Definition:** Customers/subscriptions lost during a defined period / eligible starting base
+  - **Publish condition:** Subscription status semantics and period basis defined
+- **Metric:** Retention
+  - **Definition:** Cohort members meeting a defined activity or billing condition / initial cohort
+  - **Publish condition:** Cohort definition and event completeness documented
 
 Never infer attribution from a page view alone. First-touch and last-touch lead counts currently available from touchpoints are not revenue attribution and must be labelled accordingly.
 
