@@ -193,10 +193,7 @@ export async function requestGrowthApproval(contentVersionId: string) {
       .select({ contentItemId: growthContentVersions.contentItemId })
       .from(growthContentVersions)
       .where(
-        and(
-          eq(growthContentVersions.id, contentVersionId),
-          eq(growthContentVersions.orgId, orgId),
-        ),
+        and(eq(growthContentVersions.id, contentVersionId), eq(growthContentVersions.orgId, orgId)),
       )
       .limit(1);
 
@@ -218,7 +215,8 @@ export async function requestGrowthApproval(contentVersionId: string) {
       .limit(1);
 
     if (!item) throw new Error("Content item not found in this organisation");
-    if (item.status === "archived") throw new Error("Archived content cannot be submitted for approval");
+    if (item.status === "archived")
+      throw new Error("Archived content cannot be submitted for approval");
 
     const [latestVersion] = await tx
       .select({ id: growthContentVersions.id })
@@ -416,11 +414,9 @@ export async function listGrowthContentItems() {
       .orderBy(desc(growthContentVersions.version)),
   ]);
 
-  const versionsByItem = new Map<
-    string,
-    { id: string; version: number; createdAt: string }[]
-  >();
+  const versionsByItem = new Map<string, { id: string; version: number; createdAt: string }[]>();
   const latestBodyByItem = new Map<string, string>();
+  const previousBodyByItem = new Map<string, { version: number; body: string }>();
 
   for (const row of versionRows) {
     const versions = versionsByItem.get(row.contentItemId) ?? [];
@@ -432,6 +428,11 @@ export async function listGrowthContentItems() {
     versionsByItem.set(row.contentItemId, versions);
     if (!latestBodyByItem.has(row.contentItemId)) {
       latestBodyByItem.set(row.contentItemId, row.body);
+    } else if (!previousBodyByItem.has(row.contentItemId)) {
+      previousBodyByItem.set(row.contentItemId, {
+        version: row.version,
+        body: row.body,
+      });
     }
   }
 
@@ -443,6 +444,8 @@ export async function listGrowthContentItems() {
       version: versions[0]?.version ?? null,
       versionId: versions[0]?.id ?? null,
       latestBody: latestBodyByItem.get(item.id) ?? "",
+      previousVersion: previousBodyByItem.get(item.id)?.version ?? null,
+      previousBody: previousBodyByItem.get(item.id)?.body ?? null,
       versions,
     };
   });
@@ -466,12 +469,7 @@ export async function createGrowthContentRevision(contentItemId: string, body: s
     const [item] = await tx
       .select({ id: growthContentItems.id, status: growthContentItems.status })
       .from(growthContentItems)
-      .where(
-        and(
-          eq(growthContentItems.id, contentItemId),
-          eq(growthContentItems.orgId, orgId),
-        ),
-      )
+      .where(and(eq(growthContentItems.id, contentItemId), eq(growthContentItems.orgId, orgId)))
       .limit(1);
 
     if (!item) throw new Error("Content item not found in this organisation");
@@ -537,12 +535,7 @@ export async function createGrowthContentRevision(contentItemId: string, body: s
     await tx
       .update(growthContentItems)
       .set({ status: "draft", updatedAt: now })
-      .where(
-        and(
-          eq(growthContentItems.id, contentItemId),
-          eq(growthContentItems.orgId, orgId),
-        ),
-      );
+      .where(and(eq(growthContentItems.id, contentItemId), eq(growthContentItems.orgId, orgId)));
 
     return { itemId: contentItemId, versionId: version.id, version: version.version };
   });
