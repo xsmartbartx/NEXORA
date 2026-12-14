@@ -60,6 +60,12 @@ const modules: GrowthModule[] = [
     href: "/growth/customer-intelligence",
   },
   {
+    name: "Product–Segment Fit",
+    description: "Compare product fit with segment needs and documented evidence.",
+    status: "Available",
+    href: "/growth/product-fit",
+  },
+  {
     name: "Reports",
     description: "Generate reproducible weekly and monthly growth snapshots.",
     status: "Next",
