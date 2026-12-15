@@ -29,8 +29,9 @@ describe("migrations journal", () => {
   });
 
   it("dates every entry after the one before, so Drizzle never skips one", () => {
-    for (let i = 1; i < journal.entries.length; i++) {
-      expect(journal.entries[i].when).toBeGreaterThan(journal.entries[i - 1].when);
-    }
+    const dates = journal.entries.map((entry) => entry.when);
+    dates.slice(1).forEach((when, i) => {
+      expect(when).toBeGreaterThan(dates[i] ?? 0);
+    });
   });
 });
