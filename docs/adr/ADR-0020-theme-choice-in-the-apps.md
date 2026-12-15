@@ -20,8 +20,9 @@ choose, and a choice made on onenexora.com did not reach them.
 2. **No saved choice is System here, Light on the sites.** The apps followed the device before they
    had a switch, so nothing changes for anyone who never chooses. `readThemeChoice` takes the
    fallback as a parameter; the sites keep `"light"`.
-3. **The switch is in the shell's header** (`ThemeToggle`) unless the app passes `AppShell` a
-   `footer`, which then carries the switch (Console), so no app page shows two. (The sites show
+3. **The switch is in the shell's header** (`ThemeToggle`) in every app, Console included
+   (amended 2026-12-15: Console's switch was in its footer, at the very bottom of long pages, and
+   moved up; `AppShell`'s `themeFallback` tells the toggle Console's Light fallback). (The sites show
    one in the top bar and one in the footer since the ADR-0019 amendment; Account's sign-in pages
    use the site bar and footer.) It sits between the environment badge and the
    organisation switcher: three icon radios (sun, moon, monitor) in a fieldset whose legend,

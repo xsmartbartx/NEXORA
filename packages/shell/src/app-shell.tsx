@@ -2,6 +2,7 @@
 
 import { ClerkNotConfiguredNotice, OrganizationSwitcher, UserButton } from "@nexora/auth/client";
 import { isClerkConfigured } from "@nexora/auth/config";
+import type { ThemeChoice } from "@nexora/chrome/theme";
 import { cn, LogoMark } from "@nexora/ui";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -21,11 +22,13 @@ export interface AppShellProps {
   appName: string;
   navItems: ShellNavItem[];
   children: React.ReactNode;
-  /**
-   * Rendered under the page, e.g. the app's footer with the theme switch. Without one, the
-   * header carries the theme switch instead (ADR-0020).
-   */
+  /** Rendered under the page, e.g. the app's footer. The theme switch is always in the header (ADR-0020). */
   footer?: React.ReactNode;
+  /**
+   * What no saved theme choice means in this app: the fallback its head script was built with.
+   * System in the apps on `@nexora/ui` (default), Light in Console, which follows the sites (ADR-0019).
+   */
+  themeFallback?: ThemeChoice;
 }
 
 /** A nav item is current on its own path and below it ("/usage" on "/usage/events"). */
@@ -38,7 +41,13 @@ function isCurrent(pathname: string, href: string): boolean {
  * wordmark, product switcher, nav, environment badge, theme switch, org
  * switcher, account menu. Identical component, different `appName`/`navItems` per app.
  */
-export function AppShell({ appName, navItems, children, footer }: AppShellProps) {
+export function AppShell({
+  appName,
+  navItems,
+  children,
+  footer,
+  themeFallback = "system",
+}: AppShellProps) {
   const pathname = usePathname();
   const links = platformLinks();
 
@@ -88,8 +97,7 @@ export function AppShell({ appName, navItems, children, footer }: AppShellProps)
               </kbd>
             </button>
             <EnvironmentBadge />
-            {/* An app whose footer carries the theme switch (Console) needs no second one. */}
-            {footer ? null : <ThemeToggle />}
+            <ThemeToggle fallback={themeFallback} />
             {isClerkConfigured() ? (
               <>
                 <OrganizationSwitcher hidePersonal={false} />

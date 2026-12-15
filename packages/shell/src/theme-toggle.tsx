@@ -1,6 +1,6 @@
 "use client";
 
-import { themeChoices } from "@nexora/chrome/theme";
+import { themeChoices, type ThemeChoice } from "@nexora/chrome/theme";
 import { ThemeIcon, themeLabels as labels } from "@nexora/chrome/theme-icons";
 import { useThemeChoice } from "@nexora/chrome/use-theme-choice";
 import { cn } from "@nexora/ui";
@@ -20,11 +20,12 @@ function apexHost(): string | undefined {
  * The theme switch in the shell's header (ADR-0019, extended to the signed-in apps): Light, Dark
  * and System as three icon radios in a fieldset, so arrow keys and screen readers work as for any
  * radio group. It shares the `nx-theme` cookie with the sites' footer switch, so a choice made on
- * onenexora.com holds in Console, Account and every product, and back. No saved choice is System:
- * the apps followed the device before they had a switch, and still do until the visitor picks.
+ * onenexora.com holds in Console, Account and every product, and back. No saved choice is
+ * `fallback`: System in the apps on `@nexora/ui`, which followed the device before they had a
+ * switch; Light in Console, as on the sites. It must match the app's head script.
  */
-export function ThemeToggle() {
-  const [choice, setChoice] = useThemeChoice({ apexHost: apexHost(), fallback: "system" });
+export function ThemeToggle({ fallback = "system" }: { fallback?: ThemeChoice } = {}) {
+  const [choice, setChoice] = useThemeChoice({ apexHost: apexHost(), fallback });
   const name = useId();
 
   return (
