@@ -1,0 +1,80 @@
+/*
+ * nexora-chrome.css, part 1: what the custom elements need from a page that has none of the
+ * NEXORA base styles. The elements' own box is display: contents once defined, so the bar's
+ * position: sticky works against the page, as on onenexora.com. Until the script has defined
+ * them they hold the bar's height (and the local nav's, with `product`), so nothing below moves.
+ */
+nexora-bar,
+nexora-footer {
+  display: contents;
+}
+
+nexora-bar:not(:defined) {
+  display: block;
+  height: var(--nx-topbar-height);
+}
+
+nexora-bar[product]:not(:defined) {
+  height: calc(var(--nx-topbar-height) + var(--nx-localnav-height));
+}
+
+nexora-footer:not(:defined) {
+  display: block;
+}
+
+/*
+ * Part 2: the reset the chrome is drawn against on onenexora.com (Tailwind's preflight), applied
+ * only inside it. Each rule weighs one class (`:is(...)` of classes, `:where(...)` of elements),
+ * so a page's element rules (`nav {}`, `a {}`, `button {}`) lose to it, and the chrome's own class
+ * rules, which come later at the same weight or more, still win over it.
+ */
+:is(.nx-topbar, .nx-localnav, .nx-sheet, .nx-footer, .skip-link) {
+  font-family: var(--nx-font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-align: left;
+  line-height: 1.5;
+}
+
+:is(.nx-topbar, .nx-localnav, .nx-sheet, .nx-footer),
+:is(.nx-topbar, .nx-localnav, .nx-sheet, .nx-footer) :where(*),
+:is(.nx-topbar, .nx-localnav, .nx-sheet, .nx-footer) :where(*)::before,
+:is(.nx-topbar, .nx-localnav, .nx-sheet, .nx-footer) :where(*)::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0 solid;
+}
+
+:is(.nx-topbar, .nx-localnav, .nx-sheet, .nx-footer) :where(h1, h2, h3, h4, h5, h6) {
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+:is(.nx-topbar, .nx-localnav, .nx-sheet, .nx-footer) :where(a) {
+  color: inherit;
+  text-decoration: inherit;
+}
+
+:is(.nx-topbar, .nx-localnav, .nx-sheet, .nx-footer) :where(button, input, select, textarea) {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  background-color: transparent;
+  border-radius: 0;
+  opacity: 1;
+}
+
+:is(.nx-topbar, .nx-localnav, .nx-sheet, .nx-footer) :where(ul, ol, menu) {
+  list-style: none;
+}
+
+:is(.nx-topbar, .nx-localnav, .nx-sheet, .nx-footer) :where(svg, img) {
+  display: block;
+  vertical-align: middle;
+}
+
+:is(.nx-topbar, .nx-localnav, .nx-sheet, .nx-footer) :where(input)::placeholder {
+  color: hsl(var(--nx-fg-muted));
+  opacity: 1;
+}

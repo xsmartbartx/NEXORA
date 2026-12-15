@@ -41,6 +41,16 @@ How it is built:
   Linegist, CodeReviewer, Prism, AUREX, OmniFlow, CSPM's Vite app) will not import the registry:
   they get a copy of the tokens, the chrome bundle and the JSON nav model, refreshed when the
   registry changes. Brand name and URLs are configuration (`ChromeConfig`), not constants.
+
+  Built 2026-12-15: `npm run vendor -w @nexora/chrome` writes `packages/chrome/dist/vendor/`. It
+  holds `nexora-chrome.js`, which defines `<nexora-bar>` and `<nexora-footer>` (the same React
+  components, compiled with React in, rendered in the light DOM), and `nexora-chrome.css` (the
+  tokens with their dark remap, the chrome, Inter, and Tailwind's preflight scoped to the chrome,
+  with the `@layer` wrappers removed so a page's own unlayered CSS cannot override it). It also
+  holds the head scripts `nexora-theme.js` and `nexora-theme-system.js`, and the Inter files. A
+  product copies the folder and serves it from its own origin. Its README gives the markup. The nav
+  model is built in, so the folder is rebuilt and recopied when the registry changes.
+
 - **Tokens sit behind explicit `data-nx-surface` scopes** (`light`, `grey`, `dark`, `ink`). A section
   is dark because it says so; every token is redeclared per scope so nested content is right.
 - **No `prefers-color-scheme` switching.** A dark console is a deliberate per-app setting

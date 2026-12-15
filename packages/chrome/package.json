@@ -24,8 +24,9 @@
     "./fonts.css": "./src/fonts.css"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit",
-    "test": "node scripts/contrast.mjs --check"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p vendor",
+    "test": "node scripts/contrast.mjs --check",
+    "vendor": "node scripts/vendor.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",
@@ -34,6 +35,10 @@
   "devDependencies": {
     "@types/node": "^22",
     "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "esbuild": "^0.28.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "typescript": "^6"
   },
   "peerDependencies": {
