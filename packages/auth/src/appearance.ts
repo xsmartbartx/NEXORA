@@ -20,6 +20,19 @@ const fieldEdgeHover = "0 0 0 1px hsl(var(--nx-fg-muted, var(--muted-foreground)
 const fieldFocus =
   "0 0 0 1px hsl(var(--nx-focus, var(--ring))), 0 0 0 4px hsl(var(--nx-focus, var(--ring)) / 0.25)";
 
+/**
+ * Clerk's own edge rules are `.cl-internal-x[data-variant="default"]` and its states, more
+ * specific than the single class an `elements` entry gets, so these double the class (`&&`) and
+ * name the attribute as well.
+ */
+const visibleEdge = {
+  "&&, &&[data-variant]": { boxShadow: fieldEdge },
+  "&&:hover, &&[data-variant]:hover": { boxShadow: fieldEdgeHover },
+  "&&:focus-visible, &&[data-variant]:focus-visible, &&[data-variant]:focus-within, &&:focus": {
+    boxShadow: fieldFocus,
+  },
+};
+
 export const clerkAppearance: ClerkAppearanceTheme = {
   variables: {
     borderRadius: "0.5rem",
@@ -30,15 +43,7 @@ export const clerkAppearance: ClerkAppearanceTheme = {
     // leaves the email field without a visible edge on either theme (WCAG 1.4.11 wants 3:1).
     // These use the control border the tokens define for exactly that, and the focus colour;
     // the fallbacks are @nexora/ui's names, for the apps not yet on @nexora/chrome's tokens.
-    formFieldInput: {
-      boxShadow: fieldEdge,
-      "&:hover": { boxShadow: fieldEdgeHover },
-      "&:focus, &:focus-visible": { boxShadow: fieldFocus },
-    },
-    socialButtonsBlockButton: {
-      boxShadow: fieldEdge,
-      "&:hover": { boxShadow: fieldEdgeHover },
-      "&:focus-visible": { boxShadow: fieldFocus },
-    },
+    formFieldInput: visibleEdge,
+    socialButtonsBlockButton: visibleEdge,
   },
 };
