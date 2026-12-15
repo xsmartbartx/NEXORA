@@ -162,3 +162,72 @@ jobs:
           uploadArtifacts: true
           temporaryPublicStorage: true
           runs: 3
+
+  # Exercise the complete Drizzle journal against a clean Postgres instance.
+  # This catches missing journal entries and schema/migration drift before merge.
+  database-migrations:
+    name: Database migrations (fresh Postgres)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: nexora
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d nexora"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install npm 11
+        run: npm install -g npm@11.12.1
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Apply every journaled migration
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/nexora
+        run: npm run db:migrate --workspace @nexora/database
+
+      - name: Verify Growth Engine and bundle schema
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/nexora
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          BEGIN
+            IF EXISTS (
+              SELECT 1 FROM pg_constraint
+              WHERE conname = 'subscriptions_stripe_subscription_id_unique'
+            ) THEN
+              RAISE EXCEPTION 'Stripe subscription id must not be unique across product rows';
+            END IF;
+            IF NOT EXISTS (
+              SELECT 1 FROM pg_indexes
+              WHERE schemaname = 'public'
+                AND indexname = 'subscriptions_stripe_subscription_idx'
+            ) THEN
+              RAISE EXCEPTION 'Missing non-unique Stripe subscription lookup index';
+            END IF;
+            IF NOT EXISTS (
+              SELECT 1 FROM information_schema.tables
+              WHERE table_schema = 'public' AND table_name = 'growth_experiments'
+            ) THEN
+              RAISE EXCEPTION 'Growth Engine experiment migration was not applied';
+            END IF;
+          END $$;
+          SQL
