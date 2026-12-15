@@ -62,7 +62,11 @@ describe("deploy.sh", () => {
   it("applies NEXORA's pending migrations before any service is rebuilt", () => {
     const nexora = codeOnly(branch("nexora"));
     expect(nexora).toContain("packages/database/drizzle/meta/_journal.json");
-    expect(nexora).toContain("select count(*) from drizzle.__drizzle_migrations");
+    // The newest applied migration against the newest in the journal, as Drizzle decides.
+    expect(nexora).toContain(
+      "select coalesce(max(created_at), 0) from drizzle.__drizzle_migrations",
+    );
+    expect(nexora).not.toContain("count(*)");
     expect(nexora).toContain('if [ "$applied" -lt "$wanted" ]; then');
     // run, not up -d: it waits for the migration and fails the deploy when it fails.
     const migrate = nexora.indexOf('"${compose[@]}" run --rm --no-deps db-migrate');

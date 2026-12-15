@@ -41,15 +41,18 @@ case "$project" in
     compose=(sudo docker compose --env-file .env.prod -f docker-compose.prod.yml)
     # Database changes first. `up --no-deps` below never starts db-migrate, so a migration merged
     # with an app change used to wait until someone ran `deploy.sh nexora db-migrate`, while the
-    # new code already expected it. When the checkout lists more migrations than the database has
-    # applied, build db-migrate and run it to completion (a failure stops the deploy here, before
-    # any service is rebuilt). No database yet, or none reachable, counts as none applied.
-    wanted="$(grep -c '"tag"' ../../packages/database/drizzle/meta/_journal.json)"
+    # new code already expected it. Drizzle applies every journal entry newer than the newest one
+    # the database records, so the test is the same: when the checkout's newest `when` is past the
+    # database's newest `created_at`, build db-migrate and run it to completion (a failure stops
+    # the deploy here, before any service is rebuilt). Not a count: rows the journal no longer
+    # lists would hide a new migration. No database yet, or none reachable, counts as none.
+    wanted="$(grep -o '"when": *[0-9]*' ../../packages/database/drizzle/meta/_journal.json |
+      grep -o '[0-9]*$' | sort -n | tail -1)"
     applied="$("${compose[@]}" exec -T postgres psql -U postgres -d nexora -tAc \
-      'select count(*) from drizzle.__drizzle_migrations' 2>/dev/null || true)"
+      'select coalesce(max(created_at), 0) from drizzle.__drizzle_migrations' 2>/dev/null || true)"
     case "$applied" in '' | *[!0-9]*) applied=0 ;; esac
     if [ "$applied" -lt "$wanted" ]; then
-      echo "Database: $applied of $wanted migrations applied; running db-migrate first."
+      echo "Database: migrations newer than $applied pending (newest $wanted); running db-migrate first."
       "${compose[@]}" build db-migrate
       "${compose[@]}" run --rm --no-deps db-migrate
     fi
