@@ -90,13 +90,16 @@ export const subscriptions = pgTable(
     product: text("product").notNull(),
     planId: text("plan_id").notNull(),
     status: text("status").notNull(),
-    stripeSubscriptionId: text("stripe_subscription_id").notNull().unique(),
+    stripeSubscriptionId: text("stripe_subscription_id").notNull(),
     stripeCustomerId: text("stripe_customer_id").notNull(),
     currentPeriodEnd: timestamp("current_period_end", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [uniqueIndex("subscriptions_org_product_idx").on(table.orgId, table.product)],
+  (table) => [
+    uniqueIndex("subscriptions_org_product_idx").on(table.orgId, table.product),
+    index("subscriptions_stripe_subscription_idx").on(table.stripeSubscriptionId),
+  ],
 );
 
 /**
