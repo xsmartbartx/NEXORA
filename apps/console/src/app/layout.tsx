@@ -53,7 +53,12 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="min-h-full">
         <AppClerkProvider>
-          <AppShell appName="Console" navItems={items} footer={<ConsoleFooter />}>
+          <AppShell
+            appName="Console"
+            navItems={items}
+            footer={<ConsoleFooter />}
+            themeFallback="light"
+          >
             {children}
           </AppShell>
         </AppClerkProvider>

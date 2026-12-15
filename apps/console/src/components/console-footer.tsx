@@ -1,9 +1,8 @@
-import { ThemeSwitch } from "@nexora/chrome";
 import { chromeConfig } from "@/lib/chrome-config";
 
 /**
- * The console's footer: the copyright, links to status, docs and developers, and the theme
- * switch (ADR-0019), the same control as in the footer of every NEXORA site.
+ * The console's footer: the copyright and links to status, docs and developers. The theme switch
+ * is in the shell's header, at the top of every page (ADR-0020).
  */
 export function ConsoleFooter() {
   const links = [
@@ -24,8 +23,6 @@ export function ConsoleFooter() {
             </a>
           ))}
         </nav>
-        <span className="flex-1" />
-        <ThemeSwitch apexHost={chromeConfig.apexHost} />
       </div>
     </footer>
   );
