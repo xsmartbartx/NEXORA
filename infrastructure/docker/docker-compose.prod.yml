@@ -292,6 +292,7 @@ services:
       STRIPE_COUPON_BUNDLE_2: ${STRIPE_COUPON_BUNDLE_2:-}
       STRIPE_COUPON_BUNDLE_3: ${STRIPE_COUPON_BUNDLE_3:-}
       NEXORA_ADMIN_EMAILS: ${NEXORA_ADMIN_EMAILS}
+      NEXORA_OWNER_USER_IDS: ${NEXORA_OWNER_USER_IDS:-}
       # Signs the grant that links a CodeReviewer account to the organisation
       # (/link/codereviewer, ADR-0015). Off while CODEREVIEWER_SYNC_SECRET is unset.
       CODEREVIEWER_SYNC_SECRET: ${CODEREVIEWER_SYNC_SECRET:-}

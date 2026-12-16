@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adminEmailFor, parseAdminAllowlist } from "./admin";
+import { adminEmailFor, parseAdminAllowlist, parseOwnerPin, staffEmailFor } from "./admin";
 
 const user = (emailAddress: string, status: string | null = "verified") => ({
   primaryEmailAddress: { emailAddress, verification: { status } },
@@ -32,5 +32,34 @@ describe("adminEmailFor", () => {
     expect(adminEmailFor(user("boss@example.com"), [])).toBeNull();
     expect(adminEmailFor(null, allowlist)).toBeNull();
     expect(adminEmailFor({ primaryEmailAddress: null }, allowlist)).toBeNull();
+  });
+});
+
+describe("staffEmailFor (owner pin)", () => {
+  const allowlist = ["boss@example.com"];
+  const owner = (id: string, emailAddress = "boss@example.com") => ({ id, ...user(emailAddress) });
+
+  it("parses the pin, dropping empties", () => {
+    expect(parseOwnerPin(" user_1, ,user_2 ")).toEqual(["user_1", "user_2"]);
+    expect(parseOwnerPin(undefined)).toEqual([]);
+  });
+
+  it("admits the allowlisted email only on a pinned account", () => {
+    expect(staffEmailFor(owner("user_1"), allowlist, ["user_1"])).toBe("boss@example.com");
+    expect(staffEmailFor(owner("user_2"), allowlist, ["user_1"])).toBeNull();
+    expect(staffEmailFor(user("boss@example.com"), allowlist, ["user_1"])).toBeNull();
+  });
+
+  it("still needs the verified allowlisted email on the pinned account", () => {
+    expect(staffEmailFor(owner("user_1", "other@example.com"), allowlist, ["user_1"])).toBeNull();
+    expect(
+      staffEmailFor({ id: "user_1", ...user("boss@example.com", "unverified") }, allowlist, [
+        "user_1",
+      ]),
+    ).toBeNull();
+  });
+
+  it("falls back to the allowlist alone when no pin is set", () => {
+    expect(staffEmailFor(owner("user_9"), allowlist, [])).toBe("boss@example.com");
   });
 });
