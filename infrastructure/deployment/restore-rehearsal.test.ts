@@ -33,7 +33,7 @@ describe("restore-rehearsal.sh", () => {
   it("only ever starts throwaway containers: it never execs into a production one", () => {
     expect(rehearsal).not.toMatch(/docker exec (nexora|vigilo|neurawall)-/);
     expect(rehearsal).toContain('name="rehearsal-$1-$$"');
-    expect(rehearsal).toContain("docker rm -f");
+    expect(rehearsal).toContain("docker rm -f -v");
   });
 
   it("reports an error count for every database so a bad restore cannot look like a pass", () => {
@@ -97,6 +97,6 @@ describe("restore-drill.sh", () => {
   it("only ever restores into throwaway containers it removes again", () => {
     expect(drill).not.toMatch(/docker exec (nexora|codereviewer|prism)-postgres/);
     expect(drill).toContain('name="$1-restore-drill-$$"');
-    expect(drill).toContain("docker rm -f");
+    expect(drill).toContain("docker rm -f -v");
   });
 });
