@@ -10,7 +10,7 @@ archive="$(ls -1t /opt/backups/archives/platform-backup-*.tar.gz | head -1)"
 work="$(mktemp -d)"
 names=()
 cleanup() {
-  for n in "${names[@]}"; do docker rm -f "$n" >/dev/null 2>&1 || true; done
+  for n in "${names[@]}"; do docker rm -f -v "$n" >/dev/null 2>&1 || true; done
   rm -rf "$work"
 }
 trap cleanup EXIT
