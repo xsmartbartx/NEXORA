@@ -1,4 +1,4 @@
-# Four build-blocking-equivalent alert rules — exported from Grafana's own
+# Build-blocking-equivalent alert rules (the first four below) — exported from Grafana's own
 # /api/v1/provisioning/alert-rules/export after building and live-testing
 # each one against real Postgres/Redis/node-exporter containers (not
 # written blind): postgres-down and redis-down were confirmed to move
@@ -15,6 +15,12 @@
 # ("NoData"/"Error") — an exporter that stops reporting at all (container
 # crashed, scrape failing) is exactly the kind of failure this is meant to
 # catch, so silence must never read as "nothing to report."
+#
+# node-memory-low, node-swap-high and node-oom-kill (added after the 2026-12-15
+# server audit: 47 containers on 10 GiB, 2.4 GiB in swap) use node_exporter's
+# default meminfo and vmstat collectors (oom_kill is in the default vmstat
+# fields); they were not live-fired. oom_kill counts cgroup OOM kills too, so a
+# container hitting its own mem_limit fires it as well as the host running out.
 apiVersion: 1
 groups:
   - orgId: 1
@@ -175,6 +181,123 @@ groups:
         for: 10m
         annotations:
           summary: Less than 10% free space remains on the root filesystem.
+        labels:
+          severity: warning
+        isPaused: false
+      - uid: node-memory-low
+        title: Available memory low
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: prometheus
+            model:
+              expr: min(node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 10
+                    type: lt
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 10m
+        annotations:
+          summary: Less than 10% of RAM is available; containers without a memory limit can push the host into the OOM killer.
+        labels:
+          severity: warning
+        isPaused: false
+      - uid: node-swap-high
+        title: Swap usage high
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: prometheus
+            model:
+              expr: max((1 - node_memory_SwapFree_bytes / node_memory_SwapTotal_bytes) * 100)
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 70
+                    type: gt
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 15m
+        annotations:
+          summary: More than 70% of swap is in use; the host is short of RAM.
+        labels:
+          severity: warning
+        isPaused: false
+      - uid: node-oom-kill
+        title: OOM killer ran
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: prometheus
+            model:
+              expr: sum(increase(node_vmstat_oom_kill[10m]))
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 0s
+        annotations:
+          summary: The kernel OOM killer stopped a process (a container hit its memory limit or the host ran out of RAM) in the last 10 minutes.
         labels:
           severity: warning
         isPaused: false
