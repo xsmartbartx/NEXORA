@@ -42,17 +42,55 @@ export function unwrapLayers(css) {
  *  tokens may share the prefix (Vigilo's --nx-bg is a hex colour, the chrome's an HSL triplet). */
 const SCOPE = ":is(nexora-bar, nexora-footer)";
 
+/** Splits a selector list on its top-level commas (not those inside `:is(...)`). */
+function splitSelectors(prelude) {
+  const parts = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < prelude.length; i++) {
+    const ch = prelude[i];
+    if (ch === "(") depth++;
+    else if (ch === ")") depth--;
+    else if (ch === "," && depth === 0) {
+      parts.push(prelude.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  parts.push(prelude.slice(start).trim());
+  return parts;
+}
+
 /** Rewrites the tokens' page-level selectors to SCOPE: `:root` becomes SCOPE and the dark theme
  *  on <html> (`[data-nx-theme="dark"]` alone) becomes `[data-nx-theme="dark"] SCOPE`. */
 export function scopeTokens(css) {
   const bare = css.replace(/\/\*[\s\S]*?\*\//g, "");
   return bare.replace(/(^|[{};])(\s*)([^{}@;]+?)\s*\{/g, (match, before, space, prelude) => {
-    const selectors = prelude.split(",").map((selector) => {
+    const selectors = splitSelectors(prelude).map((selector) => {
       const trimmed = selector.trim();
       if (trimmed === ":root") return SCOPE;
       if (trimmed === '[data-nx-theme="dark"]') return `[data-nx-theme="dark"] ${SCOPE}`;
       return trimmed;
     });
     return `${before}${space}${selectors.join(",\n")} {`;
+  });
+}
+
+const DARK = '[data-nx-theme="dark"]';
+const LOCKED = `${SCOPE}[theme="dark"]`;
+
+/** Adds the `theme="dark"` lock: every rule for the dark theme on <html> also applies inside an
+ *  element that has theme="dark", so a dark-only product keeps the chrome dark whatever theme the
+ *  visitor chose elsewhere. Run after scopeTokens. */
+export function addDarkLock(css) {
+  const bare = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  return bare.replace(/(^|[{};])(\s*)([^{}@;]+?)\s*\{/g, (match, before, space, prelude) => {
+    const selectors = splitSelectors(prelude);
+    const locked = selectors
+      .filter((selector) => selector.startsWith(`${DARK} `))
+      .map((selector) => {
+        const rest = selector.slice(DARK.length + 1);
+        return rest === SCOPE ? LOCKED : `${LOCKED} ${rest}`;
+      });
+    return `${before}${space}${[...selectors, ...locked].join(",\n")} {`;
   });
 }

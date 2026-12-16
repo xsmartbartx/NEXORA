@@ -22,6 +22,11 @@ nexora-footer:not(:defined) {
   display: block;
 }
 
+/* theme="dark" (a dark-only page): the theme is not the visitor's to change here. */
+:is(nexora-bar, nexora-footer)[theme="dark"] .nx-theme {
+  display: none !important;
+}
+
 /*
  * Part 2: the reset the chrome is drawn against on onenexora.com (Tailwind's preflight), applied
  * only inside it. Each rule weighs one class (`:is(...)` of classes, `:where(...)` of elements),

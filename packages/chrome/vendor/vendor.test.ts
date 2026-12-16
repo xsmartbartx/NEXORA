@@ -56,3 +56,18 @@ describe("vendored chrome tokens", () => {
     expect(css).toContain(":is(nexora-bar, nexora-footer) { --nx-gutter: 24px; }");
   });
 });
+
+describe("vendored chrome dark lock", () => {
+  it('repeats the dark-theme rules inside an element with theme="dark"', async () => {
+    // @ts-expect-error plain ESM script without types
+    const { addDarkLock } = await import("../scripts/vendor-css.mjs");
+    const css = addDarkLock(
+      '[data-nx-theme="dark"] :is(nexora-bar, nexora-footer),\n[data-nx-theme="dark"] [data-nx-surface="grey"] { --nx-bg: 0 0% 0%; }\n.nx-footer { color: red; }',
+    );
+    expect(css).toContain(':is(nexora-bar, nexora-footer)[theme="dark"],');
+    expect(css).toContain(
+      ':is(nexora-bar, nexora-footer)[theme="dark"] [data-nx-surface="grey"] {',
+    );
+    expect(css).toContain(".nx-footer {");
+  });
+});

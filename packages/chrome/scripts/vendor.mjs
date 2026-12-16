@@ -17,7 +17,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import * as esbuild from "esbuild";
-import { scopeTokens, unwrapLayers } from "./vendor-css.mjs";
+import { addDarkLock, scopeTokens, unwrapLayers } from "./vendor-css.mjs";
 
 const pkg = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const out = path.join(pkg, "dist", "vendor");
@@ -76,8 +76,8 @@ async function buildCss() {
     .replaceAll("./files/", "./fonts/");
   const css = [
     read(path.join(pkg, "vendor", "base.css")),
-    scopeTokens(unwrapLayers(read(path.join(pkg, "src", "tokens.css")))),
-    unwrapLayers(read(path.join(pkg, "src", "chrome.css"))),
+    addDarkLock(scopeTokens(unwrapLayers(read(path.join(pkg, "src", "tokens.css"))))),
+    addDarkLock(unwrapLayers(read(path.join(pkg, "src", "chrome.css")))),
     fonts,
   ].join("\n");
   const result = await esbuild.transform(css, {
@@ -115,6 +115,8 @@ In every page, with the folder served at /nexora-chrome/:
 - Every --nx-* token is scoped to the two elements, so the page's own tokens, even with the same
   names, neither change the chrome nor are changed by it. The head script sets data-nx-theme on
   <html>; a page can key its own dark styles on it to follow the same choice.
+- A dark-only page sets theme="dark" on both elements and leaves out the head script: the chrome
+  then stays dark whatever the visitor chose elsewhere, and hides its theme switch.
 - The skip link targets #main.
 - CSP: script-src and style-src 'self' and font-src 'self' are enough.
 `;
