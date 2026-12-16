@@ -264,6 +264,11 @@ instead of seven consoles. Only accounts on `NEXORA_ADMIN_EMAILS` with a
 **verified** primary email can open it; everyone else gets a 404, and each
 action on the page re-checks that on its own.
 
+**Owner pin.** Set `NEXORA_OWNER_USER_IDS` to the owner's Clerk user ID (`user_…`, from the
+Clerk dashboard) to tie staff access to that one account: the allowlisted email then only counts
+on the pinned account, so an address moved to another account (or re-registered after a deletion)
+opens nothing. Leave it empty and the email allowlist alone decides.
+
 Every tile is real data, an explicit **Not connected** (with what to set), or an
 error — never an invented number.
 

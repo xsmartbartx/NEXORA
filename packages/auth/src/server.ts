@@ -1,6 +1,6 @@
 import { auth, clerkClient, currentUser } from "@clerk/nextjs/server";
 import { notFound, redirect } from "next/navigation";
-import { adminEmailFor, parseAdminAllowlist } from "./admin";
+import { parseAdminAllowlist, parseOwnerPin, staffEmailFor } from "./admin";
 import { isClerkConfigured } from "./config";
 
 /**
@@ -55,6 +55,10 @@ function adminAllowlist(): string[] {
   return parseAdminAllowlist(process.env.NEXORA_ADMIN_EMAILS);
 }
 
+function ownerPin(): string[] {
+  return parseOwnerPin(process.env.NEXORA_OWNER_USER_IDS);
+}
+
 /**
  * NEXORA staff, not a Clerk org role — the orgs Clerk models are
  * customers' organisations (§13.1), so "is this person allowed to see
@@ -69,7 +73,7 @@ function adminAllowlist(): string[] {
  */
 export async function requireAdmin(signInUrl = "/sign-in"): Promise<RequiredAdmin> {
   const session = await requireAuth(signInUrl);
-  const email = adminEmailFor(await currentUser(), adminAllowlist());
+  const email = staffEmailFor(await currentUser(), adminAllowlist(), ownerPin());
   if (!email) notFound();
   return { userId: session.userId, email };
 }
@@ -83,7 +87,7 @@ export async function isAdmin(): Promise<boolean> {
   const allowlist = adminAllowlist();
   if (allowlist.length === 0) return false;
 
-  return adminEmailFor(await currentUser(), allowlist) !== null;
+  return staffEmailFor(await currentUser(), allowlist, ownerPin()) !== null;
 }
 
 /** Like `requireAuth`, but also requires an active organisation (redirects to org selection otherwise). */
