@@ -16,17 +16,17 @@ A successful checkout is not proof of access enforcement. Validate the entire ch
 
 The names below are environment-variable names, not values. Never put their values in GitHub issues, logs, screenshots or this runbook.
 
-| Product | Core sync secret | Push URL configuration | Default push target | Integration note |
-| --- | --- | --- | --- | --- |
-| Sentinel / Linegist | `SENTINEL_SYNC_SECRET` (legacy `LINEGIST_SYNC_SECRET`) | `SENTINEL_SYNC_URL` (or `LINEGIST_URL`) | `https://linegist.onenexora.com/api/internal/org-plan` | Legacy Linegist naming is retained. |
-| CSPM | `CSPM_SYNC_SECRET` | `CSPM_SYNC_URL` | None | Configure explicit HTTPS push target or implement pull. |
-| Gateway | `GATEWAY_SYNC_SECRET` | `GATEWAY_SYNC_URL` | None | Configure explicit HTTPS push target or implement pull. |
-| Vigilo | `VIGILO_SYNC_SECRET` (legacy `NEXORA_SYNC_SECRET`) | `VIGILO_SYNC_URL` (legacy `VIGILO_API_URL`) | `https://vigilo-api.onenexora.com/v1/internal/org-plan` | Keep legacy aliases until all consumers are migrated. |
-| NeuraWall | `NEURAWALL_SYNC_SECRET` | `NEURAWALL_SYNC_URL` | None | Self-hosted; normally pulls using its organisation-linked credential. |
-| CodeReviewer | `CODEREVIEWER_SYNC_SECRET` | `CODEREVIEWER_SYNC_URL` (or `CODEREVIEWER_URL`) | `https://codereviewer.onenexora.com/api/internal/org-plan` | Confirm the app endpoint and stale-update protection. |
-| OmniFlow | `OMNIFLOW_SYNC_SECRET` | `OMNIFLOW_SYNC_URL` (or `OMNIFLOW_URL`) | `https://omniflow.onenexora.com/api/internal/org-plan` | Confirm the app endpoint and stale-update protection. |
-| AUREX | `AUREX_SYNC_SECRET` | `AUREX_SYNC_URL` (or `AUREX_URL`) | `https://aurex.onenexora.com/api/internal/org-plan` | Confirm Community, Pro, Quant, Business and Enterprise mapping. |
-| Prism | `PRISM_SYNC_SECRET` | `PRISM_SYNC_URL` | None | Self-hosted; normally pulls through the organisation-linked Prism integration. |
+| Product             | Core sync secret                                       | Push URL configuration                          | Default push target                                        | Integration note                                                               |
+| ---                 | ---                                                    | ---                                             | ---                                                        | ---                                                                            |
+| Sentinel / Linegist | `SENTINEL_SYNC_SECRET` (legacy `LINEGIST_SYNC_SECRET`) | `SENTINEL_SYNC_URL` (or `LINEGIST_URL`)         | `https://linegist.onenexora.com/api/internal/org-plan`     | Legacy Linegist naming is retained.                                            |
+| CSPM                | `CSPM_SYNC_SECRET`                                     | `CSPM_SYNC_URL`                                 | None                                                       | Configure explicit HTTPS push target or implement pull.                        |
+| Gateway             | `GATEWAY_SYNC_SECRET`                                  | `GATEWAY_SYNC_URL`                              | None                                                       | Configure explicit HTTPS push target or implement pull.                        |
+| Vigilo              | `VIGILO_SYNC_SECRET` (legacy `NEXORA_SYNC_SECRET`)     | `VIGILO_SYNC_URL` (legacy `VIGILO_API_URL`)     | `https://vigilo-api.onenexora.com/v1/internal/org-plan`    | Keep legacy aliases until all consumers are migrated.                          |
+| NeuraWall           | `NEURAWALL_SYNC_SECRET`                                | `NEURAWALL_SYNC_URL`                            | None                                                       | Self-hosted; normally pulls using its organisation-linked credential.          |
+| CodeReviewer        | `CODEREVIEWER_SYNC_SECRET`                             | `CODEREVIEWER_SYNC_URL` (or `CODEREVIEWER_URL`) | `https://codereviewer.onenexora.com/api/internal/org-plan` | Confirm the app endpoint and stale-update protection.                          |
+| OmniFlow            | `OMNIFLOW_SYNC_SECRET`                                 | `OMNIFLOW_SYNC_URL` (or `OMNIFLOW_URL`)         | `https://omniflow.onenexora.com/api/internal/org-plan`     | Confirm the app endpoint and stale-update protection.                          |
+| AUREX               | `AUREX_SYNC_SECRET`                                    | `AUREX_SYNC_URL` (or `AUREX_URL`)               | `https://aurex.onenexora.com/api/internal/org-plan`        | Confirm Community, Pro, Quant, Business and Enterprise mapping.                |
+| Prism               | `PRISM_SYNC_SECRET`                                    | `PRISM_SYNC_URL`                                | None                                                       | Self-hosted; normally pulls through the organisation-linked Prism integration. |
 
 For push, the generic module resolves `<PRODUCT>_SYNC_URL` before the product default. In production, configured push URLs must use HTTPS. A missing secret disables that product's push and signed Core pull endpoint; it does not mean the product has successfully integrated.
 
@@ -34,17 +34,17 @@ For push, the generic module resolves `<PRODUCT>_SYNC_URL` before the product de
 
 Core reads Stripe Price IDs from the API/Console environment. Configure only IDs that exist in the intended Stripe account and mode.
 
-| Product | Monthly Price ID variables | Annual Price ID variables |
-| --- | --- | --- |
-| Sentinel | `STRIPE_PRICE_ID_SENTINEL_STARTER`, `_PRO`, `_BUSINESS`, `_SCALE` | Same suffixes with `_YEARLY` |
-| CSPM | `STRIPE_PRICE_ID_CSPM_STARTER`, `_PRO`, `_BUSINESS`, `_SCALE` | Same suffixes with `_YEARLY` |
-| Gateway | `STRIPE_PRICE_ID_GATEWAY_STARTER`, `_PRO`, `_BUSINESS`, `_SCALE` | Same suffixes with `_YEARLY` |
-| Vigilo | `STRIPE_PRICE_ID_VIGILO_PRO` | `STRIPE_PRICE_ID_VIGILO_PRO_YEARLY` |
-| NeuraWall | `STRIPE_PRICE_ID_NEURAWALL_PRO`, `_BUSINESS`, `_ENTERPRISE` | Same suffixes with `_YEARLY` |
-| CodeReviewer | `STRIPE_PRICE_ID_CODEREVIEWER_PRO`, `_TEAM` | Not offered |
-| OmniFlow | `STRIPE_PRICE_ID_OMNIFLOW_PRO`, `_TEAM` | Not offered |
-| AUREX | `STRIPE_PRICE_ID_AUREX_PRO`, `_BUSINESS` | Not offered |
-| Prism | `STRIPE_PRICE_ID_PRISM_PRO`, `_BUSINESS` | Same suffixes with `_YEARLY` |
+| Product      | Monthly Price ID variables                                        | Annual Price ID variables           |
+| ---          | ---                                                               | ---                                 |
+| Sentinel     | `STRIPE_PRICE_ID_SENTINEL_STARTER`, `_PRO`, `_BUSINESS`, `_SCALE` | Same suffixes with `_YEARLY`        |
+| CSPM         | `STRIPE_PRICE_ID_CSPM_STARTER`, `_PRO`, `_BUSINESS`, `_SCALE`     | Same suffixes with `_YEARLY`        |
+| Gateway      | `STRIPE_PRICE_ID_GATEWAY_STARTER`, `_PRO`, `_BUSINESS`, `_SCALE`  | Same suffixes with `_YEARLY`        |
+| Vigilo       | `STRIPE_PRICE_ID_VIGILO_PRO`                                      | `STRIPE_PRICE_ID_VIGILO_PRO_YEARLY` |
+| NeuraWall    | `STRIPE_PRICE_ID_NEURAWALL_PRO`, `_BUSINESS`, `_ENTERPRISE`       | Same suffixes with `_YEARLY`        |
+| CodeReviewer | `STRIPE_PRICE_ID_CODEREVIEWER_PRO`, `_TEAM`                       | Not offered                         |
+| OmniFlow     | `STRIPE_PRICE_ID_OMNIFLOW_PRO`, `_TEAM`                           | Not offered                         |
+| AUREX        | `STRIPE_PRICE_ID_AUREX_PRO`, `_BUSINESS`                          | Not offered                         |
+| Prism        | `STRIPE_PRICE_ID_PRISM_PRO`, `_BUSINESS`                          | Same suffixes with `_YEARLY`        |
 
 AUREX Quant and Enterprise are contact-sales plans and intentionally have no self-serve Stripe Price ID. Free/Community tiers also have no Price ID. Monthly-only products must not be given annual checkout prices.
 
@@ -116,14 +116,14 @@ PR #224 centralises the Core catalogue, checkout and entitlement distribution. I
 
 ## Sign-off record
 
-| Product | Receiver/pull tested | Entitlement enforcement tested | Rollback tested | Owner/date |
-| --- | --- | --- | --- | --- |
-| Sentinel / Linegist | [ ] | [ ] | [ ] | |
-| CSPM | [ ] | [ ] | [ ] | |
-| Gateway | [ ] | [ ] | [ ] | |
-| Vigilo | [ ] | [ ] | [ ] | |
-| NeuraWall | [ ] | [ ] | [ ] | |
-| CodeReviewer | [ ] | [ ] | [ ] | |
-| OmniFlow | [ ] | [ ] | [ ] | |
-| AUREX | [ ] | [ ] | [ ] | |
-| Prism | [ ] | [ ] | [ ] | |
+| Product             | Receiver/pull tested | Entitlement enforcement tested | Rollback tested | Owner/date |
+| ---                 | ---                  | ---                            | ---             | ---        |
+| Sentinel / Linegist | [ ]                  | [ ]                            | [ ]             |            |
+| CSPM                | [ ]                  | [ ]                            | [ ]             |            |
+| Gateway             | [ ]                  | [ ]                            | [ ]             |            |
+| Vigilo              | [ ]                  | [ ]                            | [ ]             |            |
+| NeuraWall           | [ ]                  | [ ]                            | [ ]             |            |
+| CodeReviewer        | [ ]                  | [ ]                            | [ ]             |            |
+| OmniFlow            | [ ]                  | [ ]                            | [ ]             |            |
+| AUREX               | [ ]                  | [ ]                            | [ ]             |            |
+| Prism               | [ ]                  | [ ]                            | [ ]             |            |
