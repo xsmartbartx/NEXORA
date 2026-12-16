@@ -1,168 +1,87 @@
 # Central billing rollout and operations runbook
 
-This runbook covers ADR-0021 and the central billing implementation. It is an operator checklist, not evidence that every product has completed its application-side integration. Core owns checkout, Stripe subscriptions and the canonical entitlement record. Each product remains responsible for enforcing its own limits.
+This runbook describes the operational rollout of the central billing implementation. It is not evidence that every independent product has completed its application-side integration. Core owns checkout, Stripe subscriptions and the canonical entitlement record. Each product remains responsible for enforcing its own limits.
 
-## Current architecture
+## Architecture
 
-1. Customers buy, change or cancel product plans in NEXORA Console.
-2. Stripe webhooks update the Core subscription read model.
-3. Core pushes changes to configured product endpoints and periodically reconciles known entitlements.
-4. Product applications authenticate Core updates, reject stale updates and enforce the received plan locally.
-5. A product that misses a push recovers through its authenticated pull or reconciliation path.
+Customers purchase or change plans in NEXORA Console. Stripe webhooks update the Core subscription read model. Core sends updates to configured product endpoints and periodically reconciles known entitlements. Product applications must authenticate updates, reject stale updates and enforce the received plan locally. A product that misses a push must recover through its authenticated pull or reconciliation path.
 
-A successful checkout is not proof of access enforcement. Validate the entire chain from Stripe test event through Core persistence to the product's effective limits.
+A successful checkout does not prove access enforcement. Validate the complete chain from a Stripe test event through Core persistence to the product's effective limits.
 
-## Product integration matrix
+## Product configuration
 
-The names below are environment-variable names, not values. Never put their values in GitHub issues, logs, screenshots or this runbook.
+The following are variable names, not secret values. Never put their values in GitHub issues, logs, screenshots or this runbook.
 
-### Sentinel / Linegist
-- Core secret: `SENTINEL_SYNC_SECRET` (legacy `LINEGIST_SYNC_SECRET`).
-- Push URL: `SENTINEL_SYNC_URL` (or `LINEGIST_URL`).
-- Default target: `https://linegist.onenexora.com/api/internal/org-plan`.
-- Legacy Linegist naming is retained.
+Sentinel / Linegist uses `SENTINEL_SYNC_SECRET` and `SENTINEL_SYNC_URL`. Legacy aliases are `LINEGIST_SYNC_SECRET` and `LINEGIST_URL`. The current default target is `https://linegist.onenexora.com/api/internal/org-plan`.
 
-### CSPM
-- Core secret: `CSPM_SYNC_SECRET`.
-- Push URL: `CSPM_SYNC_URL`.
-- No default target; configure an explicit HTTPS endpoint or implement pull.
+CSPM uses `CSPM_SYNC_SECRET` and `CSPM_SYNC_URL`. Gateway uses `GATEWAY_SYNC_SECRET` and `GATEWAY_SYNC_URL`. Neither has a default push target; configure an explicit HTTPS endpoint or implement the authenticated pull path.
 
-### Gateway
-- Core secret: `GATEWAY_SYNC_SECRET`.
-- Push URL: `GATEWAY_SYNC_URL`.
-- No default target; configure an explicit HTTPS endpoint or implement pull.
+Vigilo uses `VIGILO_SYNC_SECRET` and `VIGILO_SYNC_URL`. Legacy aliases are `NEXORA_SYNC_SECRET` and `VIGILO_API_URL`. Its default target is `https://vigilo-api.onenexora.com/v1/internal/org-plan`.
 
-### Vigilo
-- Core secret: `VIGILO_SYNC_SECRET` (legacy `NEXORA_SYNC_SECRET`).
-- Push URL: `VIGILO_SYNC_URL` (legacy `VIGILO_API_URL`).
-- Default target: `https://vigilo-api.onenexora.com/v1/internal/org-plan`.
-- Keep legacy aliases until all consumers are migrated.
+NeuraWall uses `NEURAWALL_SYNC_SECRET` and `NEURAWALL_SYNC_URL`. Self-hosted installations normally use the organisation-linked pull integration.
 
-### NeuraWall
-- Core secret: `NEURAWALL_SYNC_SECRET`.
-- Push URL: `NEURAWALL_SYNC_URL`.
-- No default target; self-hosted installations normally pull using their organisation-linked credential.
+CodeReviewer uses `CODEREVIEWER_SYNC_SECRET` and `CODEREVIEWER_SYNC_URL`. Its legacy URL alias is `CODEREVIEWER_URL`. Its default target is `https://codereviewer.onenexora.com/api/internal/org-plan`.
 
-### CodeReviewer
-- Core secret: `CODEREVIEWER_SYNC_SECRET`.
-- Push URL: `CODEREVIEWER_SYNC_URL` (or `CODEREVIEWER_URL`).
-- Default target: `https://codereviewer.onenexora.com/api/internal/org-plan`.
-- Confirm the app endpoint and stale-update protection.
+OmniFlow uses `OMNIFLOW_SYNC_SECRET` and `OMNIFLOW_SYNC_URL`. Its legacy URL alias is `OMNIFLOW_URL`. Its default target is `https://omniflow.onenexora.com/api/internal/org-plan`.
 
-### OmniFlow
-- Core secret: `OMNIFLOW_SYNC_SECRET`.
-- Push URL: `OMNIFLOW_SYNC_URL` (or `OMNIFLOW_URL`).
-- Default target: `https://omniflow.onenexora.com/api/internal/org-plan`.
-- Confirm the app endpoint and stale-update protection.
+AUREX uses `AUREX_SYNC_SECRET` and `AUREX_SYNC_URL`. Its legacy URL alias is `AUREX_URL`. Its default target is `https://aurex.onenexora.com/api/internal/org-plan`. Confirm the Community, Pro, Quant, Business and Enterprise mapping before enabling it.
 
-### AUREX
-- Core secret: `AUREX_SYNC_SECRET`.
-- Push URL: `AUREX_SYNC_URL` (or `AUREX_URL`).
-- Default target: `https://aurex.onenexora.com/api/internal/org-plan`.
-- Confirm Community, Pro, Quant, Business and Enterprise mapping.
+Prism uses `PRISM_SYNC_SECRET` and `PRISM_SYNC_URL`. Self-hosted installations normally use the organisation-linked pull integration.
 
-### Prism
-- Core secret: `PRISM_SYNC_SECRET`.
-- Push URL: `PRISM_SYNC_URL`.
-- No default target; self-hosted Prism normally pulls through the organisation-linked integration.
-
-For push, the generic module resolves `<PRODUCT>_SYNC_URL` before the product default. Production push URLs must use HTTPS. A missing secret disables that product's push and signed Core pull endpoint; it does not mean the product has successfully integrated.
+The generic push module resolves `<PRODUCT>_SYNC_URL` before the product default. Production push URLs must use HTTPS. A missing secret disables that product's push and signed Core pull endpoint. It does not mean the product has successfully integrated.
 
 ## Stripe price configuration
 
 Core reads Stripe Price IDs from the API and Console environment. Configure only IDs that exist in the intended Stripe account and mode.
 
-- Sentinel monthly: `STRIPE_PRICE_ID_SENTINEL_STARTER`, `_PRO`, `_BUSINESS`, `_SCALE`; annual variants use the same suffixes with `_YEARLY`.
-- CSPM monthly: `STRIPE_PRICE_ID_CSPM_STARTER`, `_PRO`, `_BUSINESS`, `_SCALE`; annual variants use the same suffixes with `_YEARLY`.
-- Gateway monthly: `STRIPE_PRICE_ID_GATEWAY_STARTER`, `_PRO`, `_BUSINESS`, `_SCALE`; annual variants use the same suffixes with `_YEARLY`.
-- Vigilo: `STRIPE_PRICE_ID_VIGILO_PRO` and `STRIPE_PRICE_ID_VIGILO_PRO_YEARLY`.
-- NeuraWall monthly: `STRIPE_PRICE_ID_NEURAWALL_PRO`, `_BUSINESS`, `_ENTERPRISE`; annual variants use the same suffixes with `_YEARLY`.
-- CodeReviewer: `STRIPE_PRICE_ID_CODEREVIEWER_PRO`, `_TEAM`; annual plans are not offered.
-- OmniFlow: `STRIPE_PRICE_ID_OMNIFLOW_PRO`, `_TEAM`; annual plans are not offered.
-- AUREX: `STRIPE_PRICE_ID_AUREX_PRO`, `_BUSINESS`; annual plans are not offered.
-- Prism: `STRIPE_PRICE_ID_PRISM_PRO`, `_BUSINESS`; annual variants use the same suffixes with `_YEARLY`.
+Sentinel monthly variables are `STRIPE_PRICE_ID_SENTINEL_STARTER`, `STRIPE_PRICE_ID_SENTINEL_PRO`, `STRIPE_PRICE_ID_SENTINEL_BUSINESS` and `STRIPE_PRICE_ID_SENTINEL_SCALE`. Annual variants append `_YEARLY` to each complete variable name.
 
-AUREX Quant and Enterprise are contact-sales plans and intentionally have no self-serve Stripe Price ID. Free and Community tiers also have no Price ID. Monthly-only products must not be given annual checkout prices.
+CSPM monthly variables are `STRIPE_PRICE_ID_CSPM_STARTER`, `STRIPE_PRICE_ID_CSPM_PRO`, `STRIPE_PRICE_ID_CSPM_BUSINESS` and `STRIPE_PRICE_ID_CSPM_SCALE`. Annual variants append `_YEARLY`.
 
-Verify that Stripe Customer Portal includes the intended recurring prices and permits only approved plan changes. Bundle coupons are optional and must match the configured Core bundle discount policy.
+Gateway monthly variables are `STRIPE_PRICE_ID_GATEWAY_STARTER`, `STRIPE_PRICE_ID_GATEWAY_PRO`, `STRIPE_PRICE_ID_GATEWAY_BUSINESS` and `STRIPE_PRICE_ID_GATEWAY_SCALE`. Annual variants append `_YEARLY`.
 
-## Safe rollout sequence
+Vigilo uses `STRIPE_PRICE_ID_VIGILO_PRO` and `STRIPE_PRICE_ID_VIGILO_PRO_YEARLY`.
 
-### 1. Preflight (read-only)
+NeuraWall uses `STRIPE_PRICE_ID_NEURAWALL_PRO`, `STRIPE_PRICE_ID_NEURAWALL_BUSINESS` and `STRIPE_PRICE_ID_NEURAWALL_ENTERPRISE`. Annual variants append `_YEARLY`.
 
-- Confirm `main` contains the central billing implementation and subscription schema correction.
-- Confirm current API and Console deployment versions and the database migration journal.
-- In the secret manager or production environment, verify presence (not values) of required Stripe, Clerk, database and product sync variables.
-- Compare configured Stripe Price IDs against the correct Stripe account and mode.
-- Confirm every product endpoint is reachable from the Core network and has a documented owner.
-- Confirm database backups are recent and a restore rehearsal has succeeded.
+CodeReviewer uses `STRIPE_PRICE_ID_CODEREVIEWER_PRO` and `STRIPE_PRICE_ID_CODEREVIEWER_TEAM`. OmniFlow uses `STRIPE_PRICE_ID_OMNIFLOW_PRO` and `STRIPE_PRICE_ID_OMNIFLOW_TEAM`. Neither product offers annual plans.
 
-### 2. Test-mode validation
+AUREX uses `STRIPE_PRICE_ID_AUREX_PRO` and `STRIPE_PRICE_ID_AUREX_BUSINESS`. Quant and Enterprise are contact-sales plans and intentionally have no self-serve Price ID.
 
-Use a separate Stripe test-mode environment, synthetic organisations and test prices. Do not use live customer subscriptions for validation.
+Prism uses `STRIPE_PRICE_ID_PRISM_PRO` and `STRIPE_PRICE_ID_PRISM_BUSINESS`. Annual variants append `_YEARLY`.
 
-For each product:
-- create or update a test subscription;
-- deliver the relevant webhook and verify Core persisted one row per `(org_id, product)`;
-- verify a bundle subscription can map to multiple product rows sharing one Stripe subscription ID;
-- verify the product receives the expected plan and limits;
-- replay the same webhook and confirm idempotency;
-- send an older `as_of` update and confirm the product does not downgrade newer state;
-- stop the test receiver, reconcile after recovery, and confirm convergence;
-- test cancellation, payment failure, trialing, complimentary access and product suspension.
+Free and Community tiers have no Price ID. Monthly-only products must not be given annual checkout prices. Verify that Stripe Customer Portal includes only intended recurring prices and approved plan changes. Bundle coupons are optional and must match the configured Core discount policy.
 
-For pull integrations, verify HMAC timestamp freshness, signature validation, no-store responses, organisation scoping and safe behaviour when the product is not wired.
+## Rollout procedure
 
-### 3. Controlled production enablement
+First perform a read-only preflight. Confirm that the deployed API and Console versions contain the intended billing implementation. Confirm the database migration journal, the presence (not values) of required Stripe, Clerk, database and product-sync variables, the Stripe account and mode for each Price ID, product endpoint ownership and network reachability. Confirm that database backups are recent and a restore rehearsal has succeeded.
 
-This step requires an owner-approved change window:
-- add only approved Price IDs and per-product sync secrets and URLs to the production secret store;
-- configure Stripe Customer Portal prices and approved cancellation and change behaviour;
-- deploy Core API and Console through the normal deployment procedure;
-- enable one product integration at a time;
-- run a controlled synthetic or owner-approved low-risk transaction only if live billing validation is explicitly authorised;
-- inspect sanitised audit events and the product's effective entitlement;
-- proceed to the next product only after the previous one passes.
+Next use a separate Stripe test-mode environment with synthetic organisations and test prices. For each product, create or update a test subscription and deliver the relevant webhook. Verify one Core subscription row per organisation and product. Verify that a bundle subscription can map to multiple product rows sharing one Stripe subscription ID. Verify the product's effective plan and limits. Replay the webhook to confirm idempotency. Send an older `as_of` update and confirm that it cannot downgrade newer state. Stop the test receiver, reconcile after recovery and confirm convergence. Test cancellation, payment failure, trialing, complimentary access and product suspension.
 
-Do not paste secret values into terminal transcripts. Do not expose HMAC headers, Stripe keys, customer identifiers or full webhook payloads in logs.
+For pull integrations, verify HMAC timestamp freshness, signature validation, no-store responses, organisation scoping and safe behaviour when the product is not configured.
 
-### 4. Rollback
+Production enablement requires an owner-approved change window. Add only approved Price IDs and per-product sync secrets and URLs to the production secret store. Configure Stripe Customer Portal prices and approved cancellation behaviour. Deploy Core API and Console through the normal deployment procedure. Enable one product integration at a time. Proceed only after the previous product passes its checks. A live transaction is permitted only when explicitly authorised.
 
-- Disable only the affected product's sync by withholding its sync secret in the secret manager, then deploy through the normal approved process.
-- Keep Core subscription records intact; do not delete subscriptions to roll back an app integration.
-- If plan enforcement is incorrect, the product should fail closed to its documented Free or Community tier while preserving account data.
-- If checkout configuration is wrong, disable the affected price in Console or Stripe configuration; do not cancel customer subscriptions as a troubleshooting shortcut.
-- Record the incident, affected product, time window and remediation in the audit trail.
+Never paste secret values into terminal transcripts. Do not expose HMAC headers, Stripe keys, customer identifiers or full webhook payloads in logs.
 
-## Monitoring and operational signals
+## Rollback
 
-Track per product:
-- push attempts, successes, failures and skipped or unwired status;
-- reconciliation duration, organisations processed and failed count;
-- age of the last successful push or pull;
-- webhook signature failures and webhook processing latency;
-- entitlement update lag (Core `as_of` versus product-applied timestamp);
-- counts of active, trialing, past_due, canceled, suspended and complimentary entitlements.
+Disable only the affected product's sync by withholding its sync secret in the secret manager, then deploy through the normal approved process. Keep Core subscription records intact. Do not delete subscriptions to roll back an app integration.
 
-Alert on sustained push failures, no successful reconciliation, missing product configuration in an enabled rollout, and a product reporting an older applied entitlement than Core. Do not alert on raw organisation IDs or include them in notification payloads.
+If plan enforcement is incorrect, the product should fail closed to its documented Free or Community tier while preserving account data. If checkout configuration is wrong, disable the affected price in Console or Stripe configuration. Do not cancel customer subscriptions as a troubleshooting shortcut.
 
-## Known deployment boundary
+Record the incident, affected product, time window and remediation in the audit trail.
+
+## Monitoring
+
+Track push attempts, successes, failures and skipped or unwired status for each product. Track reconciliation duration, organisations processed, failed count and age of the last successful push or pull. Track webhook signature failures, webhook processing latency and entitlement update lag between Core `as_of` and the product-applied timestamp. Track counts of active, trialing, past_due, canceled, suspended and complimentary entitlements.
+
+Alert on sustained push failures, missing successful reconciliation, missing configuration for an enabled product and a product reporting an older entitlement than Core. Do not include raw organisation IDs in notification payloads.
+
+## Deployment boundary
 
 Central billing in Core does not complete the application-side migration for every independent product repository. Each product must implement and validate its receiver or pull client before its sync secret is enabled. This runbook does not assert that all nine product integrations are live.
 
-## Sign-off record
+## Product sign-off
 
-Complete this checklist separately for each product before enabling production sync:
-
-- [ ] Sentinel / Linegist — receiver or pull tested.
-- [ ] Sentinel / Linegist — entitlement enforcement and rollback tested.
-- [ ] CSPM — receiver or pull tested; enforcement and rollback tested.
-- [ ] Gateway — receiver or pull tested; enforcement and rollback tested.
-- [ ] Vigilo — receiver or pull tested; enforcement and rollback tested.
-- [ ] NeuraWall — receiver or pull tested; enforcement and rollback tested.
-- [ ] CodeReviewer — receiver or pull tested; enforcement and rollback tested.
-- [ ] OmniFlow — receiver or pull tested; enforcement and rollback tested.
-- [ ] AUREX — receiver or pull tested; enforcement and rollback tested.
-- [ ] Prism — receiver or pull tested; enforcement and rollback tested.
-
-Record the responsible owner and date for every completed product sign-off.
+Before enabling production sync, record the responsible owner and date after verifying the receiver or pull path, entitlement enforcement and rollback for Sentinel / Linegist, CSPM, Gateway, Vigilo, NeuraWall, CodeReviewer, OmniFlow, AUREX and Prism.
