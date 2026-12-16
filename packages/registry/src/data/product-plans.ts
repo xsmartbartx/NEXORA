@@ -10,14 +10,10 @@ import type { ProductPlan } from "../types";
  * checkout, entitlements and Stripe price IDs all still come from
  * `@nexora/billing` alone.
  *
- * Vigilo and NeuraWall are independently hosted and not yet on Core
- * billing (per their `products.ts` descriptions), so they have no plan
- * records here. CodeReviewer bills itself too, but its product page here is
- * a real page rather than a redirect, so its references are kept in sync by
- * hand with its own `src/lib/billing/plans.ts`. Prism likewise bills itself
- * (offline license keys, `PLANS` in its `server/services/licensing.py`).
- * AUREX bills itself as well (`PLANS` in its `security/plans.py`, prices in
- * its `AUREX_PLAN_PRICE_LABELS` setting).
+ * Every product is billed in Core (`packages/billing/src/plans.ts` is the
+ * one price list); each product's app only enforces the plan Core tells it.
+ * Vigilo and NeuraWall have no records here because their product pages
+ * redirect to their own sites.
  */
 export const productPlans: ProductPlan[] = [
   { product: "sentinel", name: "Free", limits: "20 scans/mo", price_reference: "$0" },
@@ -57,4 +53,7 @@ export const productPlans: ProductPlan[] = [
     limits: "100 AI questions/day, alerts and simulations",
     price_reference: "From $29/mo",
   },
+
+  { product: "omniflow", name: "Free", limits: "25 runs/mo", price_reference: "$0" },
+  { product: "omniflow", name: "Pro", limits: "500 runs/mo", price_reference: "From $19/mo" },
 ];

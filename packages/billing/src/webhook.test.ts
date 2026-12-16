@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createHmac } from "node:crypto";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const inserted: unknown[] = [];
 const updated: { values: unknown; orgId: string; product: string }[] = [];
@@ -8,25 +9,28 @@ let existingRows: {
   status?: string;
   stripeSubscriptionId?: string;
 }[] = [];
-const syncVigiloPlan = vi.fn(async (_input: { orgId: string; planId: string }) => "synced");
-const syncCodeReviewerPlan = vi.fn(
-  async (_input: { orgId: string; planId: string; asOf: number }) => "synced",
-);
+// Plan pushes go out through the real `product-sync.ts`; only `fetch` is faked,
+// so each test sees exactly what an app would receive.
+let pushStatus = 200;
+const pushes: { url: string; body: Record<string, unknown> }[] = [];
+const fetchMock = vi.fn(async (url: string | URL, init?: RequestInit) => {
+  pushes.push({ url: String(url), body: JSON.parse(String(init?.body)) });
+  return new Response(null, { status: pushStatus });
+});
+/** What each app was told, as `{ org, plan }` (and `asOf` when asked). */
+function pushed(product: string, withAsOf = false) {
+  return pushes
+    .filter((p) => p.body.product === product)
+    .map((p) => ({
+      org: p.body.clerk_org_id,
+      plan: p.body.plan_id,
+      ...(withAsOf ? { asOf: p.body.as_of } : {}),
+    }));
+}
 
 const logEvent = vi.fn(async (_event: Record<string, unknown>) => {});
 vi.mock("@nexora/telemetry", () => ({
   logEvent: (event: Record<string, unknown>) => logEvent(event),
-}));
-
-vi.mock("./vigilo-sync", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./vigilo-sync")>()),
-  syncVigiloPlan: (input: { orgId: string; planId: string }) => syncVigiloPlan(input),
-}));
-
-vi.mock("./codereviewer-sync", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./codereviewer-sync")>()),
-  syncCodeReviewerPlan: (input: { orgId: string; planId: string; asOf: number }) =>
-    syncCodeReviewerPlan(input),
 }));
 
 vi.mock("@nexora/database", () => ({
@@ -91,8 +95,8 @@ vi.mock("drizzle-orm", () => ({
 // A small, fixed fake catalog instead of the real env-configured one — the
 // real plans.ts reads Stripe price ids from process.env, which isn't set in
 // this test environment, so testing against it directly would be fragile.
-vi.mock("./plans", () => ({
-  PLANS: [
+vi.mock("./plans", () => {
+  const PLANS = [
     {
       id: "pro",
       product: "sentinel",
@@ -128,8 +132,26 @@ vi.mock("./plans", () => ({
     },
     { id: "pro", product: "codereviewer", stripePriceIds: { month: "price_cr_pro", year: null } },
     { id: "team", product: "codereviewer", stripePriceIds: { month: "price_cr_team", year: null } },
-  ],
-}));
+    {
+      id: "team",
+      product: "omniflow",
+      stripePriceIds: { month: "price_omniflow_team", year: null },
+    },
+  ];
+  return {
+    PLANS,
+    DEFAULT_TIER: "free",
+    PRODUCT_IDS: ["sentinel", "cspm", "gateway", "vigilo", "neurawall", "codereviewer", "omniflow"],
+    // Every fake product's top plan is its last listed one, as in the real catalog.
+    PLAN_CATALOG: { vigilo: [{ id: "free" }, { id: "pro" }] },
+    getPlan: (product: string, tier: string) =>
+      PLANS.find((p) => p.product === product && p.id === tier) ?? {
+        id: "free",
+        product,
+        limits: {},
+      },
+  };
+});
 
 import { applySubscriptionEvent } from "./webhook";
 
@@ -165,8 +187,19 @@ describe("applySubscriptionEvent", () => {
     updated.length = 0;
     existingRows = [];
     logEvent.mockClear();
-    syncVigiloPlan.mockClear();
-    syncVigiloPlan.mockImplementation(async () => "synced");
+    fetchMock.mockClear();
+    pushes.length = 0;
+    pushStatus = 200;
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubEnv("NEXORA_COMPLIMENTARY_ORG_IDS", "");
+    // Vigilo and CodeReviewer are wired; NeuraWall is pull-only (no secret, no URL).
+    vi.stubEnv("VIGILO_SYNC_SECRET", "vigilo-secret");
+    vi.stubEnv("CODEREVIEWER_SYNC_SECRET", "codereviewer-secret");
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
   });
 
   it("writes one row per item for a multi-product bundle subscription", async () => {
@@ -315,11 +348,11 @@ describe("applySubscriptionEvent", () => {
 
     await applySubscriptionEvent(event);
 
-    expect(syncVigiloPlan).toHaveBeenCalledWith({ orgId: "org_v", planId: "free" });
+    expect(pushed("vigilo")).toEqual([{ org: "org_v", plan: "free" }]);
   });
 
   describe("NeuraWall (Core owns the subscription of a linked installation)", () => {
-    it("records the plan per organisation and tells nobody: the installation pulls it", async () => {
+    it("records the plan per organisation and pushes nothing: the installation pulls it", async () => {
       await applySubscriptionEvent(
         fakeSubscriptionEvent("customer.subscription.created", "org_acme", [
           { priceId: "price_neurawall_business", currentPeriodEnd: 1_793_000_000 },
@@ -334,7 +367,7 @@ describe("applySubscriptionEvent", () => {
           currentPeriodEnd: new Date(1_793_000_000 * 1000),
         }),
       ]);
-      expect(syncVigiloPlan).not.toHaveBeenCalled();
+      expect(pushes).toHaveLength(0);
     });
 
     it("follows the subscription's status, so a lapsed payment is visible to the entitlement", async () => {
@@ -384,7 +417,7 @@ describe("applySubscriptionEvent", () => {
       expect(inserted).toContainEqual(
         expect.objectContaining({ orgId: "org_v", product: "vigilo", planId: "pro" }),
       );
-      expect(syncVigiloPlan).toHaveBeenCalledExactlyOnceWith({ orgId: "org_v", planId: "pro" });
+      expect(pushed("vigilo")).toEqual([{ org: "org_v", plan: "pro" }]);
     });
 
     it("syncs Free when the subscription stops being active", async () => {
@@ -397,7 +430,7 @@ describe("applySubscriptionEvent", () => {
           "past_due",
         ),
       );
-      expect(syncVigiloPlan).toHaveBeenCalledExactlyOnceWith({ orgId: "org_v", planId: "free" });
+      expect(pushed("vigilo")).toEqual([{ org: "org_v", plan: "free" }]);
     });
 
     it("syncs Free on deletion, without re-inserting a purged organisation", async () => {
@@ -407,10 +440,7 @@ describe("applySubscriptionEvent", () => {
         ]),
       );
       expect(inserted).toHaveLength(0);
-      expect(syncVigiloPlan).toHaveBeenCalledExactlyOnceWith({
-        orgId: "org_purged",
-        planId: "free",
-      });
+      expect(pushed("vigilo")).toEqual([{ org: "org_purged", plan: "free" }]);
     });
 
     it("leaves an audit event for each completed sync, and none when sync is switched off", async () => {
@@ -429,7 +459,7 @@ describe("applySubscriptionEvent", () => {
       );
 
       logEvent.mockClear();
-      syncVigiloPlan.mockImplementationOnce(async () => "skipped");
+      vi.stubEnv("VIGILO_SYNC_SECRET", "");
       await applySubscriptionEvent(
         fakeSubscriptionEvent("customer.subscription.updated", "org_v", [
           { priceId: "price_vigilo_pro" },
@@ -439,7 +469,7 @@ describe("applySubscriptionEvent", () => {
     });
 
     it("records a failed sync before failing the webhook", async () => {
-      syncVigiloPlan.mockRejectedValueOnce(new Error("Vigilo plan sync failed with HTTP 503"));
+      pushStatus = 503;
       await expect(
         applySubscriptionEvent(
           fakeSubscriptionEvent("customer.subscription.created", "org_v", [
@@ -450,7 +480,7 @@ describe("applySubscriptionEvent", () => {
       expect(logEvent).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({
           outcome: "failure",
-          metadata: { planId: "pro", error: "Vigilo plan sync failed with HTTP 503" },
+          metadata: { planId: "pro", error: "vigilo plan sync failed with HTTP 503" },
         }),
       );
     });
@@ -461,26 +491,24 @@ describe("applySubscriptionEvent", () => {
           { priceId: "price_sentinel_pro" },
         ]),
       );
-      expect(syncVigiloPlan).not.toHaveBeenCalled();
+      expect(pushed("vigilo")).toEqual([]);
     });
 
     it("fails the webhook if the sync fails, after the subscription is already saved", async () => {
-      syncVigiloPlan.mockRejectedValueOnce(new Error("Vigilo down"));
+      pushStatus = 502;
       await expect(
         applySubscriptionEvent(
           fakeSubscriptionEvent("customer.subscription.created", "org_v", [
             { priceId: "price_vigilo_pro" },
           ]),
         ),
-      ).rejects.toThrow("Vigilo down");
+      ).rejects.toThrow("HTTP 502");
       expect(inserted).toHaveLength(1);
     });
   });
 
   describe("CodeReviewer (Core owns the subscription, CodeReviewer is told the plan)", () => {
-    beforeEach(() => syncCodeReviewerPlan.mockClear());
-
-    it("records the subscription and syncs the tier with the event time", async () => {
+    it("records the subscription and syncs the tier, stamped with the push time", async () => {
       await applySubscriptionEvent(
         fakeSubscriptionEvent("customer.subscription.created", "org_c", [
           { priceId: "price_cr_team" },
@@ -489,12 +517,10 @@ describe("applySubscriptionEvent", () => {
       expect(inserted).toContainEqual(
         expect.objectContaining({ orgId: "org_c", product: "codereviewer", planId: "team" }),
       );
-      expect(syncCodeReviewerPlan).toHaveBeenCalledExactlyOnceWith({
-        orgId: "org_c",
-        planId: "team",
-        asOf: 1_700_000_123,
-      });
-      expect(syncVigiloPlan).not.toHaveBeenCalled();
+      expect(pushed("codereviewer", true)).toEqual([
+        { org: "org_c", plan: "team", asOf: expect.any(Number) },
+      ]);
+      expect(pushed("vigilo")).toEqual([]);
       expect(logEvent).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({
           action: "billing.codereviewer_sync.completed",
@@ -519,10 +545,7 @@ describe("applySubscriptionEvent", () => {
           { priceId: "price_cr_pro" },
         ]),
       );
-      expect(syncCodeReviewerPlan.mock.calls.map(([input]) => input.planId)).toEqual([
-        "free",
-        "free",
-      ]);
+      expect(pushed("codereviewer").map((p) => p.plan)).toEqual(["free", "free"]);
     });
 
     it("ignores CodeReviewer's own subscriptions (tagged accountId, never orgId)", async () => {
@@ -534,13 +557,11 @@ describe("applySubscriptionEvent", () => {
       };
       await applySubscriptionEvent(own);
       expect(inserted).toHaveLength(0);
-      expect(syncCodeReviewerPlan).not.toHaveBeenCalled();
+      expect(pushes).toHaveLength(0);
     });
 
     it("records a failed sync and fails the webhook so Stripe redelivers", async () => {
-      syncCodeReviewerPlan.mockRejectedValueOnce(
-        new Error("CodeReviewer plan sync failed with HTTP 503"),
-      );
+      pushStatus = 503;
       await expect(
         applySubscriptionEvent(
           fakeSubscriptionEvent("customer.subscription.created", "org_c", [
@@ -554,6 +575,44 @@ describe("applySubscriptionEvent", () => {
           outcome: "failure",
         }),
       );
+    });
+  });
+  describe("every product goes through one push", () => {
+    it("pushes a wired product's plan to its app, signed, stamped with the push time", async () => {
+      vi.stubEnv("OMNIFLOW_SYNC_SECRET", "omniflow-secret");
+      vi.stubEnv("OMNIFLOW_SYNC_URL", "https://omniflow.example/api/internal/org-plan");
+      await applySubscriptionEvent(
+        fakeSubscriptionEvent("customer.subscription.created", "org_o", [
+          { priceId: "price_omniflow_team", currentPeriodEnd: 1_800_000_000 },
+        ]),
+      );
+      expect(pushes).toHaveLength(1);
+      expect(pushes[0]!.url).toBe("https://omniflow.example/api/internal/org-plan");
+      expect(pushes[0]!.body).toEqual({
+        clerk_org_id: "org_o",
+        product: "omniflow",
+        plan_id: "team",
+        as_of: expect.any(Number),
+        current_period_end: 1_800_000_000,
+        complimentary: false,
+      });
+      const init = fetchMock.mock.calls[0]![1]!;
+      const headers = init.headers as Record<string, string>;
+      expect(headers["X-Nexora-Signature"]).toBe(
+        createHmac("sha256", "omniflow-secret")
+          .update(`${headers["X-Nexora-Timestamp"]}.${String(init.body)}`)
+          .digest("hex"),
+      );
+    });
+
+    it("tells a complimentary organisation's app the top plan whatever the event says", async () => {
+      vi.stubEnv("NEXORA_COMPLIMENTARY_ORG_IDS", "org_v");
+      await applySubscriptionEvent(
+        fakeSubscriptionEvent("customer.subscription.deleted", "org_v", [
+          { priceId: "price_vigilo_pro" },
+        ]),
+      );
+      expect(pushes[0]!.body).toMatchObject({ plan_id: "pro", complimentary: true });
     });
   });
 });

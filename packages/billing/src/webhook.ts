@@ -2,13 +2,9 @@ import Stripe from "stripe";
 import { and, eq } from "drizzle-orm";
 import { db, subscriptions } from "@nexora/database";
 import { logEvent } from "@nexora/telemetry";
+import { resolveProductEntitlement } from "./entitlement";
 import { PLANS, type ProductId } from "./plans";
-import {
-  codereviewerPlanFor,
-  syncCodeReviewerPlan,
-  type CodeReviewerPlanId,
-} from "./codereviewer-sync";
-import { syncVigiloPlan, vigiloPlanFor, type VigiloPlanId } from "./vigilo-sync";
+import { pushProductPlanAndRecord } from "./product-sync";
 
 /** Re-exported so consumers (the webhook route in apps/api) don't need their own `stripe` dependency just for this type. */
 export type StripeEvent = Stripe.Event;
@@ -150,7 +146,7 @@ export async function applySubscriptionEvent(event: StripeEvent): Promise<void> 
       deleted: isDeletion,
       planId: plan.id,
       status: subscription.status,
-      eventCreated: event.created,
+      currentPeriodEnd: values.currentPeriodEnd,
     });
   }
 
@@ -180,7 +176,7 @@ export async function applySubscriptionEvent(event: StripeEvent): Promise<void> 
         deleted: true,
         planId: "free",
         status: "canceled",
-        eventCreated: event.created,
+        currentPeriodEnd: null,
       });
     }
   }
@@ -190,91 +186,30 @@ export async function applySubscriptionEvent(event: StripeEvent): Promise<void> 
 const ACTIVE_STATUSES = new Set(["active", "trialing"]);
 
 /**
- * Vigilo and CodeReviewer enforce their own access, so they are told the
- * resulting plan. This runs after the write (the source of truth is already
- * saved) and throws on failure, so Stripe redelivers an event that is safe
- * to replay. CodeReviewer also gets the event time, so it can ignore an
- * update that arrives after a newer one.
+ * Every product's app enforces its own access, so it is told the resulting
+ * plan (`product-sync.ts`; a product not wired is skipped). This runs after the
+ * write (the source of truth is already saved) and throws on failure, so Stripe
+ * redelivers an event that is safe to replay. `as_of` is the time of the push,
+ * not of the event: the plan pushed is what Core has saved now, so a Stripe
+ * event redelivered late is not ignored by an app that the scheduled
+ * reconcile told the older plan in between.
  */
 async function syncExternalPlan(
   orgId: string,
   product: ProductId,
-  change: { deleted: boolean; planId: string; status: string; eventCreated: number },
+  change: {
+    deleted: boolean;
+    planId: string;
+    status: string;
+    currentPeriodEnd: Date | null;
+  },
 ): Promise<void> {
-  if (product === "vigilo") {
-    await syncVigiloAndRecord(orgId, change.deleted ? "free" : vigiloPlanFor(change.status));
-  }
-  if (product === "codereviewer") {
-    await syncCodeReviewerAndRecord(
-      orgId,
-      change.deleted ? "free" : codereviewerPlanFor(change.planId, change.status),
-      change.eventCreated,
-    );
-  }
-}
-
-/**
- * Runs the plan sync and leaves an audit event either way, so the Control
- * Center can show whether Vigilo is receiving plan changes. A skipped sync
- * (no secret configured) is not an event. A failure is recorded and then
- * re-thrown, so the webhook still answers non-2xx and Stripe redelivers.
- */
-async function syncVigiloAndRecord(orgId: string, planId: VigiloPlanId): Promise<void> {
-  const base = { orgId, actorId: "stripe-webhook", resourceType: "vigilo_plan", resourceId: orgId };
-  try {
-    if ((await syncVigiloPlan({ orgId, planId })) === "synced") {
-      await logEvent({
-        ...base,
-        action: "billing.vigilo_sync.completed",
-        outcome: "success",
-        metadata: { planId },
-      });
-    }
-  } catch (error) {
-    await logEvent({
-      ...base,
-      action: "billing.vigilo_sync.completed",
-      outcome: "failure",
-      metadata: {
-        planId,
-        error: (error instanceof Error ? error.message : "unknown").slice(0, 120),
-      },
-    }).catch(() => {});
-    throw error;
-  }
-}
-
-/** As `syncVigiloAndRecord`, for CodeReviewer (ADR-0015). */
-async function syncCodeReviewerAndRecord(
-  orgId: string,
-  planId: CodeReviewerPlanId,
-  asOf: number,
-): Promise<void> {
-  const base = {
+  const entitlement = resolveProductEntitlement(
     orgId,
-    actorId: "stripe-webhook",
-    resourceType: "codereviewer_plan",
-    resourceId: orgId,
-  };
-  try {
-    if ((await syncCodeReviewerPlan({ orgId, planId, asOf })) === "synced") {
-      await logEvent({
-        ...base,
-        action: "billing.codereviewer_sync.completed",
-        outcome: "success",
-        metadata: { planId },
-      });
-    }
-  } catch (error) {
-    await logEvent({
-      ...base,
-      action: "billing.codereviewer_sync.completed",
-      outcome: "failure",
-      metadata: {
-        planId,
-        error: (error instanceof Error ? error.message : "unknown").slice(0, 120),
-      },
-    }).catch(() => {});
-    throw error;
-  }
+    product,
+    change.deleted
+      ? null
+      : { planId: change.planId, status: change.status, currentPeriodEnd: change.currentPeriodEnd },
+  );
+  await pushProductPlanAndRecord(entitlement, "stripe-webhook");
 }

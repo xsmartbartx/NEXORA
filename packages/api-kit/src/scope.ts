@@ -16,4 +16,4 @@ export function requireScope(key: AuthenticatedKey, scope: string): NextResponse
   );
 }
 
-export { NEURAWALL_LINK_SCOPE } from "@nexora/database";
+export { NEURAWALL_LINK_SCOPE, PRISM_LINK_SCOPE } from "@nexora/database";

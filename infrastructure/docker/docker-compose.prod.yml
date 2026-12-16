@@ -52,22 +52,32 @@ x-stripe-product-prices: &stripe-product-prices
   STRIPE_PRICE_ID_GATEWAY_BUSINESS_YEARLY: ${STRIPE_PRICE_ID_GATEWAY_BUSINESS_YEARLY}
   STRIPE_PRICE_ID_GATEWAY_SCALE: ${STRIPE_PRICE_ID_GATEWAY_SCALE}
   STRIPE_PRICE_ID_GATEWAY_SCALE_YEARLY: ${STRIPE_PRICE_ID_GATEWAY_SCALE_YEARLY}
-  # Vigilo Pro reuses the prices Vigilo already sells. Optional: unset means no
-  # Core checkout for Vigilo yet (its own checkout keeps working).
+  # Vigilo Pro reuses the prices Vigilo already sold. Optional: unset means no
+  # Core checkout for Vigilo.
   STRIPE_PRICE_ID_VIGILO_PRO: ${STRIPE_PRICE_ID_VIGILO_PRO:-}
   STRIPE_PRICE_ID_VIGILO_PRO_YEARLY: ${STRIPE_PRICE_ID_VIGILO_PRO_YEARLY:-}
-  # NeuraWall plans reuse the prices NeuraWall already sells. Optional: unset means
-  # no Core checkout for that plan (NeuraWall's own checkout keeps working).
+  # NeuraWall plans reuse the prices NeuraWall already sold. Optional: unset means
+  # no Core checkout for that plan.
   STRIPE_PRICE_ID_NEURAWALL_PRO: ${STRIPE_PRICE_ID_NEURAWALL_PRO:-}
   STRIPE_PRICE_ID_NEURAWALL_PRO_YEARLY: ${STRIPE_PRICE_ID_NEURAWALL_PRO_YEARLY:-}
   STRIPE_PRICE_ID_NEURAWALL_BUSINESS: ${STRIPE_PRICE_ID_NEURAWALL_BUSINESS:-}
   STRIPE_PRICE_ID_NEURAWALL_BUSINESS_YEARLY: ${STRIPE_PRICE_ID_NEURAWALL_BUSINESS_YEARLY:-}
   STRIPE_PRICE_ID_NEURAWALL_ENTERPRISE: ${STRIPE_PRICE_ID_NEURAWALL_ENTERPRISE:-}
   STRIPE_PRICE_ID_NEURAWALL_ENTERPRISE_YEARLY: ${STRIPE_PRICE_ID_NEURAWALL_ENTERPRISE_YEARLY:-}
-  # CodeReviewer plans reuse the monthly prices CodeReviewer already sells (ADR-0015).
-  # Optional: unset means no Core checkout (CodeReviewer's own checkout keeps working).
+  # CodeReviewer plans reuse the monthly prices CodeReviewer already sold (ADR-0015).
+  # Optional: unset means no Core checkout.
   STRIPE_PRICE_ID_CODEREVIEWER_PRO: ${STRIPE_PRICE_ID_CODEREVIEWER_PRO:-}
   STRIPE_PRICE_ID_CODEREVIEWER_TEAM: ${STRIPE_PRICE_ID_CODEREVIEWER_TEAM:-}
+  # OmniFlow, AUREX and Prism are billed in Core too. Optional: unset means no Core checkout
+  # for that plan yet.
+  STRIPE_PRICE_ID_OMNIFLOW_PRO: ${STRIPE_PRICE_ID_OMNIFLOW_PRO:-}
+  STRIPE_PRICE_ID_OMNIFLOW_TEAM: ${STRIPE_PRICE_ID_OMNIFLOW_TEAM:-}
+  STRIPE_PRICE_ID_AUREX_PRO: ${STRIPE_PRICE_ID_AUREX_PRO:-}
+  STRIPE_PRICE_ID_AUREX_BUSINESS: ${STRIPE_PRICE_ID_AUREX_BUSINESS:-}
+  STRIPE_PRICE_ID_PRISM_PRO: ${STRIPE_PRICE_ID_PRISM_PRO:-}
+  STRIPE_PRICE_ID_PRISM_PRO_YEARLY: ${STRIPE_PRICE_ID_PRISM_PRO_YEARLY:-}
+  STRIPE_PRICE_ID_PRISM_BUSINESS: ${STRIPE_PRICE_ID_PRISM_BUSINESS:-}
+  STRIPE_PRICE_ID_PRISM_BUSINESS_YEARLY: ${STRIPE_PRICE_ID_PRISM_BUSINESS_YEARLY:-}
 
 services:
   postgres:
@@ -352,14 +362,25 @@ services:
       # org's Stripe subscription before purging its data, so api needs both.
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY}
       CLERK_WEBHOOK_SIGNING_SECRET: ${CLERK_WEBHOOK_SIGNING_SECRET:-}
-      # After recording a Vigilo subscription the webhook tells Vigilo the plan
-      # (packages/billing/src/vigilo-sync.ts). Off while NEXORA_SYNC_SECRET is unset.
+      # Core tells each product's app its plans (packages/billing/src/product-sync.ts):
+      # pushed after a Stripe webhook and every PLAN_RECONCILE_INTERVAL_MINUTES, and
+      # pulled by the app from /v1/internal/entitlements/:product. One secret per
+      # product; a product whose secret is unset is not told anything.
       NEXORA_SYNC_SECRET: ${NEXORA_SYNC_SECRET:-}
       VIGILO_API_URL: ${VIGILO_API_URL:-https://vigilo-api.onenexora.com}
-      # Likewise for CodeReviewer (packages/billing/src/codereviewer-sync.ts), with its
-      # own secret. Off while CODEREVIEWER_SYNC_SECRET is unset.
       CODEREVIEWER_SYNC_SECRET: ${CODEREVIEWER_SYNC_SECRET:-}
       CODEREVIEWER_URL: ${CODEREVIEWER_URL:-https://codereviewer.onenexora.com}
+      SENTINEL_SYNC_SECRET: ${SENTINEL_SYNC_SECRET:-}
+      LINEGIST_URL: ${LINEGIST_URL:-https://linegist.onenexora.com}
+      CSPM_SYNC_SECRET: ${CSPM_SYNC_SECRET:-}
+      CSPM_SYNC_URL: ${CSPM_SYNC_URL:-}
+      GATEWAY_SYNC_SECRET: ${GATEWAY_SYNC_SECRET:-}
+      GATEWAY_SYNC_URL: ${GATEWAY_SYNC_URL:-}
+      OMNIFLOW_SYNC_SECRET: ${OMNIFLOW_SYNC_SECRET:-}
+      OMNIFLOW_URL: ${OMNIFLOW_URL:-https://omniflow.onenexora.com}
+      AUREX_SYNC_SECRET: ${AUREX_SYNC_SECRET:-}
+      AUREX_URL: ${AUREX_URL:-https://aurex.onenexora.com}
+      PLAN_RECONCILE_INTERVAL_MINUTES: ${PLAN_RECONCILE_INTERVAL_MINUTES:-360}
       DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD}@postgres:5432/nexora
       # Clerk org ids that get every product's top plan without paying (packages/billing/src/complimentary.ts).
       NEXORA_COMPLIMENTARY_ORG_IDS: ${NEXORA_COMPLIMENTARY_ORG_IDS:-}

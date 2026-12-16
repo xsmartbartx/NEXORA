@@ -101,6 +101,15 @@ export function ApiKeyManager({ initialKeys }: { initialKeys: ApiKeySummary[] })
             </span>
           </span>
         </label>
+        <label className="flex items-center gap-2 text-sm sm:pb-2">
+          <input type="checkbox" name="prism_link" className="size-4" />
+          <span className="flex flex-col">
+            <span>Allow linking a Prism instance</span>
+            <span className="text-xs text-muted-foreground">
+              Lets it read this organisation&rsquo;s Prism plan.
+            </span>
+          </span>
+        </label>
         <Button type="submit" disabled={isPending}>
           {isPending ? "Creating…" : "Create key"}
         </Button>
@@ -123,9 +132,14 @@ export function ApiKeyManager({ initialKeys }: { initialKeys: ApiKeySummary[] })
                   {key.name}
                 </p>
                 <p className="mt-0.5 font-mono text-xs text-muted-foreground">{key.keyPrefix}</p>
-                {key.scopes.includes("neurawall:link") ? (
-                  <p className="mt-1">
-                    <Badge variant="neutral">NeuraWall link</Badge>
+                {key.scopes.includes("neurawall:link") || key.scopes.includes("prism:link") ? (
+                  <p className="mt-1 flex gap-1">
+                    {key.scopes.includes("neurawall:link") ? (
+                      <Badge variant="neutral">NeuraWall link</Badge>
+                    ) : null}
+                    {key.scopes.includes("prism:link") ? (
+                      <Badge variant="neutral">Prism link</Badge>
+                    ) : null}
                   </p>
                 ) : null}
               </div>

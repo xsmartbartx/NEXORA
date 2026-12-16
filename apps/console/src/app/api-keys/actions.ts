@@ -4,7 +4,7 @@ import crypto from "node:crypto";
 import { and, desc, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { requireOrg } from "@nexora/auth/server";
-import { apiKeys, db, NEURAWALL_LINK_SCOPE } from "@nexora/database";
+import { apiKeys, db, NEURAWALL_LINK_SCOPE, PRISM_LINK_SCOPE } from "@nexora/database";
 import { logEvent } from "@nexora/telemetry";
 
 /**
@@ -58,9 +58,12 @@ export async function createApiKey(
   const name = String(formData.get("name") ?? "").trim();
   if (!name) throw new Error("Name is required");
 
-  // The only scope today is for linking a NeuraWall installation; a key made without it
-  // cannot read the plan or write events for one (least privilege, §6.4).
-  const scopes = formData.get("neurawall_link") === "on" ? [NEURAWALL_LINK_SCOPE] : [];
+  // Scopes link a self-hosted product (a NeuraWall installation, a Prism instance) to this
+  // organisation; a key made without one cannot read that product's plan (least privilege, §6.4).
+  const scopes = [
+    ...(formData.get("neurawall_link") === "on" ? [NEURAWALL_LINK_SCOPE] : []),
+    ...(formData.get("prism_link") === "on" ? [PRISM_LINK_SCOPE] : []),
+  ];
   const { key, keyPrefix, keyHash } = generateApiKey();
 
   const [inserted] = await db

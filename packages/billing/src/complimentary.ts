@@ -39,14 +39,11 @@ export function isComplimentaryOrg(
 }
 
 /**
- * The highest plan a product sells: the one with the highest monthly price.
- * Derived from the catalog rather than named per product, so a new top tier
- * (or a new product) is picked up without touching this file.
+ * The highest plan a product has: the last in its catalog, which lists every
+ * product's plans from lowest to highest. Not the most expensive price, since
+ * a top plan sold through sales (AUREX Enterprise) has no price here.
  */
 export function topPlan(product: ProductId): Plan {
-  const [first, ...rest] = PLAN_CATALOG[product];
-  return rest.reduce<Plan>(
-    (best, plan) => (plan.priceCents.month > best.priceCents.month ? plan : best),
-    first!,
-  );
+  const plans = PLAN_CATALOG[product];
+  return plans[plans.length - 1]!;
 }
