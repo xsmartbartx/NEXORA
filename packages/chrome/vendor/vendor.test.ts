@@ -71,3 +71,20 @@ describe("vendored chrome dark lock", () => {
     expect(css).toContain(".nx-footer {");
   });
 });
+
+describe("vendored chrome class names", () => {
+  it("renames the generic classes in CSS and in component strings, not module paths", async () => {
+    // @ts-expect-error plain ESM script without types
+    const { prefixCssClasses, prefixSourceClasses } = await import("../scripts/vendor-css.mjs");
+    expect(
+      prefixCssClasses(".btn.btn-primary:hover, .nx-topbar .badge, .btn-like2 { opacity: .5 }"),
+    ).toBe(".nxc-btn.nxc-btn-primary:hover, .nx-topbar .nxc-badge, .btn-like2 { opacity: .5 }");
+    expect(
+      prefixSourceClasses(
+        'import { X } from "./code-panel";\n<a className="btn btn-primary nx-x" />; `skip-link ${a}`',
+      ),
+    ).toBe(
+      'import { X } from "./code-panel";\n<a className="nxc-btn nxc-btn-primary nx-x" />; `nxc-skip-link ${a}`',
+    );
+  });
+});

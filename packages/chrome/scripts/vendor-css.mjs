@@ -94,3 +94,26 @@ export function addDarkLock(css) {
     return `${before}${space}${[...selectors, ...locked].join(",\n")} {`;
   });
 }
+
+/** The chrome's class names that are not nx- prefixed and that a product's own CSS may also use
+ *  (Prism and many others have their own .btn and .btn-primary). The vendored build renames them
+ *  to nxc-* in both the CSS and the components, so neither side styles the other. */
+const GENERIC =
+  /(?<![\w-])(btn(?:-[a-z]+)?|badge(?:-[a-z]+)?|status-pill(?:__dot)?|skip-link|visually-hidden|spacer|tok-(?:cmd|flag|str)|code-panel(?:__[a-z]+)?|icon-tile|link-more|link-out|art)(?![\w-])/g;
+
+/** Renames the generic classes in CSS: `.btn-primary` becomes `.nxc-btn-primary`. */
+export function prefixCssClasses(css) {
+  return css.replace(/\.(?=[a-z])([\w-]+)/g, (match, name) =>
+    name.replace(GENERIC, "nxc-$1") === name ? match : `.${name.replace(GENERIC, "nxc-$1")}`,
+  );
+}
+
+/** Renames the same classes in the components' string literals (never in a module path). */
+export function prefixSourceClasses(source) {
+  const rename = (text) => text.replace(GENERIC, "nxc-$1");
+  return source
+    .replace(/"([^"\\\n]*)"/g, (match, text) =>
+      text.startsWith(".") ? match : `"${rename(text)}"`,
+    )
+    .replace(/`([^`]*)`/g, (match, text) => `\`${rename(text)}\``);
+}

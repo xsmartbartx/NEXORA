@@ -17,7 +17,13 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import * as esbuild from "esbuild";
-import { addDarkLock, scopeTokens, unwrapLayers } from "./vendor-css.mjs";
+import {
+  addDarkLock,
+  prefixCssClasses,
+  prefixSourceClasses,
+  scopeTokens,
+  unwrapLayers,
+} from "./vendor-css.mjs";
 
 const pkg = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const out = path.join(pkg, "dist", "vendor");
@@ -36,6 +42,18 @@ async function buildJs() {
     minify: true,
     legalComments: "eof",
     jsx: "automatic",
+    plugins: [
+      {
+        // The generic class names in the components become nxc-* (see prefixSourceClasses).
+        name: "nexora-class-prefix",
+        setup(build) {
+          build.onLoad({ filter: /packages[\\/]chrome[\\/]src[\\/].*\.tsx?$/ }, (args) => ({
+            contents: prefixSourceClasses(readFileSync(args.path, "utf8")),
+            loader: args.path.endsWith("x") ? "tsx" : "ts",
+          }));
+        },
+      },
+    ],
     alias: {
       "next/navigation": path.join(pkg, "vendor", "shims", "next-navigation.ts"),
       "next/link": path.join(pkg, "vendor", "shims", "next-link.tsx"),
@@ -75,9 +93,9 @@ async function buildCss() {
     .join("\n")
     .replaceAll("./files/", "./fonts/");
   const css = [
-    read(path.join(pkg, "vendor", "base.css")),
+    prefixCssClasses(read(path.join(pkg, "vendor", "base.css"))),
     addDarkLock(scopeTokens(unwrapLayers(read(path.join(pkg, "src", "tokens.css"))))),
-    addDarkLock(unwrapLayers(read(path.join(pkg, "src", "chrome.css")))),
+    prefixCssClasses(addDarkLock(unwrapLayers(read(path.join(pkg, "src", "chrome.css"))))),
     fonts,
   ].join("\n");
   const result = await esbuild.transform(css, {
