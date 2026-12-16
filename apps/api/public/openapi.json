@@ -186,6 +186,48 @@
         }
       }
     },
+    "/v1/entitlements/prism": {
+      "get": {
+        "operationId": "getPrismEntitlement",
+        "summary": "The plan of the key's organisation for Prism",
+        "description": "For a self-hosted Prism instance linked to this organisation. Needs an API key with the `prism:link` scope. The organisation is the key's, never a parameter. `plan_id` is already resolved: a lapsed, unpaid or suspended subscription is `community`; a plan granted by NEXORA has `complimentary: true`. Not cached.",
+        "responses": {
+          "200": {
+            "description": "The plan.",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductEntitlement"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/v1/events": {
       "post": {
         "operationId": "postNeurawallEvents",
@@ -446,6 +488,46 @@
           },
           "duplicates": {
             "type": "integer"
+          }
+        }
+      },
+      "ProductEntitlement": {
+        "type": "object",
+        "required": [
+          "org_id",
+          "product",
+          "plan_id",
+          "current_period_end",
+          "complimentary",
+          "limits"
+        ],
+        "properties": {
+          "org_id": {
+            "type": "string",
+            "description": "The organisation the plan belongs to."
+          },
+          "product": {
+            "type": "string",
+            "description": "The product, e.g. `prism`."
+          },
+          "plan_id": {
+            "type": "string",
+            "description": "The plan in the product's own vocabulary, e.g. `community`, `pro`, `business`."
+          },
+          "current_period_end": {
+            "type": ["integer", "null"],
+            "description": "Epoch seconds the paid period ends; null with no paid period."
+          },
+          "complimentary": {
+            "type": "boolean",
+            "description": "Granted by NEXORA rather than bought."
+          },
+          "limits": {
+            "type": "object",
+            "additionalProperties": {
+              "type": ["integer", "null"]
+            },
+            "description": "The plan's limits, null meaning unlimited. Informational: the product enforces them."
           }
         }
       }

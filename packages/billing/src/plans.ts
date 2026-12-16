@@ -27,9 +27,11 @@
  */
 export type BillingInterval = "month" | "year";
 export type NativeProductId = "sentinel" | "cspm" | "gateway";
-export type ProductId = NativeProductId | "vigilo" | "neurawall" | "codereviewer";
-/** `team` is CodeReviewer's top plan; the five-tier products never use it. */
-export type PlanTier = "free" | "starter" | "pro" | "business" | "scale" | "enterprise" | "team";
+export type ProductId =
+  NativeProductId | "vigilo" | "neurawall" | "codereviewer" | "omniflow" | "aurex" | "prism";
+/** `team` is CodeReviewer's and OmniFlow's top plan, `quant` an AUREX plan; the five-tier products never use them. */
+export type PlanTier =
+  "free" | "starter" | "pro" | "business" | "scale" | "enterprise" | "team" | "quant";
 
 export interface Plan {
   id: PlanTier;
@@ -40,6 +42,8 @@ export interface Plan {
   /** Stripe price ID per interval — `null` for the free plan or an interval that isn't configured. */
   stripePriceIds: Record<BillingInterval, string | null>;
   limits: Record<string, number | null>;
+  /** Sold through sales, not self-serve checkout (no price here, no Stripe id). Console shows "Contact sales"; the plan can still be granted (complimentary). */
+  contactSales?: boolean;
 }
 
 /** Annual price is always monthly × 12 × 0.8 (20% off), rounded to the cent. */
@@ -106,7 +110,7 @@ const gatewayPlans: Plan[] = [
  * above, and it reuses the Stripe prices Vigilo already sells: $29/month and
  * $290/year (not the 20%-off formula, which would not match the price that
  * actually exists). Access enforcement stays inside Vigilo; Core owns the
- * subscription and tells Vigilo the resulting plan (see `vigilo-sync.ts`).
+ * subscription and tells Vigilo the resulting plan (see `product-sync.ts`).
  */
 const vigiloPlans: Plan[] = [
   tier("vigilo", "free", "Free", 0, null, { "vigilo.scan": 3 }),
@@ -121,9 +125,8 @@ const vigiloPlans: Plan[] = [
  * installation linked to the organisation; the installation pulls the resulting
  * plan (`GET /v1/entitlements/neurawall`) and enforces its own limits. The
  * limit below is informational (enforcement nodes), shown in Console. "Free" is
- * NeuraWall's Community plan. A standalone installation keeps billing itself in
- * NeuraWall; Core's webhook ignores those subscriptions (no `orgId` metadata).
- * Enterprise Dedicated is quoted by sales and has no price here.
+ * NeuraWall's Community plan; an installation not linked to an organisation runs
+ * on it. Enterprise Dedicated is quoted by sales and has no price here.
  */
 const neurawallPlans: Plan[] = [
   tier("neurawall", "free", "Community", 0, null, { "neurawall.nodes": 1 }),
@@ -154,8 +157,7 @@ const neurawallPlans: Plan[] = [
  * monthly Stripe prices CodeReviewer already sells ($39 and $149). There is no yearly
  * price, so the plans are monthly only and Console offers no yearly checkout. Access enforcement
  * stays inside CodeReviewer; Core owns the subscription and tells CodeReviewer the
- * resulting plan (see `codereviewer-sync.ts`). Unlinked accounts keep billing
- * themselves in CodeReviewer; Core's webhook ignores those subscriptions (no `orgId`).
+ * resulting plan (see `product-sync.ts`). An unlinked GitHub account is on Free.
  */
 const codereviewerPlans: Plan[] = [
   tier("codereviewer", "free", "Free", 0, null, { "codereviewer.review": 20 }),
@@ -164,6 +166,51 @@ const codereviewerPlans: Plan[] = [
     "codereviewer.review": 1000,
   }),
 ].map(monthlyOnly);
+
+/**
+ * OmniFlow runs durable workflows; a plan is a monthly quota of workflow runs.
+ * Three plans at the prices OmniFlow already sold ($19 and $49 a month), monthly
+ * only. OmniFlow enforces its own run quota and is told the plan by Core.
+ */
+const omniflowPlans: Plan[] = [
+  tier("omniflow", "free", "Free", 0, null, { "omniflow.run": 25 }),
+  tier("omniflow", "pro", "Pro", 1900, "OMNIFLOW_PRO", { "omniflow.run": 500 }),
+  tier("omniflow", "team", "Team", 4900, "OMNIFLOW_TEAM", { "omniflow.run": 2500 }),
+].map(monthlyOnly);
+
+/**
+ * AUREX is a financial research terminal; a plan is a set of features plus a
+ * daily quota of AI research questions (the limit below). Pro ($29) and Business
+ * ($99) reuse the monthly Stripe prices AUREX already sold; Quant and Enterprise
+ * are sold through sales. "Free" is AUREX's Community plan. AUREX enforces its
+ * own features and quotas and is told the plan by Core.
+ */
+const aurexPlans: Plan[] = [
+  tier("aurex", "free", "Community", 0, null, { "aurex.question_per_day": 5 }),
+  tier("aurex", "pro", "Pro", 2900, "AUREX_PRO", { "aurex.question_per_day": 100 }),
+  {
+    ...tier("aurex", "quant", "Quant", 0, null, { "aurex.question_per_day": 200 }),
+    contactSales: true,
+  },
+  tier("aurex", "business", "Business", 9900, "AUREX_BUSINESS", { "aurex.question_per_day": 1000 }),
+  {
+    ...tier("aurex", "enterprise", "Enterprise", 0, null, { "aurex.question_per_day": null }),
+    contactSales: true,
+  },
+].map(monthlyOnly);
+
+/**
+ * Prism is self-hosted spreadsheet reporting, priced per instance: Community,
+ * Pro ($49 a month or $490 a year) and Business ($199 or $1,990), the prices
+ * Prism already listed. A Prism instance is linked to the organisation with an
+ * API key and pulls its plan (`GET /v1/entitlements/prism`). The limit is users
+ * per instance. "Free" is Prism's Community plan.
+ */
+const prismPlans: Plan[] = [
+  tier("prism", "free", "Community", 0, null, { "prism.users": 5 }),
+  tier("prism", "pro", "Pro", 4900, "PRISM_PRO", { "prism.users": 25 }, 49000),
+  tier("prism", "business", "Business", 19900, "PRISM_BUSINESS", { "prism.users": null }, 199000),
+];
 
 /** A plan sold monthly only: no annual price, and no annual Stripe id even if one is configured. */
 function monthlyOnly(plan: Plan): Plan {
@@ -181,13 +228,23 @@ export const PRODUCT_IDS: ProductId[] = [
   "vigilo",
   "neurawall",
   "codereviewer",
+  "omniflow",
+  "aurex",
+  "prism",
 ];
 
 /** Products that can be combined in a bundle checkout (the three native, five-tier products). */
 export const BUNDLE_PRODUCT_IDS: NativeProductId[] = ["sentinel", "cspm", "gateway"];
 
-/** Products whose access Vigilo-style external services enforce themselves: Core records the subscription, but suspending one here would not block anything. */
-export const EXTERNALLY_ENFORCED_PRODUCT_IDS: ProductId[] = ["vigilo", "neurawall", "codereviewer"];
+/** Products whose access their own app enforces: Core records the subscription and tells the app the plan (`product-sync.ts`), but Core meters none of their usage. */
+export const EXTERNALLY_ENFORCED_PRODUCT_IDS: ProductId[] = [
+  "vigilo",
+  "neurawall",
+  "codereviewer",
+  "omniflow",
+  "aurex",
+  "prism",
+];
 
 export const PLAN_CATALOG: Record<ProductId, Plan[]> = {
   sentinel: sentinelPlans,
@@ -196,6 +253,9 @@ export const PLAN_CATALOG: Record<ProductId, Plan[]> = {
   vigilo: vigiloPlans,
   neurawall: neurawallPlans,
   codereviewer: codereviewerPlans,
+  omniflow: omniflowPlans,
+  aurex: aurexPlans,
+  prism: prismPlans,
 };
 
 /** Flat view across every product's tiers — for callers that don't care which product a plan belongs to (e.g. admin's product-suspension list). */
@@ -206,6 +266,9 @@ export const PLANS: Plan[] = [
   ...vigiloPlans,
   ...neurawallPlans,
   ...codereviewerPlans,
+  ...omniflowPlans,
+  ...aurexPlans,
+  ...prismPlans,
 ];
 
 export const DEFAULT_TIER: PlanTier = "free";

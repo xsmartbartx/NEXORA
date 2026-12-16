@@ -1,11 +1,6 @@
 import { createHmac } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  codereviewerLinkUrl,
-  codereviewerPlanFor,
-  signCodeReviewer,
-  syncCodeReviewerPlan,
-} from "./codereviewer-sync";
+import { codereviewerLinkUrl, codereviewerPlanFor, signCodeReviewer } from "./codereviewer-sync";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -30,52 +25,6 @@ describe("signCodeReviewer", () => {
       createHmac("sha256", "k").update("link.1.b").digest("hex"),
     );
     expect(signCodeReviewer("k", 1, "b", "link.")).not.toBe(signCodeReviewer("k", 1, "b"));
-  });
-});
-
-describe("syncCodeReviewerPlan", () => {
-  it("does nothing until a shared secret is configured", async () => {
-    vi.stubEnv("CODEREVIEWER_SYNC_SECRET", "");
-    const fetchImpl = vi.fn();
-    expect(
-      await syncCodeReviewerPlan({ orgId: "org_1", planId: "pro", asOf: 1 }, { fetchImpl }),
-    ).toBe("skipped");
-    expect(fetchImpl).not.toHaveBeenCalled();
-  });
-
-  it("posts the signed plan and the event time to CodeReviewer", async () => {
-    vi.stubEnv("CODEREVIEWER_SYNC_SECRET", "s3cret");
-    vi.stubEnv("CODEREVIEWER_URL", "https://cr.test/");
-    const fetchImpl = vi.fn(async () => new Response("{}", { status: 200 }));
-
-    const result = await syncCodeReviewerPlan(
-      { orgId: "org_1", planId: "team", asOf: 1_699_999_000 },
-      { fetchImpl: fetchImpl as unknown as typeof fetch, now: () => 1_700_000_000_000 },
-    );
-
-    expect(result).toBe("synced");
-    const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe("https://cr.test/api/internal/org-plan");
-    const body = init.body as string;
-    expect(JSON.parse(body)).toEqual({
-      clerk_org_id: "org_1",
-      plan_id: "team",
-      as_of: 1_699_999_000,
-    });
-    const headers = init.headers as Record<string, string>;
-    expect(headers["X-Nexora-Timestamp"]).toBe("1700000000");
-    expect(headers["X-Nexora-Signature"]).toBe(signCodeReviewer("s3cret", 1_700_000_000, body));
-  });
-
-  it("throws on a non-2xx answer so Stripe redelivers the event", async () => {
-    vi.stubEnv("CODEREVIEWER_SYNC_SECRET", "s3cret");
-    const fetchImpl = vi.fn(async () => new Response("no", { status: 503 }));
-    await expect(
-      syncCodeReviewerPlan(
-        { orgId: "org_1", planId: "free", asOf: 1 },
-        { fetchImpl: fetchImpl as unknown as typeof fetch },
-      ),
-    ).rejects.toThrow(/503/);
   });
 });
 

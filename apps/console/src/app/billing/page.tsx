@@ -78,8 +78,8 @@ export default async function BillingPage(props: PageProps<"/billing">) {
       <span className="text-sm font-medium text-link">Billing</span>
       <h1 className="mt-2 text-3xl font-semibold tracking-tight">Billing</h1>
       <p className="mt-2 max-w-xl text-muted-foreground">
-        Sentinel, CSPM, Gateway, Vigilo, NeuraWall and CodeReviewer are billed independently — pick
-        the tier each one needs.
+        Every NEXORA product is billed here, through one Stripe account, and each one independently
+        — pick the tier each one needs. Each product&rsquo;s app reads its plan from here.
       </p>
 
       {checkoutStatus === "success" ? (
@@ -134,11 +134,9 @@ export default async function BillingPage(props: PageProps<"/billing">) {
       <div className="mt-12 border-t border-border pt-8">
         <h2 className="text-lg font-semibold">Close account</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          Deleting your organisation cancels every paid Sentinel, CSPM, Gateway, Vigilo, NeuraWall
-          and CodeReviewer subscription bought here immediately and permanently deletes its API
-          keys, usage history and billing state. A NeuraWall installation or CodeReviewer account
-          that bills itself is not affected — cancel it in its own app. Admins can do this from the
-          organisation settings.
+          Deleting your organisation cancels every paid subscription bought here immediately and
+          permanently deletes its API keys, usage history and billing state. Admins can do this from
+          the organisation settings.
         </p>
         <Link
           href="/organisation"
@@ -156,22 +154,39 @@ export default async function BillingPage(props: PageProps<"/billing">) {
 }
 
 const productLabel: Record<ProductId, string> = {
-  sentinel: "Sentinel",
+  sentinel: "Linegist",
   cspm: "CSPM",
   gateway: "Gateway",
   vigilo: "Vigilo",
   neurawall: "NeuraWall",
   codereviewer: "CodeReviewer",
+  omniflow: "OmniFlow",
+  aurex: "AUREX",
+  prism: "Prism",
 };
 
-/** What a plan's limit counts, per product: Core meters scans and calls; NeuraWall enforces its own node limit, CodeReviewer its monthly reviews. */
+/** What a plan's limit counts, per product: Core meters scans and calls; every other product enforces its own limit. */
 function limitText(product: ProductId, limit: number | null): string {
   if (limit === null) return "Unlimited";
   const n = limit.toLocaleString("en-US");
   if (product === "neurawall") return `${n} node${limit === 1 ? "" : "s"}`;
   if (product === "codereviewer") return `${n} reviews / month`;
+  if (product === "omniflow") return `${n} runs / month`;
+  if (product === "aurex") return `${n} AI questions / day`;
+  if (product === "prism") return `${n} user${limit === 1 ? "" : "s"} per instance`;
   return n;
 }
+
+/** Where a product's usage is shown, for products Core does not meter. */
+const usageNote: Partial<Record<ProductId, string>> = {
+  neurawall: "enforced and shown in NeuraWall once an installation is linked",
+  codereviewer: "for GitHub accounts linked in CodeReviewer, which shows their usage",
+  omniflow: "enforced and shown in OmniFlow",
+  aurex: "enforced and shown in AUREX",
+  prism: "enforced by each Prism instance linked with an API key",
+};
+
+const salesEmail = "hello@onenexora.com";
 
 function planBadge(
   complimentary: boolean,
@@ -206,13 +221,11 @@ function ProductBilling({ data, isOrgAdmin }: { data: ProductBillingData; isOrgA
       </div>
       <p className="mt-1 text-sm text-muted-foreground">
         {plan.name} plan —{" "}
-        {product === "neurawall"
-          ? `${limitText(product, limit)} · enforced and shown in NeuraWall once an installation is linked`
-          : product === "codereviewer"
-            ? `${limitText(product, limit)} · for GitHub accounts linked in CodeReviewer, which shows their usage`
-            : (EXTERNALLY_ENFORCED_PRODUCT_IDS as string[]).includes(product)
-              ? `${limit === null ? "unlimited scans" : `${limit} scans / month`} · usage is shown in ${productLabel[product]}`
-              : `${used}${limit === null ? "" : ` / ${limit}`} used this period`}
+        {usageNote[product]
+          ? `${limitText(product, limit)} · ${usageNote[product]}`
+          : (EXTERNALLY_ENFORCED_PRODUCT_IDS as string[]).includes(product)
+            ? `${limit === null ? "unlimited scans" : `${limit} scans / month`} · usage is shown in ${productLabel[product]}`
+            : `${used}${limit === null ? "" : ` / ${limit}`} used this period`}
         {periodText}
       </p>
 
@@ -233,6 +246,13 @@ function ProductBilling({ data, isOrgAdmin }: { data: ProductBillingData; isOrgA
               <p className="mt-1 text-xs text-muted-foreground">{limitText(product, tierLimit)}</p>
               {isCurrent ? (
                 <p className="mt-2 text-xs font-medium text-link">Current</p>
+              ) : tier.contactSales ? (
+                <a
+                  href={`mailto:${salesEmail}?subject=${encodeURIComponent(`${productLabel[product]} ${tier.name}`)}`}
+                  className="mt-2 text-xs font-medium text-link hover:underline"
+                >
+                  Contact sales
+                </a>
               ) : canCheckout ? (
                 <div className="mt-2">
                   <CheckoutButton plan={tier} />

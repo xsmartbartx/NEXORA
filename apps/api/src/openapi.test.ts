@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 const v1Dir = join(__dirname, "app", "v1");
 const spec = JSON.parse(readFileSync(join(__dirname, "..", "public", "openapi.json"), "utf8"));
 
-/** `/v1/products/[slug]` -> `/v1/products/{slug}` for every `route.ts` under app/v1, minus webhooks (not part of the public contract). */
+/** `/v1/products/[slug]` -> `/v1/products/{slug}` for every `route.ts` under app/v1, minus webhooks and the signed server-to-server `/v1/internal` routes (not part of the public contract). */
 function routePaths(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const full = join(dir, name);
@@ -19,7 +19,7 @@ function routePaths(dir: string): string[] {
 describe("openapi.json", () => {
   it("documents exactly the public /v1 routes", () => {
     const routes = routePaths(v1Dir)
-      .filter((path) => !path.startsWith("/v1/webhooks/"))
+      .filter((path) => !path.startsWith("/v1/webhooks/") && !path.startsWith("/v1/internal/"))
       .sort();
     expect(Object.keys(spec.paths).sort()).toEqual(routes);
   });

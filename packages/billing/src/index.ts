@@ -21,15 +21,26 @@ export {
   codereviewerUrl,
   isCodeReviewerSyncConfigured,
   signCodeReviewer,
-  syncCodeReviewerPlan,
 } from "./codereviewer-sync";
 export type { CodeReviewerLinkGrant, CodeReviewerPlanId } from "./codereviewer-sync";
 export {
-  isVigiloSyncConfigured,
-  signVigiloSync,
-  syncVigiloPlan,
-  vigiloPlanFor,
-} from "./vigilo-sync";
+  getProductEntitlement,
+  listProductEntitlements,
+  resolveProductEntitlement,
+  wirePlanId,
+} from "./entitlement";
+export type { ProductEntitlement } from "./entitlement";
+export {
+  productSyncSecret,
+  productSyncUrl,
+  pushProductPlan,
+  pushProductPlanAndRecord,
+  reconcileProductPlans,
+  signProductSync,
+  SYNC_WINDOW_SECONDS,
+  verifyProductSyncRequest,
+} from "./product-sync";
+export type { ReconcileSummary, SyncResult } from "./product-sync";
 export type { SignatureVerifyResult, StripeEvent } from "./webhook";
 export {
   createBundleCheckoutSession,

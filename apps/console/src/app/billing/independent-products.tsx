@@ -5,34 +5,43 @@ const codereviewerUrl =
   process.env.NEXT_PUBLIC_CODEREVIEWER_URL ?? "https://codereviewer.onenexora.com";
 
 /**
- * NeuraWall is built and hosted separately, with its own operator accounts. Its
- * plan can be bought above (an installation linked to this organisation reads it
- * from Core); an installation that bills itself is managed in NeuraWall.
- * CodeReviewer likewise: its plan bought above applies to the GitHub accounts
- * linked to this organisation from CodeReviewer (ADR-0015).
+ * Every product is billed above; nothing bills itself any more. Two kinds of
+ * product cannot be reached from here and need a link instead: self-hosted
+ * ones (NeuraWall, Prism), which pull their plan with an API key, and
+ * CodeReviewer, whose plan applies to the GitHub accounts linked to the
+ * organisation (ADR-0015). An unlinked installation or account is on its
+ * product's free plan.
  */
 export function IndependentProducts() {
   return (
     <div>
-      <h2 className="text-xl font-semibold">Independent products</h2>
-      <p className="mt-1 text-sm text-muted-foreground">Billed and managed in their own apps.</p>
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+      <h2 className="text-xl font-semibold">Linking products</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        A plan bought above reaches these products once they are linked to this organisation.
+        Unlinked, they run on their free plan.
+      </p>
+      <div className="mt-4 grid gap-4 sm:grid-cols-3">
         <Card>
           <h3 className="font-semibold">NeuraWall</h3>
           <p className="mt-2 text-sm text-muted-foreground">
-            Uses its own operator accounts. Plans bought above apply to an installation linked with
-            an API key from API Keys; a standalone installation is billed in NeuraWall.
+            Link an installation with an API key from API Keys that allows linking NeuraWall.
           </p>
           <a href={neurawallUrl} className="mt-3 inline-block text-sm text-link hover:underline">
             Open NeuraWall &rarr;
           </a>
         </Card>
         <Card>
+          <h3 className="font-semibold">Prism</h3>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Link an instance with an API key from API Keys that allows linking Prism. The plan
+            applies per instance.
+          </p>
+        </Card>
+        <Card>
           <h3 className="font-semibold">CodeReviewer</h3>
           <p className="mt-2 text-sm text-muted-foreground">
-            Sign in with your NEXORA account to see the GitHub accounts linked to this organisation,
-            or with GitHub. A plan bought above applies to those linked accounts: link one from its
-            Billing page in CodeReviewer. An unlinked account is billed in CodeReviewer.
+            Sign in with your NEXORA account and link a GitHub account from CodeReviewer&rsquo;s
+            Billing page; the plan bought above applies to it.
           </p>
           <a
             href={`${codereviewerUrl}/dashboard`}

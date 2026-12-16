@@ -46,13 +46,16 @@ describe("isComplimentaryOrg", () => {
 });
 
 describe("topPlan", () => {
-  it("is each product's most expensive plan", () => {
+  it("is each product's highest plan", () => {
     expect(topPlan("sentinel").id).toBe("scale");
     expect(topPlan("cspm").id).toBe("scale");
     expect(topPlan("gateway").id).toBe("scale");
     expect(topPlan("vigilo").id).toBe("pro");
     expect(topPlan("neurawall").id).toBe("enterprise");
     expect(topPlan("codereviewer").id).toBe("team");
+    expect(topPlan("omniflow").id).toBe("team");
+    expect(topPlan("aurex").id).toBe("enterprise");
+    expect(topPlan("prism").id).toBe("business");
   });
 });
 
