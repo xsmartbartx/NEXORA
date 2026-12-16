@@ -211,7 +211,7 @@ content caching effectiveness.
 
 ## Alerting
 
-Four rules (`monitoring/grafana-provisioning/alerting/rules.yaml`), all
+Seven rules (`monitoring/grafana-provisioning/alerting/rules.yaml`), all
 routed to one email contact point
 (`monitoring/grafana-provisioning/alerting/contact-points.yaml`) — both
 auto-provisioned, no manual rule-building in the UI:
@@ -222,6 +222,9 @@ auto-provisioned, no manual rule-building in the UI:
 | Redis is down           | `redis_up == 0`            | 2m    |
 | Redis memory usage high | used/max maxmemory > 90%   | 5m    |
 | Root disk space low     | root filesystem < 10% free | 10m   |
+| Available memory low    | MemAvailable < 10% of RAM  | 10m   |
+| Swap usage high         | swap > 70% used            | 15m   |
+| OOM killer ran          | any OOM kill in last 10m   | 0s    |
 
 Every rule sets `noDataState`/`execErrState` to `Alerting`, not Grafana's
 default `NoData`/`Error` — an exporter that stops reporting entirely
