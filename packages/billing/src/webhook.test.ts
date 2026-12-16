@@ -508,7 +508,7 @@ describe("applySubscriptionEvent", () => {
   });
 
   describe("CodeReviewer (Core owns the subscription, CodeReviewer is told the plan)", () => {
-    it("records the subscription and syncs the tier with the event time", async () => {
+    it("records the subscription and syncs the tier, stamped with the push time", async () => {
       await applySubscriptionEvent(
         fakeSubscriptionEvent("customer.subscription.created", "org_c", [
           { priceId: "price_cr_team" },
@@ -518,7 +518,7 @@ describe("applySubscriptionEvent", () => {
         expect.objectContaining({ orgId: "org_c", product: "codereviewer", planId: "team" }),
       );
       expect(pushed("codereviewer", true)).toEqual([
-        { org: "org_c", plan: "team", asOf: 1_700_000_123 },
+        { org: "org_c", plan: "team", asOf: expect.any(Number) },
       ]);
       expect(pushed("vigilo")).toEqual([]);
       expect(logEvent).toHaveBeenCalledExactlyOnceWith(
@@ -578,7 +578,7 @@ describe("applySubscriptionEvent", () => {
     });
   });
   describe("every product goes through one push", () => {
-    it("pushes a wired product's plan to its app, signed, with the event time", async () => {
+    it("pushes a wired product's plan to its app, signed, stamped with the push time", async () => {
       vi.stubEnv("OMNIFLOW_SYNC_SECRET", "omniflow-secret");
       vi.stubEnv("OMNIFLOW_SYNC_URL", "https://omniflow.example/api/internal/org-plan");
       await applySubscriptionEvent(
@@ -592,7 +592,7 @@ describe("applySubscriptionEvent", () => {
         clerk_org_id: "org_o",
         product: "omniflow",
         plan_id: "team",
-        as_of: 1_700_000_123,
+        as_of: expect.any(Number),
         current_period_end: 1_800_000_000,
         complimentary: false,
       });

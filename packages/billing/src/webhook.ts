@@ -147,7 +147,6 @@ export async function applySubscriptionEvent(event: StripeEvent): Promise<void> 
       planId: plan.id,
       status: subscription.status,
       currentPeriodEnd: values.currentPeriodEnd,
-      eventCreated: event.created,
     });
   }
 
@@ -178,7 +177,6 @@ export async function applySubscriptionEvent(event: StripeEvent): Promise<void> 
         planId: "free",
         status: "canceled",
         currentPeriodEnd: null,
-        eventCreated: event.created,
       });
     }
   }
@@ -191,8 +189,10 @@ const ACTIVE_STATUSES = new Set(["active", "trialing"]);
  * Every product's app enforces its own access, so it is told the resulting
  * plan (`product-sync.ts`; a product not wired is skipped). This runs after the
  * write (the source of truth is already saved) and throws on failure, so Stripe
- * redelivers an event that is safe to replay. The event time travels as
- * `as_of`, so an app can ignore an update that arrives after a newer one.
+ * redelivers an event that is safe to replay. `as_of` is the time of the push,
+ * not of the event: the plan pushed is what Core has saved now, so a Stripe
+ * event redelivered late is not ignored by an app that the scheduled
+ * reconcile told the older plan in between.
  */
 async function syncExternalPlan(
   orgId: string,
@@ -202,7 +202,6 @@ async function syncExternalPlan(
     planId: string;
     status: string;
     currentPeriodEnd: Date | null;
-    eventCreated: number;
   },
 ): Promise<void> {
   const entitlement = resolveProductEntitlement(
@@ -212,5 +211,5 @@ async function syncExternalPlan(
       ? null
       : { planId: change.planId, status: change.status, currentPeriodEnd: change.currentPeriodEnd },
   );
-  await pushProductPlanAndRecord(entitlement, "stripe-webhook", { asOf: change.eventCreated });
+  await pushProductPlanAndRecord(entitlement, "stripe-webhook");
 }
