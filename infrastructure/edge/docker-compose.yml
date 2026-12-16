@@ -5,6 +5,7 @@ name: edge
 
 services:
   caddy:
+    mem_limit: 256m
     image: caddy:2-alpine
     restart: unless-stopped
     ports:
