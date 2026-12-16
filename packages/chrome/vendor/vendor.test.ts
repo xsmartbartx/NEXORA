@@ -40,3 +40,19 @@ describe("vendored chrome build", () => {
     expect(run.stdout).toMatch(/vendor: js \d+ KB, css \d+ KB, 14 font files/);
   }, 60_000);
 });
+
+describe("vendored chrome tokens", () => {
+  it("scopes the page-level token selectors to the custom elements", async () => {
+    // @ts-expect-error plain ESM script without types
+    const { scopeTokens } = await import("../scripts/vendor-css.mjs");
+    const css = scopeTokens(
+      ':root,\n[data-nx-surface="light"] { --nx-bg: 0 0% 100%; }\n[data-nx-theme="dark"],\n[data-nx-theme="dark"] [data-nx-surface="light"] { --nx-bg: 0 0% 0%; }\n@media (min-width: 640px) {\n  :root { --nx-gutter: 24px; }\n}',
+    );
+    expect(css).not.toMatch(/:root/);
+    expect(css).toContain(':is(nexora-bar, nexora-footer),\n[data-nx-surface="light"] {');
+    expect(css).toContain(
+      '[data-nx-theme="dark"] :is(nexora-bar, nexora-footer),\n[data-nx-theme="dark"] [data-nx-surface="light"] {',
+    );
+    expect(css).toContain(":is(nexora-bar, nexora-footer) { --nx-gutter: 24px; }");
+  });
+});

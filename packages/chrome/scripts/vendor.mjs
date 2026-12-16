@@ -17,49 +17,13 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import * as esbuild from "esbuild";
+import { scopeTokens, unwrapLayers } from "./vendor-css.mjs";
 
 const pkg = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const out = path.join(pkg, "dist", "vendor");
 const check = process.argv.includes("--check");
 const require = createRequire(path.join(pkg, "package.json"));
 const fontsource = path.dirname(require.resolve("@fontsource-variable/inter/package.json"));
-
-/** Removes `@layer name {` ... `}` wrappers, keeping their rules: a page's own unlayered CSS
- *  would otherwise beat every chrome rule, layered rules always losing to unlayered ones. */
-export function unwrapLayers(css) {
-  let result = "";
-  let i = 0;
-  const closers = [];
-  let depth = 0;
-  while (i < css.length) {
-    if (css.startsWith("/*", i)) {
-      const end = css.indexOf("*/", i + 2);
-      const stop = end === -1 ? css.length : end + 2;
-      result += css.slice(i, stop);
-      i = stop;
-      continue;
-    }
-    const layer = /^@layer\s+[\w-]+\s*\{/.exec(css.slice(i, i + 80));
-    if (layer) {
-      closers.push(depth);
-      i += layer[0].length;
-      continue;
-    }
-    const ch = css[i];
-    if (ch === "{") depth++;
-    if (ch === "}") {
-      if (closers.length && closers[closers.length - 1] === depth) {
-        closers.pop();
-        i++;
-        continue;
-      }
-      depth--;
-    }
-    result += ch;
-    i++;
-  }
-  return result;
-}
 
 async function buildJs() {
   const result = await esbuild.build({
@@ -112,7 +76,7 @@ async function buildCss() {
     .replaceAll("./files/", "./fonts/");
   const css = [
     read(path.join(pkg, "vendor", "base.css")),
-    unwrapLayers(read(path.join(pkg, "src", "tokens.css"))),
+    scopeTokens(unwrapLayers(read(path.join(pkg, "src", "tokens.css")))),
     unwrapLayers(read(path.join(pkg, "src", "chrome.css"))),
     fonts,
   ].join("\n");
@@ -148,6 +112,9 @@ In every page, with the folder served at /nexora-chrome/:
   light and shows no theme switch. With it, the bar and footer follow the visitor's Light, Dark or
   System choice, saved on .onenexora.com. Apps that follow the device by default use
   nexora-theme-system.js and theme-fallback="system" on both elements (ADR-0020).
+- Every --nx-* token is scoped to the two elements, so the page's own tokens, even with the same
+  names, neither change the chrome nor are changed by it. The head script sets data-nx-theme on
+  <html>; a page can key its own dark styles on it to follow the same choice.
 - The skip link targets #main.
 - CSP: script-src and style-src 'self' and font-src 'self' are enough.
 `;
