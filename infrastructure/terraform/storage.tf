@@ -65,5 +65,35 @@ resource "oci_identity_policy" "backups" {
     "Allow dynamic-group nexora-backup-host to read buckets in tenancy where target.bucket.name = 'nexora-backups'",
     "Allow dynamic-group nexora-backup-host to manage objects in tenancy where all {target.bucket.name = 'nexora-backups', any {request.permission = 'OBJECT_CREATE', request.permission = 'OBJECT_INSPECT'}}",
     "Allow service objectstorage-eu-frankfurt-1 to manage object-family in tenancy",
+    "Allow dynamic-group nexora-backup-host to read buckets in tenancy where target.bucket.name = 'nexora-offsite-gpg'",
+    "Allow dynamic-group nexora-backup-host to manage objects in tenancy where all {target.bucket.name = 'nexora-offsite-gpg', any {request.permission = 'OBJECT_CREATE', request.permission = 'OBJECT_INSPECT'}}",
   ]
+}
+
+# Second, GPG-encrypted copy of the same archives (infrastructure/deployment/offsite-copy.sh): each
+# archive is encrypted on the host to a public key whose private half never touches the host, then
+# uploaded here with rclone. Same least privilege as nexora-backups: the host may create and inspect
+# objects, never delete them; expiry is this bucket's own lifecycle rule. Uploads must therefore be
+# single-part too (rclone --oos-upload-cutoff at its maximum, 5 GiB).
+resource "oci_objectstorage_bucket" "offsite_gpg" {
+  compartment_id = local.compartment_ocid
+  namespace      = data.oci_objectstorage_namespace.this.namespace
+  name           = "nexora-offsite-gpg"
+  access_type    = "NoPublicAccess"
+  storage_tier   = "Standard"
+  versioning     = "Disabled"
+}
+
+resource "oci_objectstorage_object_lifecycle_policy" "offsite_gpg" {
+  namespace = data.oci_objectstorage_namespace.this.namespace
+  bucket    = oci_objectstorage_bucket.offsite_gpg.name
+
+  rules {
+    name        = "expire-offsite-copies"
+    action      = "DELETE"
+    is_enabled  = true
+    time_amount = var.backup_retention_days
+    time_unit   = "DAYS"
+    target      = "objects"
+  }
 }
