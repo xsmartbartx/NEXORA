@@ -2,6 +2,7 @@ import { auth, clerkClient, currentUser } from "@clerk/nextjs/server";
 import { notFound, redirect } from "next/navigation";
 import { parseAdminAllowlist, parseOwnerPin, staffEmailFor } from "./admin";
 import { isClerkConfigured } from "./config";
+import { hasOrgRole } from "./roles";
 
 /**
  * The only door into Clerk from server code (C-AUTH). Apps import from
@@ -44,6 +45,22 @@ export async function requireAuth(signInUrl = "/sign-in"): Promise<RequiredAuth>
     orgRole: session.orgRole,
     has: session.has,
   };
+}
+
+/**
+ * Requires an active organisation and one of the explicitly allowed Clerk
+ * organisation roles. Use this in server components and server actions;
+ * client-side role checks are presentation only.
+ *
+ * A missing or unexpected role fails closed with a not-found response.
+ */
+export async function requireOrgRole(
+  allowedRoles: readonly string[],
+  options: { signInUrl?: string; chooseOrgUrl?: string } = {},
+): Promise<RequiredAuth & { orgId: string }> {
+  const session = await requireOrg(options);
+  if (!hasOrgRole(session.orgRole, allowedRoles)) notFound();
+  return session;
 }
 
 export interface RequiredAdmin {
