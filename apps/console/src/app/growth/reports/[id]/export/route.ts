@@ -57,7 +57,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
           title: report.title,
           reportType: report.reportType,
           periodStart: report.periodStart.toISOString(),
-          periodEnd: new Date(report.periodEnd.getTime() - 1).toISOString(),
+          periodEnd: report.periodEnd.toISOString(),
           schemaVersion: report.schemaVersion,
           createdAt: report.createdAt.toISOString(),
           snapshot: report.snapshot,
