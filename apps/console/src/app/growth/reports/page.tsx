@@ -105,7 +105,14 @@ export default async function GrowthReportsPage() {
           <div className="mt-4 grid gap-3">
             {reports.map((report) => {
               const snapshot = report.snapshot as {
-                metrics?: Record<string, { total?: number }>;
+                metrics?: {
+                  campaigns?: { total?: number };
+                  content?: { total?: number };
+                  approvals?: { total?: number };
+                  leads?: { total?: number };
+                  experiments?: { total?: number };
+                  aiDraftsGenerated?: number;
+                };
               };
               const metrics = snapshot.metrics ?? {};
               return (
@@ -149,7 +156,7 @@ export default async function GrowthReportsPage() {
                     )}
                   </div>
                   <p className="mt-3 text-xs text-muted-foreground">
-                    AI drafts generated: {metrics.aiDraftsGenerated?.total ?? "included in JSON"}
+                    AI drafts generated: {metrics.aiDraftsGenerated ?? 0}
                   </p>
                 </article>
               );
