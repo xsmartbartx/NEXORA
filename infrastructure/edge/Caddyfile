@@ -59,6 +59,14 @@ http://:9180 {
 	}
 }
 
+# HSTS for the hosts that set their own headers (and so do not import security_headers):
+# every host here is HTTPS-only behind Cloudflare, so browsers should never try plain HTTP.
+# "?" only adds the header when the app did not send one, so an app's own HSTS (CSPM sends a
+# longer max-age with includeSubDomains) wins. Rollback: drop the "import hsts" lines.
+(hsts) {
+	header ?Strict-Transport-Security "max-age=31536000"
+}
+
 # Origin lock for NEXORA's own apps: answer 403 unless the request comes from Cloudflare, so
 # nobody can reach these hosts through the server's IP and skip the WAF. Applied to the hosts
 # that reverse-proxy to a NEXORA app (not to the redirect-only www and sentinel, nor to other
@@ -72,6 +80,7 @@ http://:9180 {
 
 # One canonical host: www redirects to the apex, keeping the path and query.
 www.onenexora.com {
+	import hsts
 	redir https://onenexora.com{uri} permanent
 }
 
@@ -149,6 +158,7 @@ linegist.onenexora.com {
 # project "cspm"). One web container serves the site, the dashboard and the API by Host. It sets its own security headers
 # and CSP, so security_headers is not imported. The previous app (apps/cspm, container nexora-cspm-1) is no longer routed.
 cspm.onenexora.com, app.cspm.onenexora.com, api.cspm.onenexora.com {
+	import hsts
 	reverse_proxy cspm-web-1:80
 }
 
@@ -162,30 +172,36 @@ gateway.onenexora.com, gateway-next.onenexora.com {
 }
 
 gateway-next-api.onenexora.com {
+	import hsts
 	reverse_proxy gateway-api-1:8000
 }
 
 # OmniFlow (product #6) runs as its own compose project (~/omniflow on the host); this container joins its
 # network below. It sets its own CSP and frame rules, so it does not import security_headers.
 omniflow.onenexora.com {
+	import hsts
 	reverse_proxy omniflow-omniflow-1:8080
 }
 
 # OmniFlow's product site (static; `docker compose --profile site up -d site` in ~/omniflow). The hostname is a
 # placeholder until the product has its own domain. It sets its own CSP, so no security_headers import.
 www.omniflow.onenexora.com {
+	import hsts
 	reverse_proxy omniflow-site-1:80
 }
 
 vigilo.onenexora.com {
+	import hsts
 	reverse_proxy vigilo-self-host-web-1:3000
 }
 
 vigilo-api.onenexora.com {
+	import hsts
 	reverse_proxy vigilo-self-host-api-1:8000
 }
 
 neurawall.onenexora.com {
+	import hsts
 	reverse_proxy neurawall-control-plane-1:8080
 }
 
@@ -193,10 +209,12 @@ neurawall.onenexora.com {
 # "demo" in the NeuraWall repo; deploy.sh neurawall demo). The DNS record must exist before this
 # block is reloaded, or Caddy cannot get a certificate for it.
 neurawall-demo.onenexora.com {
+	import hsts
 	reverse_proxy neurawall-demo-1:8080
 }
 
 monitoring.onenexora.com {
+	import hsts
 	reverse_proxy nexora-grafana-1:3000
 }
 # CodeReviewer (AI pull request reviews, github.com/xsmartbartx/CodeReviewer): its own Compose
@@ -215,6 +233,7 @@ codereviewer.onenexora.com {
 # its opt-in /embed/ pages need, so security_headers (X-Frame-Options DENY) is NOT imported. Uploads
 # are capped at PRISM_MAX_UPLOAD_MB (100 MB) by the app; the edge allows a little more for multipart.
 prism.onenexora.com {
+	import hsts
 	import cloudflare_only
 	encode zstd gzip
 	request_body {
@@ -230,6 +249,7 @@ prism.onenexora.com {
 # Routing uses matchers on reverse_proxy, NOT handle blocks: Caddy runs `handle` before `respond`, so
 # with handle blocks the 403s from cloudflare_only and no_server_actions would never be reached.
 aurex.onenexora.com {
+	import hsts
 	import cloudflare_only
 	import no_server_actions
 	encode zstd gzip

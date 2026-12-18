@@ -167,17 +167,13 @@ describe("NeuraWall plans", () => {
 describe("CodeReviewer plans", () => {
   const plans = getPlansForProduct("codereviewer");
 
-  it("are Free, Pro and Team at the prices CodeReviewer already sells, monthly only", () => {
-    expect(plans.map((p) => [p.id, p.name, p.priceCents.month])).toEqual([
-      ["free", "Free", 0],
-      ["pro", "Pro", 3900],
-      ["team", "Team", 14900],
+  it("are Free, Pro and Team at the prices CodeReviewer already sells, yearly at ten months", () => {
+    expect(plans.map((p) => [p.id, p.name, p.priceCents.month, p.priceCents.year])).toEqual([
+      ["free", "Free", 0, 0],
+      ["pro", "Pro", 3900, 39000],
+      ["team", "Team", 14900, 149000],
     ]);
-    for (const plan of plans) {
-      expect(plan.priceCents.year).toBe(0);
-      expect(plan.stripePriceIds.year).toBeNull();
-      expect(yearlySavingsPercent(plan)).toBe(0);
-    }
+    expect(plans.map((p) => yearlySavingsPercent(p))).toEqual([0, 17, 17]);
   });
 
   it("carry the monthly review quota CodeReviewer enforces itself", () => {
@@ -188,12 +184,13 @@ describe("CodeReviewer plans", () => {
     ]);
   });
 
-  it("read the monthly price ids from STRIPE_PRICE_ID_CODEREVIEWER_<PLAN>, null when unset", () => {
+  it("read the price ids from STRIPE_PRICE_ID_CODEREVIEWER_<PLAN>[_YEARLY], null when unset", () => {
     for (const tier of ["pro", "team"] as const) {
       const key = `STRIPE_PRICE_ID_CODEREVIEWER_${tier.toUpperCase()}`;
-      expect(getPlan("codereviewer", tier).stripePriceIds.month ?? null).toBe(
-        process.env[key] || null,
-      );
+      expect(getPlan("codereviewer", tier).stripePriceIds).toEqual({
+        month: process.env[key] || null,
+        year: process.env[`${key}_YEARLY`] || null,
+      });
     }
     expect(getPlan("codereviewer", "free").stripePriceIds).toEqual({ month: null, year: null });
   });
