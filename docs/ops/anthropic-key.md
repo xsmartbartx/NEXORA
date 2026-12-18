@@ -11,8 +11,9 @@ On the host, from `/opt/nexora/infrastructure/docker`:
 ```bash
 k=$(grep -E '^GATEWAY_UPSTREAM_API_KEY=' .env.prod | cut -d= -f2- | tr -d "\"'")
 if [ -z "$k" ]; then echo "BRAK KLUCZA"; else
-  curl -s -o /dev/null -w 'HTTP %{http_code}\n' https://api.anthropic.com/v1/models \
-    -H "x-api-key: $k" -H "anthropic-version: 2023-06-01"
+  # The key goes to curl on stdin (-K -), never in its arguments, so `ps` cannot show it.
+  printf 'header = "x-api-key: %s"\nheader = "anthropic-version: 2023-06-01"\n' "$k" \
+    | curl -s -o /dev/null -w 'HTTP %{http_code}\n' -K - https://api.anthropic.com/v1/models
 fi; unset k
 ```
 
@@ -20,11 +21,15 @@ fi; unset k
 - `HTTP 401`: the key is revoked or wrong; make a new one.
 - `BRAK KLUCZA`: it is not set.
 
-Then check that Console sees it (prints only whether it is set):
+Then check that the running Console has the same key as `.env.prod` (prints only `same`,
+`different` or `missing`; a stale container after a failed deploy shows `different`):
 
 ```bash
-sudo docker compose --env-file .env.prod -f docker-compose.prod.yml exec console \
-  sh -c 'test -n "$GATEWAY_UPSTREAM_API_KEY" && echo set || echo missing'
+want=$(grep -E '^GATEWAY_UPSTREAM_API_KEY=' .env.prod | cut -d= -f2- | tr -d "\"'" | sha256sum | cut -c1-16)
+have=$(sudo docker compose --env-file .env.prod -f docker-compose.prod.yml exec -T console \
+  sh -c 'printf %s "$GATEWAY_UPSTREAM_API_KEY"' | sha256sum | cut -c1-16)
+empty=$(printf '' | sha256sum | cut -c1-16)
+if [ "$have" = "$empty" ]; then echo missing; elif [ "$have" = "$want" ]; then echo same; else echo different; fi
 ```
 
 ## Make a new key
@@ -32,5 +37,7 @@ sudo docker compose --env-file .env.prod -f docker-compose.prod.yml exec console
 1. Anthropic Console → Settings → API keys → Create key (name it `nexora-prod`).
 2. On the host, edit `.env.prod` (mode 600) and set `GATEWAY_UPSTREAM_API_KEY=<key>`.
    Do not paste it into a chat, a commit or a shell history you share.
-3. `/opt/nexora/infrastructure/deployment/deploy.sh nexora console` and run the check above.
-4. Revoke the old key in the Anthropic Console.
+3. `/opt/nexora/infrastructure/deployment/deploy.sh nexora console gateway` (the legacy
+   `gateway` container is unrouted but still holds the key; refresh it so a rollback to it
+   does not run on a revoked key) and run both checks above: `HTTP 200` and `same`.
+4. Only then revoke the old key in the Anthropic Console.
