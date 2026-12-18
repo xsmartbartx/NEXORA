@@ -31,6 +31,9 @@ export interface ScanResult {
 
 const SENSITIVE_PORTS = new Set([22, 3389, 3306, 5432, 6379, 27017]);
 
+/** "Anyone on the internet", in IPv4 and IPv6. */
+const OPEN_CIDRS = new Set(["0.0.0.0/0", "::/0"]);
+
 function checkS3Bucket(resource: CloudResource): Finding[] {
   const findings: Finding[] = [];
   if (resource.public_read === true || resource.public_access === true) {
@@ -61,14 +64,14 @@ function checkSecurityGroup(resource: CloudResource): Finding[] {
     : [];
 
   for (const rule of ingress) {
-    if (rule.cidr !== "0.0.0.0/0") continue;
+    if (!rule.cidr || !OPEN_CIDRS.has(rule.cidr)) continue;
     if (typeof rule.port === "number" && SENSITIVE_PORTS.has(rule.port)) {
       findings.push({
         resource: resource.name,
         type: "security_group",
         severity: "critical",
         rule: "sg-open-sensitive-port",
-        message: `Port ${rule.port} open to 0.0.0.0/0.`,
+        message: `Port ${rule.port} open to ${rule.cidr}.`,
       });
     } else {
       findings.push({
@@ -76,7 +79,7 @@ function checkSecurityGroup(resource: CloudResource): Finding[] {
         type: "security_group",
         severity: "warning",
         rule: "sg-open-ingress",
-        message: `Ingress open to 0.0.0.0/0${typeof rule.port === "number" ? ` on port ${rule.port}` : ""}.`,
+        message: `Ingress open to ${rule.cidr}${typeof rule.port === "number" ? ` on port ${rule.port}` : ""}.`,
       });
     }
   }
@@ -98,14 +101,16 @@ function checkIamPolicy(resource: CloudResource): Finding[] {
       },
     ];
   }
-  if (actions.includes("*")) {
+  // "*" and service-wide wildcards such as "s3:*" both grant every action they cover.
+  const wildcard = actions.find((action) => action === "*" || action.endsWith(":*"));
+  if (wildcard) {
     return [
       {
         resource: resource.name,
         type: "iam_policy",
         severity: "warning",
         rule: "iam-wildcard-action",
-        message: "Policy grants a wildcard action.",
+        message: `Policy grants a wildcard action ("${wildcard}").`,
       },
     ];
   }

@@ -159,3 +159,36 @@ export interface ChangelogEntry {
   title: string;
   description?: string;
 }
+
+/**
+ * One product's measured evidence of effectiveness, shown in the website's
+ * "Proven, not promised" section (data/proof.ts). Every number here was
+ * measured by a test or benchmark named in `method`, on the commit in
+ * `source`; none is an estimate, a customer quote or a projection.
+ */
+export interface ProductProof {
+  /** The product's slug (`Product.slug`). */
+  product: string;
+  /** The headline result, short enough for a large figure, e.g. "16 / 16". */
+  headline: string;
+  /** What the headline counts, as a sentence fragment. */
+  headline_label: string;
+  /** Further measured results, one sentence each. */
+  results: string[];
+  /** What the measurement does not show. Always present: a proof without its limits overclaims. */
+  limits: string;
+  /** How the results were measured, in one or two sentences. */
+  method: string;
+  /** The product's full automated test suite on the same commit. */
+  tests: { passed: number; skipped: number; failed: number };
+  /** Where the benchmark and tests live. `commit` is omitted for code in this repository. */
+  source: { repo: string; path: string; commit?: string };
+  /** The date the results were measured (YYYY-MM-DD). */
+  measured_at: string;
+  /**
+   * The raw benchmark counts, for benchmarks that run in this repository:
+   * their tests compare a fresh run against this object, so the page cannot
+   * drift from the engine.
+   */
+  measured?: Record<string, number>;
+}
