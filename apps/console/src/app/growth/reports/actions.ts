@@ -41,44 +41,84 @@ export async function createGrowthReportFromForm(formData: FormData): Promise<vo
   const periodStart = parseDate(formData.get("periodStart"), "Start date");
   const periodEnd = parseDate(formData.get("periodEnd"), "End date");
   const periodEndExclusive = new Date(periodEnd.getTime() + DAY_MS);
+  const periodDays = (periodEndExclusive.getTime() - periodStart.getTime()) / DAY_MS;
 
   if (!title || title.length > 180) throw new Error("Report title must contain 1–180 characters");
   if (!(REPORT_TYPES as readonly string[]).includes(reportType)) {
     throw new Error("Unsupported report type");
   }
   if (periodEnd < periodStart) throw new Error("End date must be on or after the start date");
-  if (periodEndExclusive.getTime() - periodStart.getTime() > 366 * DAY_MS) {
-    throw new Error("Report period cannot exceed 366 days");
+  if (periodDays > 366) throw new Error("Report period cannot exceed 366 days");
+  if (reportType === "weekly_growth" && periodDays !== 7) {
+    throw new Error("A weekly report must cover exactly seven calendar days");
   }
-
-  const withinPeriod = (column: typeof growthCampaigns.createdAt) =>
-    and(gte(column, periodStart), lt(column, periodEndExclusive));
+  if (reportType === "monthly_growth") {
+    const lastDay = new Date(Date.UTC(periodEnd.getUTCFullYear(), periodEnd.getUTCMonth() + 1, 0));
+    if (
+      periodStart.getUTCDate() !== 1 ||
+      periodStart.getUTCMonth() !== periodEnd.getUTCMonth() ||
+      periodStart.getUTCFullYear() !== periodEnd.getUTCFullYear() ||
+      periodEnd.getUTCDate() !== lastDay.getUTCDate()
+    ) {
+      throw new Error("A monthly report must cover one complete UTC calendar month");
+    }
+  }
 
   const [campaigns, content, approvals, leads, experiments, aiDrafts] = await Promise.all([
     db
       .select({ status: growthCampaigns.status, total: count() })
       .from(growthCampaigns)
-      .where(and(eq(growthCampaigns.orgId, orgId), withinPeriod(growthCampaigns.createdAt)))
+      .where(
+        and(
+          eq(growthCampaigns.orgId, orgId),
+          gte(growthCampaigns.createdAt, periodStart),
+          lt(growthCampaigns.createdAt, periodEndExclusive),
+        ),
+      )
       .groupBy(growthCampaigns.status),
     db
       .select({ status: growthContentItems.status, total: count() })
       .from(growthContentItems)
-      .where(and(eq(growthContentItems.orgId, orgId), withinPeriod(growthContentItems.createdAt)))
+      .where(
+        and(
+          eq(growthContentItems.orgId, orgId),
+          gte(growthContentItems.createdAt, periodStart),
+          lt(growthContentItems.createdAt, periodEndExclusive),
+        ),
+      )
       .groupBy(growthContentItems.status),
     db
       .select({ status: growthApprovals.status, total: count() })
       .from(growthApprovals)
-      .where(and(eq(growthApprovals.orgId, orgId), withinPeriod(growthApprovals.requestedAt)))
+      .where(
+        and(
+          eq(growthApprovals.orgId, orgId),
+          gte(growthApprovals.requestedAt, periodStart),
+          lt(growthApprovals.requestedAt, periodEndExclusive),
+        ),
+      )
       .groupBy(growthApprovals.status),
     db
       .select({ stage: growthLeads.stage, total: count() })
       .from(growthLeads)
-      .where(and(eq(growthLeads.orgId, orgId), withinPeriod(growthLeads.createdAt)))
+      .where(
+        and(
+          eq(growthLeads.orgId, orgId),
+          gte(growthLeads.createdAt, periodStart),
+          lt(growthLeads.createdAt, periodEndExclusive),
+        ),
+      )
       .groupBy(growthLeads.stage),
     db
       .select({ status: growthExperiments.status, total: count() })
       .from(growthExperiments)
-      .where(and(eq(growthExperiments.orgId, orgId), withinPeriod(growthExperiments.createdAt)))
+      .where(
+        and(
+          eq(growthExperiments.orgId, orgId),
+          gte(growthExperiments.createdAt, periodStart),
+          lt(growthExperiments.createdAt, periodEndExclusive),
+        ),
+      )
       .groupBy(growthExperiments.status),
     db
       .select({ total: count() })
@@ -87,7 +127,8 @@ export async function createGrowthReportFromForm(formData: FormData): Promise<vo
         and(
           eq(auditEvents.orgId, orgId),
           eq(auditEvents.action, "console.growth.content.ai_draft_generated"),
-          withinPeriod(auditEvents.createdAt),
+          gte(auditEvents.createdAt, periodStart),
+          lt(auditEvents.createdAt, periodEndExclusive),
         ),
       ),
   ]);
@@ -96,7 +137,11 @@ export async function createGrowthReportFromForm(formData: FormData): Promise<vo
   const snapshot = {
     schemaVersion: 1,
     generatedAt: new Date().toISOString(),
-    period: { start: periodStart.toISOString(), end: periodEnd.toISOString(), timezone: "UTC" },
+    period: {
+      start: periodStart.toISOString(),
+      end: new Date(periodEndExclusive.getTime() - 1).toISOString(),
+      timezone: "UTC",
+    },
     scope: "organisation",
     metrics: {
       campaigns: { total: sum(campaigns), byStatus: campaigns },
