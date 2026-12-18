@@ -151,6 +151,15 @@ export async function createGrowthReportFromForm(formData: FormData): Promise<vo
       experiments: { total: sum(experiments), byStatus: experiments },
       aiDraftsGenerated: aiDrafts[0]?.total ?? 0,
     },
+    sourceCoverage: {
+      operationalDatabase: "available",
+      auditEvents: "available",
+      externalAnalytics: "not_connected",
+      crm: "not_connected",
+      emailProvider: "not_connected",
+      socialChannels: "not_connected",
+      billingAttribution: "not_configured",
+    },
     limitations: [
       "Counts use record creation timestamps and approval-request timestamps within the selected period.",
       "Campaign, content, lead and experiment breakdowns show current states of records created in the period, not historical state transitions.",
@@ -166,7 +175,7 @@ export async function createGrowthReportFromForm(formData: FormData): Promise<vo
       title,
       reportType,
       periodStart,
-      periodEnd: periodEndExclusive,
+      periodEnd: new Date(periodEndExclusive.getTime() - 1),
       snapshot,
       schemaVersion: 1,
       createdBy: userId,
@@ -213,7 +222,7 @@ export async function listGrowthReportSnapshots() {
   return rows.map((row) => ({
     ...row,
     periodStart: row.periodStart.toISOString(),
-    periodEnd: new Date(row.periodEnd.getTime() - 1).toISOString(),
+    periodEnd: row.periodEnd.toISOString(),
     createdAt: row.createdAt.toISOString(),
   }));
 }
