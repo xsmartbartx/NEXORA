@@ -22,6 +22,7 @@ export {
   productSuspensions,
   subscriptions,
 } from "./schema";
+export { growthReportSnapshots } from "./growth-reports";
 export type {
   ApiKey,
   AuditEvent,
@@ -36,6 +37,9 @@ export type {
   GrowthCustomerPersona,
   GrowthIntegration,
   GrowthWorkflowRun,
+  GrowthSegmentProductFit,
+  GrowthStrategyRecommendation,
+  GrowthExperiment,
   NewGrowthApproval,
   NewGrowthCampaign,
   NewGrowthContentItem,
@@ -45,11 +49,8 @@ export type {
   NewGrowthProductProfile,
   NewGrowthCustomerSegment,
   NewGrowthCustomerPersona,
-  GrowthSegmentProductFit,
   NewGrowthSegmentProductFit,
-  GrowthStrategyRecommendation,
   NewGrowthStrategyRecommendation,
-  GrowthExperiment,
   NewGrowthExperiment,
   NewGrowthIntegration,
   NewGrowthWorkflowRun,
@@ -65,6 +66,7 @@ export type {
   ProductSuspension,
   Subscription,
 } from "./schema";
+export type { GrowthReportSnapshot, NewGrowthReportSnapshot } from "./growth-reports";
 export { authenticateApiKey } from "./api-key-auth";
 export type { ApiKeyAuthResult, AuthenticatedKey } from "./api-key-auth";
 export { NEURAWALL_LINK_SCOPE, PRISM_LINK_SCOPE } from "./api-key-scopes";

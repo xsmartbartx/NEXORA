@@ -78,16 +78,10 @@ const modules: GrowthModule[] = [
     href: "/growth/experiments",
   },
   {
-    name: "Experimentation",
-    description:
-      "Design approval-gated experiments with measurable outcomes and explicit stop criteria.",
-    status: "Available",
-    href: "/growth/experiments",
-  },
-  {
     name: "Reports",
-    description: "Generate reproducible weekly and monthly growth snapshots.",
-    status: "Next",
+    description: "Generate immutable weekly, monthly and custom-period reporting snapshots.",
+    status: "Available",
+    href: "/growth/reports",
   },
 ];
 
@@ -153,7 +147,7 @@ export default async function GrowthPage() {
           <div>
             <h2 className="text-lg font-semibold">Growth workspace</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              P0 modules and their current implementation state.
+              Operational modules and their current implementation state.
             </p>
           </div>
           <Link href="/products" className="text-sm font-medium text-link hover:underline">
@@ -162,42 +156,22 @@ export default async function GrowthPage() {
         </div>
 
         <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {modules.map((module) => {
-            const content = (
-              <>
-                <div className="flex items-center justify-between gap-3">
-                  <h3 className="font-semibold">{module.name}</h3>
-                  <span className="rounded-full bg-muted px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
-                    {module.status}
-                  </span>
-                </div>
-                <p className="mt-3 text-sm leading-6 text-muted-foreground">{module.description}</p>
-                {module.href ? (
-                  <span className="mt-5 inline-block text-xs font-medium text-link">
-                    Open module →
-                  </span>
-                ) : (
-                  <span className="mt-5 inline-block text-xs text-muted-foreground">
-                    Planned for the next implementation slice
-                  </span>
-                )}
-              </>
-            );
-
-            return module.href ? (
-              <Link
-                key={module.name}
-                href={module.href}
-                className="rounded-xl border border-border bg-card p-5 transition-colors hover:border-primary/50"
-              >
-                {content}
-              </Link>
-            ) : (
-              <section key={module.name} className="rounded-xl border border-border bg-card p-5">
-                {content}
-              </section>
-            );
-          })}
+          {modules.map((module) => (
+            <Link
+              key={module.name}
+              href={module.href ?? "/growth"}
+              className="rounded-xl border border-border bg-card p-5 transition-colors hover:border-primary/50"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="font-semibold">{module.name}</h3>
+                <span className="rounded-full bg-muted px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
+                  {module.status}
+                </span>
+              </div>
+              <p className="mt-3 text-sm leading-6 text-muted-foreground">{module.description}</p>
+              <span className="mt-5 inline-block text-xs font-medium text-link">Open module →</span>
+            </Link>
+          ))}
         </div>
       </section>
 
@@ -206,7 +180,8 @@ export default async function GrowthPage() {
           <div>
             <h2 className="font-semibold">Automation status</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              n8n is planned as an execution layer. Workflow state will remain persisted in NEXORA.
+              n8n remains an execution layer. Workflow state is persisted in NEXORA; external
+              execution is not enabled by this release.
             </p>
           </div>
           <span className="rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground">
@@ -217,7 +192,7 @@ export default async function GrowthPage() {
           {[
             ["GitHub Release Monitor", "Detect product changes and prepare campaign candidates."],
             ["AI Content Draft", "Generate source-linked drafts through the NEXORA AI Gateway."],
-            ["Weekly Growth Report", "Summarise verified campaign and product outcomes."],
+            ["Weekly Growth Report", "Save reproducible snapshots of verified operational metrics."],
           ].map(([name, description]) => (
             <div key={name} className="rounded-lg bg-muted/50 p-4">
               <p className="text-sm font-medium">{name}</p>
