@@ -25,7 +25,8 @@ Then check that the running Console has the same key as `.env.prod` (prints only
 `different` or `missing`; a stale container after a failed deploy shows `different`):
 
 ```bash
-want=$(grep -E '^GATEWAY_UPSTREAM_API_KEY=' .env.prod | cut -d= -f2- | tr -d "\"'" | sha256sum | cut -c1-16)
+k=$(grep -E '^GATEWAY_UPSTREAM_API_KEY=' .env.prod | cut -d= -f2- | tr -d "\"'")
+want=$(printf %s "$k" | sha256sum | cut -c1-16); unset k
 have=$(sudo docker compose --env-file .env.prod -f docker-compose.prod.yml exec -T console \
   sh -c 'printf %s "$GATEWAY_UPSTREAM_API_KEY"' | sha256sum | cut -c1-16)
 empty=$(printf '' | sha256sum | cut -c1-16)
