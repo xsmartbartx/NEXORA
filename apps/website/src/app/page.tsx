@@ -156,8 +156,10 @@ export default function Home() {
               </h2>
               <p className="t-lead">
                 {new Intl.NumberFormat("en-US").format(totalTestsPassing(proofs))} automated tests
-                pass across {proofs.length} products, and each product is measured on the job it
-                does. Every figure links to how it was measured and what it does not show.
+                pass across {proofs.length} products, and{" "}
+                {proofs.filter(({ proof }) => proof.kind === "benchmark").length} of them also have
+                effectiveness benchmarks. Every figure links to how it was measured and what it does
+                not show.
               </p>
             </div>
             <ProductProofGrid entries={proofs} variant="summary" />

@@ -920,13 +920,13 @@
     margin-top: var(--nx-space-8);
     display: grid;
     gap: var(--nx-space-4);
-    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
     list-style: none;
     padding: 0;
   }
 
   .proof-grid.is-full {
-    grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
     gap: var(--nx-space-6);
   }
 
@@ -969,7 +969,18 @@
     line-height: 1;
     letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
-    color: hsl(var(--art));
+    /* Text colour, not the decorative --art hue, which is not contrast-tested for text. */
+    color: hsl(var(--nx-fg));
+  }
+
+  .proof-card__figure::after {
+    content: "";
+    display: block;
+    width: 2.5rem;
+    height: 3px;
+    margin-top: var(--nx-space-3);
+    border-radius: 999px;
+    background: hsl(var(--art));
   }
 
   .proof-card__label {

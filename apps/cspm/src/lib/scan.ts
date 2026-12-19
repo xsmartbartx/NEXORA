@@ -102,7 +102,9 @@ function checkIamPolicy(resource: CloudResource): Finding[] {
     ];
   }
   // "*" and service-wide wildcards such as "s3:*" both grant every action they cover.
-  const wildcard = actions.find((action) => action === "*" || action.endsWith(":*"));
+  const wildcard = actions.find(
+    (action) => typeof action === "string" && (action === "*" || action.endsWith(":*")),
+  );
   if (wildcard) {
     return [
       {

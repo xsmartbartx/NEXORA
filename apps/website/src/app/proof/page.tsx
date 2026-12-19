@@ -32,7 +32,7 @@ export default function ProofPage() {
           </p>
           <p className="proof-total mt-6">
             <strong>{nf.format(totalTestsPassing(entries))}</strong> automated tests passing across{" "}
-            {entries.length} products. 0 failing.
+            {entries.length} products.
           </p>
         </div>
       </section>

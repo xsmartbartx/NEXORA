@@ -15,7 +15,7 @@ number here is an assumption, it says so.
 ## 1. Positioning
 
 **One line:** NEXORA is a set of focused AI, security and cloud tools on one
-account and one bill, and every product shows its measured results and its
+account, and every product shows its measured results and its
 limits.
 
 **Why someone buys.** Most small security and AI tools ask you to trust a
@@ -43,8 +43,10 @@ Each headline below is backed by a `/proof` result. Keep the limit next to it.
 - **CSPM:** "Public buckets, open SSH, admin IAM policies: caught." Proof:
   16 of 16 labelled misconfigurations, 0 false alarms. Limit: four resource
   types, pasted config.
-- **Secure AI Gateway:** "Card numbers and API keys never reach the model."
-  Proof: 14 of 14 sensitive values, 20 of 20 injection attempts flagged.
+- **Secure AI Gateway:** "Spots card numbers and API keys before a call reaches the
+  model." Proof: 14 of 14 benchmarked sensitive values and 20 of 20 injection
+  attempts flagged; your policy decides whether a flagged call is masked,
+  blocked or logged.
   Limit: 3 of 18 harmless prompts also flagged (0 of 18 once Secure_AI_API_Gateway PR 23 ships); policy decides what happens.
 - **Vigilo:** "A security and GDPR report for any URL, with fixes you can
   paste." Proof: 57 checks, 0 false alarms on a hardened site, the flagship
@@ -117,11 +119,16 @@ subscriptions. As a planning rule use **5% of revenue** for all payment
 costs, currency conversion included.
 
 Variable cost per customer that is not payment: model calls (Gateway,
-CodeReviewer, NeuraWall triage, AUREX with a model) and compute. Every paid
-tier has a finite quota (`plans.ts`), so cost per customer is capped. Before
-launch, check for each product that the quota at the top of its tier costs
-less than 30% of the tier price in model calls. That keeps gross margin at
-65% or more even for the heaviest user.
+CodeReviewer, NeuraWall triage, AUREX with a model) and compute. Most paid
+tiers have a finite quota (`plans.ts`), which caps cost per customer. Before
+launch, check for each such plan that a customer using the whole quota costs
+no more than 35% of the tier price in total variable cost: model calls,
+compute and payment together. That keeps gross margin at 65% or more even
+for the heaviest user.
+
+Vigilo Pro has unlimited scans, so nothing caps its cost. Watch its cost per
+customer from the first week, and add a fair-use limit (for example a daily
+scan ceiling) if any customer's scans cost more than 35% of $29.
 
 ### 5.3 Revenue scenarios for 2027
 

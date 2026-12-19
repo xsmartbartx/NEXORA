@@ -14,6 +14,9 @@ describe("CSPM efficacy benchmark", () => {
   });
 
   it("matches the published proof record", () => {
-    expect(getProductProof("cspm")?.measured).toEqual(result);
+    const proof = getProductProof("cspm");
+    expect(proof?.measured).toEqual(result);
+    expect(proof?.headline).toBe(`${result.detected} / ${result.misconfigurations}`);
+    expect(proof?.results[0]).toContain(`${result.falsePositives} of ${result.cleanResources}`);
   });
 });

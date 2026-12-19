@@ -18,6 +18,7 @@ import type { ProductProof } from "../types";
 export const productProofs: ProductProof[] = [
   {
     product: "sentinel",
+    kind: "benchmark",
     headline: "10 / 10",
     headline_label: "planted incidents surfaced from a 5,010-line log",
     results: [
@@ -42,6 +43,7 @@ export const productProofs: ProductProof[] = [
   },
   {
     product: "cspm",
+    kind: "benchmark",
     headline: "16 / 16",
     headline_label: "labelled cloud misconfigurations caught, each by the right rule",
     results: [
@@ -65,6 +67,7 @@ export const productProofs: ProductProof[] = [
   },
   {
     product: "gateway",
+    kind: "benchmark",
     headline: "14 / 14",
     headline_label: "sensitive values caught before they reach a model",
     results: [
@@ -87,6 +90,7 @@ export const productProofs: ProductProof[] = [
   },
   {
     product: "vigilo",
+    kind: "benchmark",
     headline: "49 / 57",
     headline_label: "checks failed on a deliberately misconfigured site, 8 of them critical",
     results: [
@@ -105,6 +109,7 @@ export const productProofs: ProductProof[] = [
   },
   {
     product: "neurawall",
+    kind: "benchmark",
     headline: "28 / 43",
     headline_label: "known evasion techniques detected by the web-injection detector",
     results: [
@@ -123,6 +128,7 @@ export const productProofs: ProductProof[] = [
   },
   {
     product: "aurex",
+    kind: "benchmark",
     headline: "100%",
     headline_label: "of cited figures trace back to their source evidence",
     results: [
@@ -140,6 +146,7 @@ export const productProofs: ProductProof[] = [
   },
   {
     product: "prism",
+    kind: "tests",
     headline: "850",
     headline_label:
       "automated tests pass, covering import, typing, refresh contracts and the audit log",
@@ -155,6 +162,7 @@ export const productProofs: ProductProof[] = [
   },
   {
     product: "codereviewer",
+    kind: "tests",
     headline: "140",
     headline_label: "automated tests pass, covering review flow, webhooks, billing and sign-in",
     results: [
@@ -169,6 +177,7 @@ export const productProofs: ProductProof[] = [
   },
   {
     product: "omniflow",
+    kind: "tests",
     headline: "896",
     headline_label:
       "automated tests pass, covering manifests, idempotency keys, approvals and the audit log",

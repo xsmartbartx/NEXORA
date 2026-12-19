@@ -16,5 +16,7 @@ describe("Linegist efficacy benchmark", () => {
   it("matches the published proof record", () => {
     const proof = getProductProof("sentinel");
     expect(proof?.measured).toEqual(result);
+    expect(proof?.headline).toBe(`${result.incidentsFound} / ${result.incidents}`);
+    expect(proof?.headline_label).toContain(result.totalLines.toLocaleString("en-US"));
   });
 });

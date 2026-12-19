@@ -24,6 +24,12 @@ describe("product proof records", () => {
     }
   });
 
+  it("call a test-suite-only record what it is", () => {
+    for (const proof of productProofs.filter((p) => p.kind === "tests")) {
+      expect(proof.headline_label, proof.product).toMatch(/tests pass/);
+    }
+  });
+
   it("only publish passing test suites", () => {
     for (const proof of productProofs) {
       expect(proof.tests.failed, proof.product).toBe(0);

@@ -169,6 +169,11 @@ export interface ChangelogEntry {
 export interface ProductProof {
   /** The product's slug (`Product.slug`). */
   product: string;
+  /**
+   * `benchmark`: the headline measures the product on its job (detection,
+   * accuracy). `tests`: only the test suite has been measured so far.
+   */
+  kind: "benchmark" | "tests";
   /** The headline result, short enough for a large figure, e.g. "16 / 16". */
   headline: string;
   /** What the headline counts, as a sentence fragment. */

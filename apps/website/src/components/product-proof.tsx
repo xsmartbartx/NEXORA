@@ -81,7 +81,7 @@ export function ProductProofGrid({
 
           <p className="proof-card__tests">
             <span className="proof-card__dot" aria-hidden="true" />
-            {nf.format(proof.tests.passed)} tests pass, 0 fail
+            {nf.format(proof.tests.passed)} tests pass, {nf.format(proof.tests.failed)} fail
             {variant === "full" ? (
               <>
                 {" · "}measured {measuredOn(proof.measured_at)}

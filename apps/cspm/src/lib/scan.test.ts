@@ -5,6 +5,19 @@ const rules = (resources: Parameters<typeof scanResources>[0]) =>
   scanResources(resources).findings.map((f) => `${f.severity}:${f.rule}`);
 
 describe("scanResources", () => {
+  it("still finds a wildcard action next to non-string entries", () => {
+    expect(
+      rules([
+        {
+          type: "iam_policy",
+          name: "p",
+          actions: [null, 7, "*"] as unknown as string[],
+          resources: ["arn:x"],
+        },
+      ]),
+    ).toEqual(["warning:iam-wildcard-action"]);
+  });
+
   it("flags public and unencrypted buckets, passes a clean one", () => {
     expect(rules([{ type: "s3_bucket", name: "b", public_read: true, encrypted: false }])).toEqual([
       "critical:s3-public-read",
