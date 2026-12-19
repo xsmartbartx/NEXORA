@@ -14,6 +14,7 @@ export type {
   ProductIntegration,
   ProductLifecycle,
   ProductPlan,
+  ProductProof,
   ProductVisibility,
   PlatformPillar,
 } from "./types";
@@ -35,9 +36,11 @@ export {
   getProductDocSections,
   getProductIntegrations,
   getProductPlans,
+  getProductProof,
   getProductsByCategory,
   getProductsByPillar,
   getPublicProducts,
+  getPublicProductProofs,
   productHref,
 } from "./queries";
 

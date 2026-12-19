@@ -6,6 +6,7 @@ import { productIntegrations } from "./data/integrations";
 import { marketplaceListings } from "./data/marketplace-listings";
 import { productPlans } from "./data/product-plans";
 import { products } from "./data/products";
+import { productProofs } from "./data/proof";
 import type {
   ChangelogEntry,
   Experiment,
@@ -17,6 +18,7 @@ import type {
   ProductCategory,
   ProductDocSection,
   ProductIntegration,
+  ProductProof,
   ProductPlan,
 } from "./types";
 
@@ -112,6 +114,19 @@ export function getProductCapabilities(productSlug: string): ProductCapability[]
   return productCapabilities
     .filter((capability) => capability.product === productSlug)
     .sort((a, b) => a.order - b.order);
+}
+
+/** A product's measured proof of effectiveness, if one has been recorded (data/proof.ts). */
+export function getProductProof(productSlug: string): ProductProof | undefined {
+  return productProofs.find((proof) => proof.product === productSlug);
+}
+
+/** Proof records for public products, in registry order — what the website shows. */
+export function getPublicProductProofs(): { product: Product; proof: ProductProof }[] {
+  return getPublicProducts().flatMap((product) => {
+    const proof = getProductProof(product.slug);
+    return proof ? [{ product, proof }] : [];
+  });
 }
 
 /** A product's plan reference rows (display-only — see `data/product-plans.ts`). */
