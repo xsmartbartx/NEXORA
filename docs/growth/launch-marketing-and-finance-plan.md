@@ -51,10 +51,13 @@ Each headline below is backed by a `/proof` result. Keep the limit next to it.
 - **Vigilo:** "A security and GDPR report for any URL, with fixes you can
   paste." Proof: 57 checks, 0 false alarms on a hardened site, the flagship
   leaked-key check fires on a misconfigured one.
+  Limit: two hand-built evidence fixtures, not live scans of real sites.
 - **NeuraWall:** "An AI-assisted firewall that cannot block on its own."
   Proof: 28 of 43 evasion techniques detected, every miss published.
 - **AUREX:** "Every number shows its source." Proof: 100% of cited figures
   re-verified against evidence, 0 of 5 planted injections leaked.
+  Limit: offline evidence engine on demonstration companies, not live market
+  data or a language model.
 - **CodeReviewer** and **Prism:** lead with the free plan and the product
   demo. Their proof today is a passing test suite only; do not claim review
   accuracy until that benchmark exists.
