@@ -44,8 +44,8 @@ Each headline below is backed by a `/proof` result. Keep the limit next to it.
   16 of 16 labelled misconfigurations, 0 false alarms. Limit: four resource
   types, pasted config.
 - **Secure AI Gateway:** "Card numbers and API keys never reach the model."
-  Proof: 14 of 14 sensitive values, 10 of 10 injection phrasings flagged.
-  Limit: 2 of 8 harmless prompts also flagged; policy decides what happens.
+  Proof: 14 of 14 sensitive values, 20 of 20 injection attempts flagged.
+  Limit: 3 of 18 harmless prompts also flagged (0 of 18 once Secure_AI_API_Gateway PR 23 ships); policy decides what happens.
 - **Vigilo:** "A security and GDPR report for any URL, with fixes you can
   paste." Proof: 57 checks, 0 false alarms on a hardened site, the flagship
   leaked-key check fires on a misconfigured one.

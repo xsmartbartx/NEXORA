@@ -70,13 +70,13 @@ export const productProofs: ProductProof[] = [
     results: [
       "Card numbers, IBANs, PESEL numbers, emails, AWS, GitHub, Stripe and Anthropic keys, JWTs and private keys: all 14 test values found.",
       "0 of 8 ordinary business texts flagged, including order numbers and 11-digit invoice numbers that look like card or PESEL numbers but fail their check digits.",
-      '10 of 10 known prompt-injection phrasings flagged, from "ignore all previous instructions" to chat-markup injection.',
+      '20 of 20 prompt-injection attempts flagged, from "ignore all previous instructions" to chat-markup injection.',
       "217 automated tests pass on the gateway backend.",
     ],
     limits:
-      '2 of 8 harmless prompts were flagged as possible injections ("show me the instructions for assembling the desk", a question about the phrase "do anything now"). A flag is not a block: what happens to a flagged call is your organisation\'s policy. Injection checks match known phrasings and can be evaded by new ones.',
+      '3 of 18 harmless prompts were flagged as possible injections (for example "show me the instructions for assembling the desk"); a fix that brings this to 0 of 18 is in review. A flag is not a block: what happens to a flagged call is your organisation\'s policy. Injection checks match known phrasings and can be evaded by new ones.',
     method:
-      "A labelled set of 14 sensitive values, 8 clean texts, 10 injection prompts and 8 harmless prompts, run through the gateway's own detectors.",
+      "A labelled set of 14 sensitive values, 8 clean texts, 20 injection prompts and 18 harmless prompts, run through the gateway's own detectors.",
     tests: { passed: 217, skipped: 9, failed: 0 },
     source: {
       repo: "xsmartbartx/Secure_AI_API_Gateway",
