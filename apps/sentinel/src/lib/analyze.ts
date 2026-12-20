@@ -43,16 +43,20 @@ const MAX_FINDINGS = 100;
 
 /** Collapses the variable parts of a line so repeated log shapes collide into one bucket. */
 function normalizeShape(line: string): string {
-  return line
-    .replace(
-      /[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/g,
-      "<uuid>",
-    )
-    .replace(/\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/g, "<ip>")
-    .replace(/\b\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(\.\d+)?Z?\b/g, "<timestamp>")
-    .replace(/\b\d+\b/g, "<n>")
-    .trim()
-    .slice(0, 100);
+  return (
+    line
+      .replace(
+        /[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/g,
+        "<uuid>",
+      )
+      .replace(/\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/g, "<ip>")
+      .replace(/\b\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(\.\d+)?Z?\b/g, "<timestamp>")
+      // Numbers glued to a unit ("92ms", "3.9GB", "70%") vary per line just like bare ones,
+      // so they collapse too; `\b\d+\b` alone left every timed request line unique.
+      .replace(/\d+(?:\.\d+)?/g, "<n>")
+      .trim()
+      .slice(0, 100)
+  );
 }
 
 export function analyzeLogSample(raw: string): AnalyzeResult {

@@ -18,6 +18,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/labs",
     "/changelog",
     "/pricing",
+    "/proof",
     "/bundles",
     "/company",
     "/legal",
