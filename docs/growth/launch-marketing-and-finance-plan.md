@@ -47,20 +47,25 @@ Each headline below is backed by a `/proof` result. Keep the limit next to it.
   model." Proof: 14 of 14 benchmarked sensitive values and 20 of 20 injection
   attempts flagged; your policy decides whether a flagged call is masked,
   blocked or logged.
-  Limit: 3 of 18 harmless prompts also flagged (0 of 18 once Secure_AI_API_Gateway PR 23 ships); policy decides what happens.
+  Limit: 0 of 18 harmless prompts flagged in the benchmark, but injection checks match known
+  phrasings and new ones can slip through; policy decides what happens to a flagged call.
 - **Vigilo:** "A security and GDPR report for any URL, with fixes you can
   paste." Proof: 57 checks, 0 false alarms on a hardened site, the flagship
   leaked-key check fires on a misconfigured one.
   Limit: two hand-built evidence fixtures, not live scans of real sites.
 - **NeuraWall:** "An AI-assisted firewall that cannot block on its own."
-  Proof: 28 of 43 evasion techniques detected, every miss published.
+  Proof: 42 of 43 evasion techniques detected and 0 false alarms on 58 legitimate
+  look-alike requests; the one miss is published with its reason.
 - **AUREX:** "Every number shows its source." Proof: 100% of cited figures
   re-verified against evidence, 0 of 5 planted injections leaked.
   Limit: offline evidence engine on demonstration companies, not live market
   data or a language model.
-- **CodeReviewer** and **Prism:** lead with the free plan and the product
-  demo. Their proof today is a passing test suite only; do not claim review
-  accuracy until that benchmark exists.
+- **Prism:** "Imports that don't lie." Proof: 0 of 61 columns silently misread
+  across 17 messy exports; 6 are shown with a warning for a person to decide.
+  Limit: synthetic files built to look like real exports.
+- **CodeReviewer:** lead with the free plan and the product demo. Its proof
+  today is a passing test suite only; do not claim review accuracy until that
+  benchmark exists (it needs paid model calls to run).
 
 ## 3. Channels, in order of expected return
 
