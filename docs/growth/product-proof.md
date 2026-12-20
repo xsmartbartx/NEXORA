@@ -25,20 +25,21 @@ Writing these benchmarks found three real gaps, all fixed in the same change:
 
 ## Products in their own repositories (re-run after a release)
 
-Measured on 18 December 2026 against a fresh clone of each repository, with
+Measured on 18 December 2026 (Gateway, NeuraWall, Prism and OmniFlow re-measured on
+20 December 2026, after their fixes merged) against a fresh clone of each repository, with
 Postgres 16 and Redis 7 running locally, as each repository's CI does.
 
 | Product                | Repository @ commit             | Command                                                                                                                      | Result                                                                                                     |
 | ---------------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Secure AI Gateway      | Secure_AI_API_Gateway @ 2215a45 | `cd apps/api && pytest -q`                                                                                                   | 217 passed, 9 skipped                                                                                      |
-| Gateway detectors      | same                            | `python3 -I scripts/proof/gateway_detection.py <checkout>` (from this repo)                                                  | 14/14 sensitive, 0/8 clean flagged, 20/20 injections, 3/18 benign flagged (0/18 with Gateway PR 23)        |
+| Secure AI Gateway      | Secure_AI_API_Gateway @ 058d7f9 | `cd apps/api && pytest -q`                                                                                                   | 228 passed, 9 skipped                                                                                      |
+| Gateway detectors      | same                            | `python3 -I scripts/proof/gateway_detection.py <checkout>` (from this repo)                                                  | 14/14 sensitive, 0/8 clean flagged, 20/20 injections, 0/18 benign flagged                                  |
 | Vigilo                 | Vigilo @ a895835                | CI env (`DATABASE_URL`, `REDIS_URL`, moto S3 on :9000, bucket `vigilo-evidence`), `alembic upgrade head`, `uv run pytest -q` | 891 passed                                                                                                 |
 | Vigilo golden fixtures | same                            | `vigilo_cli.pipeline.evaluate` on `fixtures/golden-targets/*.json`                                                           | good: 55 pass, 2 n/a, 100 A; bad: 49 of 57 fail, 8 critical, 0 F                                           |
-| NeuraWall              | NeuraWall @ 498fd0b             | `uv run pytest -q`; `uv run python scripts/evasion_report.py --check`                                                        | 396 passed, 2 skipped; report current (28 of 43)                                                           |
+| NeuraWall              | NeuraWall @ f831131             | `uv run pytest -q`; `uv run python scripts/evasion_report.py --check`                                                        | 489 passed, 2 skipped; report current (42 of 43, 0 findings on 58 legitimate paths)                        |
 | AUREX                  | Aurex @ b7f1a57                 | `AUREX_TEST_DATABASE_URL=… uv run pytest` (includes `-m eval`)                                                               | 176 passed; eval: 7/7 questions with 100% reference resolution and numeric fidelity, 0/5 injections leaked |
-| Prism                  | Prism @ 25326eb                 | `pip install -r requirements/ci.txt && pytest`                                                                               | 850 passed, 3 skipped                                                                                      |
+| Prism                  | Prism @ e24fbfa                 | `pip install -r requirements/ci.txt && pytest`; `python -m tools.import_benchmark --check`                                   | 872 passed, 3 skipped; 61 columns: 55 correct, 6 flagged, 0 silent errors                                  |
 | CodeReviewer           | CodeReviewer @ ba86b2e          | `npm ci && npx vitest run`                                                                                                   | 140 passed                                                                                                 |
-| OmniFlow               | Omniflow @ cefadaf              | `npm ci && npx vitest run`                                                                                                   | 896 passed                                                                                                 |
+| OmniFlow               | Omniflow @ 9bcc387              | `npm ci && npx vitest run` (includes `tests/orchestration/saga-chaos.test.ts`)                                               | 899 passed; 60/60 seeded workflows as promised, 33/33 hard kills recovered                                 |
 
 ## Rules
 

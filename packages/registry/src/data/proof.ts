@@ -74,19 +74,20 @@ export const productProofs: ProductProof[] = [
       "Card numbers, IBANs, PESEL numbers, emails, AWS, GitHub, Stripe and Anthropic keys, JWTs and private keys: all 14 test values found.",
       "0 of 8 ordinary business texts flagged, including order numbers and 11-digit invoice numbers that look like card or PESEL numbers but fail their check digits.",
       '20 of 20 prompt-injection attempts flagged, from "ignore all previous instructions" to chat-markup injection.',
-      "217 automated tests pass on the gateway backend.",
+      "0 of 18 harmless prompts flagged, including requests that mention instructions or prompts in an ordinary way.",
+      "228 automated tests pass on the gateway backend.",
     ],
     limits:
-      '3 of 18 harmless prompts were flagged as possible injections (for example "show me the instructions for assembling the desk"); a fix that brings this to 0 of 18 is in review. A flag is not a block: what happens to a flagged call is your organisation\'s policy. Injection checks match known phrasings and can be evaded by new ones.',
+      'Injection checks match known phrasings and can be evaded by new ones; to keep false alarms at zero, a bare "print the prompt" without "your" or a qualifier such as "system" is no longer flagged. A flag is not a block: what happens to a flagged call is your organisation\'s policy.',
     method:
       "A labelled set of 14 sensitive values, 8 clean texts, 20 injection prompts and 18 harmless prompts, run through the gateway's own detectors.",
-    tests: { passed: 217, skipped: 9, failed: 0 },
+    tests: { passed: 228, skipped: 9, failed: 0 },
     source: {
       repo: "xsmartbartx/Secure_AI_API_Gateway",
       path: "apps/api/app/detection.py (benchmark: NEXORA scripts/proof/gateway_detection.py)",
-      commit: "2215a45",
+      commit: "058d7f9",
     },
-    measured_at: "2026-12-18",
+    measured_at: "2026-12-20",
   },
   {
     product: "vigilo",
@@ -110,21 +111,21 @@ export const productProofs: ProductProof[] = [
   {
     product: "neurawall",
     kind: "benchmark",
-    headline: "28 / 43",
+    headline: "42 / 43",
     headline_label: "known evasion techniques detected by the web-injection detector",
     results: [
-      "24 of them at alert grade, so an alert is raised without a matching rule.",
-      "Covers SQL, command and template injection, path traversal and XSS, including mixed case, URL and double URL encoding, comment and ${IFS} tricks, reverse shells and JNDI lookups.",
-      "Every miss is published with its reason, and the report is checked against the detector on every change.",
-      "396 automated tests pass.",
+      "35 of them at alert grade, so an alert is raised without a matching rule.",
+      "Covers SQL, command and template injection, path traversal and XSS, including URL, double URL and HTML-entity encoding, full-width letters, MySQL versioned comments, quote-split shell words, nested JNDI lookups and Tomcat path tricks.",
+      "0 findings on 58 legitimate requests that look like attacks (apostrophes, SQL words in searches, relative links, template syntax in documentation searches).",
+      "489 automated tests pass.",
     ],
     limits:
-      "15 techniques are missed today, mostly encodings the normaliser does not undo. This measures one heuristic detector; the DNS, beaconing, exfiltration and TLS detectors are not covered. No detector blocks traffic on its own: only a rule a person approved does.",
+      "1 technique is missed: a single ../, left as a known gap because ordinary relative links look the same. 7 detections stay below alert grade. This measures one heuristic detector; the DNS, beaconing, exfiltration and TLS detectors are not covered. No detector blocks traffic on its own: only a rule a person approved does.",
     method:
-      "A corpus of 43 well-known evasion techniques run through the Tier 2 L7 classifier; the full table is in the product's evasion report.",
-    tests: { passed: 396, skipped: 2, failed: 0 },
-    source: { repo: "xsmartbartx/NeuraWall", path: "docs/evasion-report.md", commit: "498fd0b" },
-    measured_at: "2026-12-18",
+      "A corpus of 43 well-known evasion techniques and a list of 58 legitimate look-alike requests, run through the Tier 2 L7 classifier; the full table is in the product's evasion report.",
+    tests: { passed: 489, skipped: 2, failed: 0 },
+    source: { repo: "xsmartbartx/NeuraWall", path: "docs/evasion-report.md", commit: "f831131" },
+    measured_at: "2026-12-20",
   },
   {
     product: "aurex",
@@ -146,19 +147,22 @@ export const productProofs: ProductProof[] = [
   },
   {
     product: "prism",
-    kind: "tests",
-    headline: "850",
-    headline_label:
-      "automated tests pass, covering import, typing, refresh contracts and the audit log",
+    kind: "benchmark",
+    headline: "0 / 61",
+    headline_label: "columns silently misread across 17 messy spreadsheet exports",
     results: [
-      "Covers header and type detection, quarantine of rows that do not fit, refusal of a refresh that breaks the column contract, and refusal of database sources at internal addresses.",
+      "55 of 61 columns read correctly with no prompt: types, decimal commas, day-first dates, codes with leading zeros, null markers.",
+      "The other 6 are shown with a warning for a person to decide: mixed values, day/month order that cannot be told apart, YYYYMMDD numbers that may be dates.",
+      "Delimiter and header row detected in 17 of 17 files, including title rows, semicolons, tabs, pipes and Windows-1252 text.",
+      "872 automated tests pass.",
     ],
     limits:
-      "This is a test-suite result, not an accuracy benchmark on customer spreadsheets. 3 tests are skipped in this environment.",
-    method: "The product's full test suite on the commit below.",
-    tests: { passed: 850, skipped: 3, failed: 0 },
-    source: { repo: "xsmartbartx/Prism", path: "tests", commit: "25326eb" },
-    measured_at: "2026-12-18",
+      "The files are synthetic, built to look like real exports; this is not a measurement on customer files. A warning does not block publishing: the person can keep the proposal as it is. 3 tests are skipped in this environment.",
+    method:
+      "17 delimited files generated from fixed seeds, each with a known right answer for every column, run through the same detection the import screen uses.",
+    tests: { passed: 872, skipped: 3, failed: 0 },
+    source: { repo: "xsmartbartx/Prism", path: "docs/import-benchmark.md", commit: "e24fbfa" },
+    measured_at: "2026-12-20",
   },
   {
     product: "codereviewer",
@@ -177,16 +181,26 @@ export const productProofs: ProductProof[] = [
   },
   {
     product: "omniflow",
-    kind: "tests",
-    headline: "896",
-    headline_label:
-      "automated tests pass, covering manifests, idempotency keys, approvals and the audit log",
-    results: [],
+    kind: "benchmark",
+    headline: "33 / 33",
+    headline_label: "workflows recovered correctly after a hard kill mid-step or mid-rollback",
+    results: [
+      "60 of 60 seeded workflows ended in the right state: succeeded, failed, or rolled back.",
+      "Each external effect happened once, in order, in 60 of 60 runs; a step that had already finished was never run again.",
+      "34 of 34 rollbacks ran the compensation of every completed step once, latest first.",
+      "After every kill, the interrupted call was sent again once under the same idempotency key, so the external system acted once.",
+      "The tamper-evident event log verified in 60 of 60 runs. 899 automated tests pass.",
+    ],
     limits:
-      "OmniFlow is in early access; this is a test-suite result, not a production measurement.",
-    method: "The product's full test suite on the commit below.",
-    tests: { passed: 896, skipped: 0, failed: 0 },
-    source: { repo: "xsmartbartx/Omniflow", path: "tests", commit: "cefadaf" },
-    measured_at: "2026-12-18",
+      "The outside world is a simulated API that dedupes by idempotency key, and both orchestrators run in one test process over one in-memory database; this is not a load test or a test against real external systems. A downstream system that ignores idempotency keys would see the re-sent call twice. OmniFlow is in early access.",
+    method:
+      "60 workflows of 2 to 6 effectful steps drawn from a fixed seed; in 33 the orchestrator is killed while a step or compensation is in flight, without cleanup, and a fresh one recovers the run.",
+    tests: { passed: 899, skipped: 0, failed: 0 },
+    source: {
+      repo: "xsmartbartx/Omniflow",
+      path: "docs/reliability-benchmark.md",
+      commit: "9bcc387",
+    },
+    measured_at: "2026-12-20",
   },
 ];
