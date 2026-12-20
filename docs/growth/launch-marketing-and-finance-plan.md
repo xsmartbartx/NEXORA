@@ -63,6 +63,10 @@ Each headline below is backed by a `/proof` result. Keep the limit next to it.
 - **Prism:** "Imports that don't lie." Proof: 0 of 61 columns silently misread
   across 17 messy exports; 6 are shown with a warning for a person to decide.
   Limit: synthetic files built to look like real exports.
+- **OmniFlow:** "Workflows that survive a crash." Proof: 33 of 33 workflows
+  recovered correctly after a hard kill mid-step or mid-rollback, with each
+  external effect happening once. Limit: a simulated external API, not real
+  integrations or load.
 - **CodeReviewer:** lead with the free plan and the product demo. Its proof
   today is a passing test suite only; do not claim review accuracy until that
   benchmark exists (it needs paid model calls to run).

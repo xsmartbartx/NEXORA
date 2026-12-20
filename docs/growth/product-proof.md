@@ -25,7 +25,7 @@ Writing these benchmarks found three real gaps, all fixed in the same change:
 
 ## Products in their own repositories (re-run after a release)
 
-Measured on 18 December 2026 (Gateway, NeuraWall and Prism re-measured on
+Measured on 18 December 2026 (Gateway, NeuraWall, Prism and OmniFlow re-measured on
 20 December 2026, after their fixes merged) against a fresh clone of each repository, with
 Postgres 16 and Redis 7 running locally, as each repository's CI does.
 
@@ -39,7 +39,7 @@ Postgres 16 and Redis 7 running locally, as each repository's CI does.
 | AUREX                  | Aurex @ b7f1a57                 | `AUREX_TEST_DATABASE_URL=… uv run pytest` (includes `-m eval`)                                                               | 176 passed; eval: 7/7 questions with 100% reference resolution and numeric fidelity, 0/5 injections leaked |
 | Prism                  | Prism @ e24fbfa                 | `pip install -r requirements/ci.txt && pytest`; `python -m tools.import_benchmark --check`                                   | 872 passed, 3 skipped; 61 columns: 55 correct, 6 flagged, 0 silent errors                                  |
 | CodeReviewer           | CodeReviewer @ ba86b2e          | `npm ci && npx vitest run`                                                                                                   | 140 passed                                                                                                 |
-| OmniFlow               | Omniflow @ cefadaf              | `npm ci && npx vitest run`                                                                                                   | 896 passed                                                                                                 |
+| OmniFlow               | Omniflow @ 9bcc387              | `npm ci && npx vitest run` (includes `tests/orchestration/saga-chaos.test.ts`)                                               | 899 passed; 60/60 seeded workflows as promised, 33/33 hard kills recovered                                 |
 
 ## Rules
 

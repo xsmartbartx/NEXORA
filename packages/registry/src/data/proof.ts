@@ -181,16 +181,26 @@ export const productProofs: ProductProof[] = [
   },
   {
     product: "omniflow",
-    kind: "tests",
-    headline: "896",
-    headline_label:
-      "automated tests pass, covering manifests, idempotency keys, approvals and the audit log",
-    results: [],
+    kind: "benchmark",
+    headline: "33 / 33",
+    headline_label: "workflows recovered correctly after a hard kill mid-step or mid-rollback",
+    results: [
+      "60 of 60 seeded workflows ended in the right state: succeeded, failed, or rolled back.",
+      "Each external effect happened once, in order, in 60 of 60 runs; a step that had already finished was never run again.",
+      "34 of 34 rollbacks ran the compensation of every completed step once, latest first.",
+      "After every kill, the interrupted call was sent again once under the same idempotency key, so the external system acted once.",
+      "The tamper-evident event log verified in 60 of 60 runs. 899 automated tests pass.",
+    ],
     limits:
-      "OmniFlow is in early access; this is a test-suite result, not a production measurement.",
-    method: "The product's full test suite on the commit below.",
-    tests: { passed: 896, skipped: 0, failed: 0 },
-    source: { repo: "xsmartbartx/Omniflow", path: "tests", commit: "cefadaf" },
-    measured_at: "2026-12-18",
+      "The outside world is a simulated API that dedupes by idempotency key, and both orchestrators run in one test process over one in-memory database; this is not a load test or a test against real external systems. A downstream system that ignores idempotency keys would see the re-sent call twice. OmniFlow is in early access.",
+    method:
+      "60 workflows of 2 to 6 effectful steps drawn from a fixed seed; in 33 the orchestrator is killed while a step or compensation is in flight, without cleanup, and a fresh one recovers the run.",
+    tests: { passed: 899, skipped: 0, failed: 0 },
+    source: {
+      repo: "xsmartbartx/Omniflow",
+      path: "docs/reliability-benchmark.md",
+      commit: "9bcc387",
+    },
+    measured_at: "2026-12-20",
   },
 ];
