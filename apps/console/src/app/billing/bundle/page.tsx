@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   bundleDiscountPercent,
+  canDeliverPlan,
   getPlan,
   isBundleProductId,
   type BillingInterval,
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
 };
 
 const productLabel: Record<string, string> = {
-  sentinel: "Sentinel",
+  sentinel: "Linegist",
   cspm: "CSPM",
   gateway: "Gateway",
 };
@@ -60,6 +61,8 @@ export default async function BundleCheckoutPage(props: PageProps<"/billing/bund
 
   const invalid = resolved.length < 2 || resolved.length !== rawItems.length;
 
+  const unavailable = resolved.filter(({ plan }) => !canDeliverPlan(plan.product));
+
   const listCents = resolved.reduce((sum, { plan }) => sum + plan.priceCents[interval], 0);
   const discountPct = bundleDiscountPercent(resolved.length);
   const discountCents = Math.round((listCents * discountPct) / 100);
@@ -77,6 +80,15 @@ export default async function BundleCheckoutPage(props: PageProps<"/billing/bund
             Go to Billing
           </Link>{" "}
           to set up each product individually, or build a fresh bundle from the pricing page.
+        </div>
+      ) : unavailable.length > 0 ? (
+        <div className="mt-8 rounded-xl border border-dashed border-border p-6 text-sm text-muted-foreground">
+          {unavailable.map(({ product }) => productLabel[product] ?? product).join(" and ")}{" "}
+          can&rsquo;t be bought online yet.{" "}
+          <a href="mailto:hello@onenexora.com?subject=Bundle" className="text-link hover:underline">
+            Contact sales
+          </a>{" "}
+          and we&rsquo;ll set the bundle up for you.
         </div>
       ) : (
         <Card className="mt-8">

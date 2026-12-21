@@ -307,6 +307,9 @@ services:
       # (/link/codereviewer, ADR-0015). Off while CODEREVIEWER_SYNC_SECRET is unset.
       CODEREVIEWER_SYNC_SECRET: ${CODEREVIEWER_SYNC_SECRET:-}
       CODEREVIEWER_URL: ${CODEREVIEWER_URL:-https://codereviewer.onenexora.com}
+      # Names (never the secrets) of the products whose sync secret is set. Billing sells a
+      # product only if its app can be told the plan (canDeliverPlan in packages/billing).
+      PLAN_DELIVERY_PRODUCTS: "${SENTINEL_SYNC_SECRET:+sentinel},${CSPM_SYNC_SECRET:+cspm},${GATEWAY_SYNC_SECRET:+gateway},${NEXORA_SYNC_SECRET:+vigilo},${OMNIFLOW_SYNC_SECRET:+omniflow},${AUREX_SYNC_SECRET:+aurex}"
       # Linegist usage card on /usage. Same value as CONSOLE_SHARED_SECRET in ~/linegist/deploy/oci/.env; unset hides the card.
       LINEGIST_SHARED_SECRET: ${LINEGIST_SHARED_SECRET:-}
       DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD}@postgres:5432/nexora

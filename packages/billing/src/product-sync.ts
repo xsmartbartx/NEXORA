@@ -84,6 +84,25 @@ export function productSyncUrl(product: ProductId): string | null {
   return process.env[`${product.toUpperCase()}_SYNC_URL`] || TARGETS[product].defaultUrl();
 }
 
+/**
+ * Products whose app reads its own plan with an organisation's API key, so a
+ * purchase reaches it with no shared secret. Prism joins NeuraWall here once a
+ * Prism instance can read `/v1/entitlements/prism`.
+ */
+const PULLS_WITH_API_KEY: ProductId[] = ["neurawall"];
+
+/**
+ * Whether a plan bought in Core would reach the product's app. Console sells a
+ * product only when this is true: Core would otherwise take the payment while
+ * the app kept the customer on its free plan. A service that must not hold the
+ * other products' secrets (Console) gets the wired products' names in
+ * `PLAN_DELIVERY_PRODUCTS` instead, comma-separated.
+ */
+export function canDeliverPlan(product: ProductId): boolean {
+  if (PULLS_WITH_API_KEY.includes(product) || productSyncSecret(product)) return true;
+  return (process.env.PLAN_DELIVERY_PRODUCTS ?? "").split(",").includes(product);
+}
+
 export function signProductSync(secret: string, timestamp: number, message: string): string {
   return createHmac("sha256", secret).update(`${timestamp}.${message}`).digest("hex");
 }

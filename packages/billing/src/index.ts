@@ -31,6 +31,7 @@ export {
 } from "./entitlement";
 export type { ProductEntitlement } from "./entitlement";
 export {
+  canDeliverPlan,
   productSyncSecret,
   productSyncUrl,
   pushProductPlan,
