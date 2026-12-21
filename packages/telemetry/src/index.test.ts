@@ -28,11 +28,7 @@ vi.mock("@nexora/database", async () => {
   };
 });
 
-import {
-  countOrgEventsByDay,
-  logEventWithExecutor,
-  startOfCurrentBillingPeriod,
-} from "./index";
+import { countOrgEventsByDay, logEventWithExecutor, startOfCurrentBillingPeriod } from "./index";
 
 afterEach(() => {
   vi.useRealTimers();
