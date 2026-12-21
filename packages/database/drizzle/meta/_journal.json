@@ -134,6 +134,13 @@
       "when": 1795803660000,
       "tag": "0018_subscriptions_bundle_rows",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797612120000,
+      "tag": "0019_growth_report_snapshots",
+      "breakpoints": true
     }
   ]
 }
