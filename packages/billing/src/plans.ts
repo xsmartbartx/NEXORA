@@ -211,7 +211,7 @@ const aurexPlans: Plan[] = [
     ...tier("aurex", "quant", "Quant", 0, null, { "aurex.question_per_day": 50 }),
     contactSales: true,
   },
-  tier("aurex", "business", "Business", 9900, "AUREX_BUSINESS", { "aurex.question_per_day": 100 }),
+  tier("aurex", "business", "Business", 9900, "AUREX_BUSINESS", { "aurex.question_per_day": 80 }),
   {
     ...tier("aurex", "enterprise", "Enterprise", 0, null, { "aurex.question_per_day": null }),
     contactSales: true,

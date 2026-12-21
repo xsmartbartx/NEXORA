@@ -365,7 +365,7 @@ const products: ProductPricing[] = [
         features: [
           "Backtesting with costs, API keys and export",
           "Up to 25 team members, roles and audit trail",
-          "100 research questions a day",
+          "80 research questions a day",
           "Shared impact-graph links",
         ],
         cta: aurexSales("Business"),
