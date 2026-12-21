@@ -235,7 +235,8 @@ const products: ProductPricing[] = [
   },
   // CodeReviewer's plans mirror its own plan table (src/lib/billing/plans.ts in the
   // CodeReviewer repository), which bills them through Stripe and enforces the review quota.
-  // A plan is per GitHub account (user or organisation) that installs the app. Monthly only.
+  // A plan is per GitHub account (user or organisation) that installs the app. Its own checkout is
+  // monthly; the yearly prices are Core's (packages/billing/src/plans.ts), sold in Console.
   {
     slug: "codereviewer",
     product: nameOf("codereviewer"),
@@ -255,7 +256,7 @@ const products: ProductPricing[] = [
       {
         name: "Pro",
         monthlyCents: 3900,
-        yearlyCents: 0,
+        yearlyCents: 39000,
         features: [
           "250 reviews / month",
           "Incremental reviews on every push",
@@ -268,12 +269,12 @@ const products: ProductPricing[] = [
       {
         name: "Team",
         monthlyCents: 14900,
-        yearlyCents: 0,
+        yearlyCents: 149000,
         features: ["1,000 reviews / month", "Everything in Pro", "Up to 300 files a review"],
         cta: { label: "Upgrade in CodeReviewer", href: codereviewer.app_url ?? codereviewer.url },
       },
     ],
-    note: "Plans apply per GitHub account that installs CodeReviewer. Organisations can also subscribe in NEXORA Console, billed with their other NEXORA products, for the GitHub accounts they link.",
+    note: "Plans apply per GitHub account that installs CodeReviewer. Organisations can also subscribe in NEXORA Console, billed with their other NEXORA products, for the GitHub accounts they link. Yearly billing is available in NEXORA Console only.",
   },
   // Prism's plans mirror its own plan table (PLANS in server/services/licensing.py in the Prism
   // repository). A plan is per Prism instance and unlocked with an offline license key.

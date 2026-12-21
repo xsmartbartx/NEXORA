@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireOrg } from "@nexora/auth/server";
 import {
+  canDeliverPlan,
+  DEFAULT_TIER,
   EXTERNALLY_ENFORCED_PRODUCT_IDS,
   getOrgPlan,
   getOrgSubscription,
@@ -182,6 +184,9 @@ function limitText(product: ProductId, limit: number | null): string {
 
 /** Where a product's usage is shown, for products Core does not meter. */
 const usageNote: Partial<Record<ProductId, string>> = {
+  sentinel: "enforced and shown in Linegist",
+  cspm: "enforced and shown in CSPM",
+  gateway: "enforced and shown in Gateway",
   neurawall: "enforced and shown in NeuraWall once an installation is linked",
   codereviewer: "for GitHub accounts linked in CodeReviewer, which shows their usage",
   omniflow: "enforced and shown in OmniFlow",
@@ -217,6 +222,8 @@ function ProductBilling({ data, isOrgAdmin }: { data: ProductBillingData; isOrgA
   const badge = planBadge(complimentary, subscription);
   const periodText = planPeriodText(complimentary, subscription);
   const canCheckout = isOrgAdmin && !complimentary;
+  // An organisation that already pays can still change its plan (startCheckout sends it to the portal).
+  const sellable = subscription !== null || canDeliverPlan(product);
 
   return (
     <section className="rounded-xl border border-border bg-card p-5">
@@ -251,7 +258,7 @@ function ProductBilling({ data, isOrgAdmin }: { data: ProductBillingData; isOrgA
               <p className="mt-1 text-xs text-muted-foreground">{limitText(product, tierLimit)}</p>
               {isCurrent ? (
                 <p className="mt-2 text-xs font-medium text-link">Current</p>
-              ) : tier.contactSales ? (
+              ) : tier.contactSales || (tier.id !== DEFAULT_TIER && !sellable) ? (
                 <a
                   href={`mailto:${salesEmail}?subject=${encodeURIComponent(`${productLabel[product]} ${tier.name}`)}`}
                   className="mt-2 text-xs font-medium text-link hover:underline"

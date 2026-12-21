@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { requireOrg } from "@nexora/auth/server";
 import {
+  canDeliverPlan,
   createBundleCheckoutSession,
   createCheckoutSession,
   createPortalSession,
@@ -15,9 +16,28 @@ import {
   productsAlreadySubscribed,
   type BundleCheckoutItem,
   type NativeProductId,
+  type ProductId,
 } from "@nexora/billing";
 
 const consoleUrl = process.env.NEXT_PUBLIC_CONSOLE_URL ?? "http://localhost:3002";
+
+/**
+ * The subscription belongs to the whole organisation. Every action here checks
+ * this itself: Billing hides its buttons from other members, but a server
+ * action can be called without the page.
+ */
+function requireBillingAdmin(orgRole: string | null | undefined): void {
+  if (orgRole !== "org:admin") {
+    throw new Error("Only organisation admins can manage the subscription.");
+  }
+}
+
+/** Refuses a sale whose plan would never reach the product's app (`canDeliverPlan`). */
+function requireDeliverable(product: ProductId): void {
+  if (!canDeliverPlan(product)) {
+    throw new Error(`${product} plans are not sold here yet. Contact sales.`);
+  }
+}
 
 /**
  * A plain form action, not a client-side SDK flow — Stripe Checkout is
@@ -26,7 +46,8 @@ const consoleUrl = process.env.NEXT_PUBLIC_CONSOLE_URL ?? "http://localhost:3002
  * the Stripe secret key out of the browser entirely.
  */
 export async function startCheckout(formData: FormData): Promise<void> {
-  const { orgId } = await requireOrg();
+  const { orgId, orgRole } = await requireOrg();
+  requireBillingAdmin(orgRole);
   // Complimentary organisations already have every product's top plan; a
   // checkout would only charge them for nothing.
   if (isComplimentaryOrg(orgId)) {
@@ -63,6 +84,8 @@ export async function startCheckout(formData: FormData): Promise<void> {
     );
   }
 
+  requireDeliverable(product);
+
   const existingStripeCustomerId = rows[0]?.stripeCustomerId ?? null;
 
   const url = await createCheckoutSession({
@@ -92,7 +115,8 @@ function couponIdForProductCount(count: number): string | null {
  * subscription back into one `subscriptions` row per product.
  */
 export async function startBundleCheckout(formData: FormData): Promise<void> {
-  const { orgId } = await requireOrg();
+  const { orgId, orgRole } = await requireOrg();
+  requireBillingAdmin(orgRole);
   // Complimentary organisations already have every product's top plan; a
   // checkout would only charge them for nothing.
   if (isComplimentaryOrg(orgId)) {
@@ -129,6 +153,7 @@ export async function startBundleCheckout(formData: FormData): Promise<void> {
       throw new Error("Malformed bundle item.");
     }
     const product: NativeProductId = entry.product;
+    requireDeliverable(product);
     const priceId = getPlan(product, entry.tier).stripePriceIds[interval];
     if (!priceId) {
       throw new Error(`No Stripe price configured for ${product} ${entry.tier} (${interval}).`);
@@ -171,15 +196,12 @@ export async function startBundleCheckout(formData: FormData): Promise<void> {
  * Opens Stripe's Customer Portal for the active organisation — one Stripe
  * Customer across every product it subscribes to (Sentinel, CSPM and
  * Gateway bill independently but share a Customer, see checkout.ts), so the
- * portal itself lists and manages all of them. Org admins only: the
- * subscription belongs to the whole organisation, so a regular member
- * mustn't be able to cancel it.
+ * portal itself lists and manages all of them. Org admins only: a regular
+ * member mustn't be able to cancel it.
  */
 export async function openBillingPortal(): Promise<void> {
   const { orgId, orgRole } = await requireOrg();
-  if (orgRole !== "org:admin") {
-    throw new Error("Only organisation admins can manage the subscription.");
-  }
+  requireBillingAdmin(orgRole);
   const customerId = await getOrgStripeCustomerId(orgId);
   if (!customerId) {
     throw new Error("This organisation has no subscription to manage.");

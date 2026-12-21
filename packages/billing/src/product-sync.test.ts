@@ -8,6 +8,7 @@ vi.mock("./entitlement", () => ({
 }));
 
 import {
+  canDeliverPlan,
   productSyncUrl,
   pushProductPlan,
   reconcileProductPlans,
@@ -31,6 +32,35 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.unstubAllEnvs();
+});
+
+describe("canDeliverPlan", () => {
+  beforeEach(() => {
+    vi.stubEnv("AUREX_SYNC_SECRET", "");
+    vi.stubEnv("PRISM_SYNC_SECRET", "");
+    vi.stubEnv("PLAN_DELIVERY_PRODUCTS", "");
+  });
+
+  it("is false for a product whose app Core cannot tell", () => {
+    expect(canDeliverPlan("aurex")).toBe(false);
+    expect(canDeliverPlan("prism")).toBe(false);
+  });
+
+  it("is true once the shared secret is set", () => {
+    vi.stubEnv("AUREX_SYNC_SECRET", "s");
+    expect(canDeliverPlan("aurex")).toBe(true);
+  });
+
+  it("reads the wired products' names where the secrets themselves are not available", () => {
+    // What compose renders from "${SENTINEL_SYNC_SECRET:+sentinel},${CSPM_SYNC_SECRET:+cspm},…".
+    vi.stubEnv("PLAN_DELIVERY_PRODUCTS", ",,aurex,");
+    expect(canDeliverPlan("aurex")).toBe(true);
+    expect(canDeliverPlan("prism")).toBe(false);
+  });
+
+  it("is always true for NeuraWall, which pulls with an API key", () => {
+    expect(canDeliverPlan("neurawall")).toBe(true);
+  });
 });
 
 describe("productSyncUrl", () => {

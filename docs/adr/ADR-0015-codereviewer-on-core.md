@@ -58,9 +58,10 @@ database, and Core tells CodeReviewer the plan.
 - **Catalogue:** product `codereviewer` with `free` (20 reviews), `pro` (250, $39) and a new tier
   id `team` (1,000, $149), metered key `codereviewer.review`. Prices reuse the live prices
   CodeReviewer already sells, through optional `STRIPE_PRICE_ID_CODEREVIEWER_PRO` and
-  `_TEAM`. They are monthly only: with no `_YEARLY` id, Console shows no yearly option. Unset
-  means no checkout for that plan and nothing changes. It is externally enforced: Core does not
-  offer to suspend it and shows no usage meter.
+  `_TEAM`. They were monthly only at first; since December 2026 Core also sells them yearly ($390
+  and $1,490) through the matching `_YEARLY` ids, in Console only. Unset means no checkout for
+  that plan and nothing changes. It is externally enforced: Core does not offer to suspend it and
+  shows no usage meter.
 - **Sync:** after Core's webhook records a `codereviewer` item it sends
   `POST https://codereviewer.onenexora.com/api/internal/org-plan` with body
   `{clerk_org_id, plan_id, as_of}`, where `as_of` is the Stripe event's `created` time. The
