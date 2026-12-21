@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { requireOrg } from "@nexora/auth/server";
-import { createGrowthReportFromForm, listGrowthReportSnapshots } from "./actions";
+import { listGrowthReportSnapshots } from "./actions";
+import { ReportForm } from "./report-form";
 
 export const metadata: Metadata = {
   title: "Growth reports",
@@ -35,58 +36,7 @@ export default async function GrowthReportsPage() {
           Period dates are interpreted in UTC. Counts use record creation and approval-request
           timestamps; historical status transitions are not inferred.
         </p>
-        <form action={createGrowthReportFromForm} className="mt-5 grid gap-4 md:grid-cols-2">
-          <label className="grid gap-1.5 text-sm">
-            <span className="font-medium">Report title</span>
-            <input
-              name="title"
-              required
-              maxLength={180}
-              defaultValue={`Weekly Growth Report · ${defaultEnd}`}
-              className="rounded-lg border border-border bg-background px-3 py-2"
-            />
-          </label>
-          <label className="grid gap-1.5 text-sm">
-            <span className="font-medium">Report type</span>
-            <select
-              name="reportType"
-              defaultValue="weekly_growth"
-              className="rounded-lg border border-border bg-background px-3 py-2"
-            >
-              <option value="weekly_growth">Weekly growth</option>
-              <option value="monthly_growth">Monthly growth</option>
-              <option value="custom">Custom period</option>
-            </select>
-          </label>
-          <label className="grid gap-1.5 text-sm">
-            <span className="font-medium">Period start</span>
-            <input
-              type="date"
-              name="periodStart"
-              required
-              defaultValue={defaultStart}
-              className="rounded-lg border border-border bg-background px-3 py-2"
-            />
-          </label>
-          <label className="grid gap-1.5 text-sm">
-            <span className="font-medium">Period end</span>
-            <input
-              type="date"
-              name="periodEnd"
-              required
-              defaultValue={defaultEnd}
-              className="rounded-lg border border-border bg-background px-3 py-2"
-            />
-          </label>
-          <div className="md:col-span-2">
-            <button
-              type="submit"
-              className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
-            >
-              Generate immutable snapshot
-            </button>
-          </div>
-        </form>
+        <ReportForm defaultStart={defaultStart} defaultEnd={defaultEnd} />
       </section>
 
       <section className="mt-8">

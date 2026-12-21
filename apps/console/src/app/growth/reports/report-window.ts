@@ -6,6 +6,21 @@
 export const REPORT_TYPES = ["weekly_growth", "monthly_growth", "custom"] as const;
 export type ReportType = (typeof REPORT_TYPES)[number];
 
+/** An input problem the user can fix; shown beside the report form. */
+export class ReportValidationError extends Error {
+  override name = "ReportValidationError";
+}
+
+export type ReportFormValues = {
+  title: string;
+  reportType: string;
+  periodStart: string;
+  periodEnd: string;
+};
+
+/** Result of a form submission; failed submissions echo the entered values back. */
+export type ReportFormState = { error: string | null; values?: ReportFormValues };
+
 export const MAX_TITLE_LENGTH = 180;
 export const MAX_PERIOD_DAYS = 366;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -35,11 +50,11 @@ export type ReportWindow = {
 export function parseUtcDate(value: unknown, label: string): Date {
   const raw = typeof value === "string" ? value.trim() : "";
   if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
-    throw new Error(`${label} must be a valid date`);
+    throw new ReportValidationError(`${label} must be a valid date`);
   }
   const date = new Date(`${raw}T00:00:00.000Z`);
   if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== raw) {
-    throw new Error(`${label} must be a valid date`);
+    throw new ReportValidationError(`${label} must be a valid date`);
   }
   return date;
 }
@@ -62,26 +77,27 @@ function isWholeUtcMonth(start: Date, end: Date): boolean {
 export function parseReportWindow(input: ReportWindowInput): ReportWindow {
   const title = typeof input.title === "string" ? input.title.trim() : "";
   if (!title || title.length > MAX_TITLE_LENGTH) {
-    throw new Error(`Report title must contain 1–${MAX_TITLE_LENGTH} characters`);
+    throw new ReportValidationError(`Report title must contain 1–${MAX_TITLE_LENGTH} characters`);
   }
 
   const reportType = typeof input.reportType === "string" ? input.reportType : "custom";
-  if (!isReportType(reportType)) throw new Error("Unsupported report type");
+  if (!isReportType(reportType)) throw new ReportValidationError("Unsupported report type");
 
   const periodStart = parseUtcDate(input.periodStart, "Start date");
   const periodEnd = parseUtcDate(input.periodEnd, "End date");
-  if (periodEnd < periodStart) throw new Error("End date must be on or after the start date");
+  if (periodEnd < periodStart)
+    throw new ReportValidationError("End date must be on or after the start date");
 
   const periodEndExclusive = new Date(periodEnd.getTime() + DAY_MS);
   const periodDays = (periodEndExclusive.getTime() - periodStart.getTime()) / DAY_MS;
   if (periodDays > MAX_PERIOD_DAYS) {
-    throw new Error(`Report period cannot exceed ${MAX_PERIOD_DAYS} days`);
+    throw new ReportValidationError(`Report period cannot exceed ${MAX_PERIOD_DAYS} days`);
   }
   if (reportType === "weekly_growth" && periodDays !== 7) {
-    throw new Error("A weekly report must cover exactly seven calendar days");
+    throw new ReportValidationError("A weekly report must cover exactly seven calendar days");
   }
   if (reportType === "monthly_growth" && !isWholeUtcMonth(periodStart, periodEnd)) {
-    throw new Error("A monthly report must cover one complete UTC calendar month");
+    throw new ReportValidationError("A monthly report must cover one complete UTC calendar month");
   }
 
   return {

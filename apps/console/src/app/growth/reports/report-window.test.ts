@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseReportWindow, parseUtcDate } from "./report-window";
+import { parseReportWindow, parseUtcDate, ReportValidationError } from "./report-window";
 
 const base = {
   title: "Weekly Growth Report",
@@ -103,5 +103,14 @@ describe("parseReportWindow", () => {
         "one complete UTC calendar month",
       );
     }
+  });
+});
+
+describe("ReportValidationError", () => {
+  it("marks every validation failure as a user-fixable error", () => {
+    expect(() => parseReportWindow({ ...base, periodEnd: "2026-11-30" })).toThrow(
+      ReportValidationError,
+    );
+    expect(() => parseUtcDate("nope", "Start date")).toThrow(ReportValidationError);
   });
 });

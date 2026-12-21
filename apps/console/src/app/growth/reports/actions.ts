@@ -14,90 +14,111 @@ import {
 } from "@nexora/database";
 import { logEvent } from "@nexora/telemetry";
 import { revalidatePath } from "next/cache";
-import { parseReportWindow } from "./report-window";
+import {
+  parseReportWindow,
+  ReportValidationError,
+  type ReportFormState,
+  type ReportWindow,
+} from "./report-window";
 
 /**
  * Create a reproducible operational snapshot. It intentionally excludes
  * contact fields and does not infer revenue, CAC, conversion or retention.
+ * Validation failures are returned to the form; other errors propagate.
  */
-export async function createGrowthReportFromForm(formData: FormData): Promise<void> {
+export async function createGrowthReportAction(
+  _previous: ReportFormState,
+  formData: FormData,
+): Promise<ReportFormState> {
   const { orgId, userId } = await requireOrg();
-  const { title, reportType, periodStart, periodEndExclusive, periodEndInclusive } =
-    parseReportWindow({
-      title: formData.get("title"),
-      reportType: formData.get("reportType"),
-      periodStart: formData.get("periodStart"),
-      periodEnd: formData.get("periodEnd"),
-    });
+  const values = {
+    title: String(formData.get("title") ?? ""),
+    reportType: String(formData.get("reportType") ?? "custom"),
+    periodStart: String(formData.get("periodStart") ?? ""),
+    periodEnd: String(formData.get("periodEnd") ?? ""),
+  };
+  let reportWindow: ReportWindow;
+  try {
+    reportWindow = parseReportWindow(values);
+  } catch (error) {
+    if (error instanceof ReportValidationError) return { error: error.message, values };
+    throw error;
+  }
+  const { title, reportType, periodStart, periodEndExclusive, periodEndInclusive } = reportWindow;
 
-  const [campaigns, content, approvals, leads, experiments, aiDrafts] = await Promise.all([
-    db
-      .select({ status: growthCampaigns.status, total: count() })
-      .from(growthCampaigns)
-      .where(
-        and(
-          eq(growthCampaigns.orgId, orgId),
-          gte(growthCampaigns.createdAt, periodStart),
-          lt(growthCampaigns.createdAt, periodEndExclusive),
-        ),
-      )
-      .groupBy(growthCampaigns.status),
-    db
-      .select({ status: growthContentItems.status, total: count() })
-      .from(growthContentItems)
-      .where(
-        and(
-          eq(growthContentItems.orgId, orgId),
-          gte(growthContentItems.createdAt, periodStart),
-          lt(growthContentItems.createdAt, periodEndExclusive),
-        ),
-      )
-      .groupBy(growthContentItems.status),
-    db
-      .select({ status: growthApprovals.status, total: count() })
-      .from(growthApprovals)
-      .where(
-        and(
-          eq(growthApprovals.orgId, orgId),
-          gte(growthApprovals.requestedAt, periodStart),
-          lt(growthApprovals.requestedAt, periodEndExclusive),
-        ),
-      )
-      .groupBy(growthApprovals.status),
-    db
-      .select({ stage: growthLeads.stage, total: count() })
-      .from(growthLeads)
-      .where(
-        and(
-          eq(growthLeads.orgId, orgId),
-          gte(growthLeads.createdAt, periodStart),
-          lt(growthLeads.createdAt, periodEndExclusive),
-        ),
-      )
-      .groupBy(growthLeads.stage),
-    db
-      .select({ status: growthExperiments.status, total: count() })
-      .from(growthExperiments)
-      .where(
-        and(
-          eq(growthExperiments.orgId, orgId),
-          gte(growthExperiments.createdAt, periodStart),
-          lt(growthExperiments.createdAt, periodEndExclusive),
-        ),
-      )
-      .groupBy(growthExperiments.status),
-    db
-      .select({ total: count() })
-      .from(auditEvents)
-      .where(
-        and(
-          eq(auditEvents.orgId, orgId),
-          eq(auditEvents.action, "console.growth.content.ai_draft_generated"),
-          gte(auditEvents.createdAt, periodStart),
-          lt(auditEvents.createdAt, periodEndExclusive),
-        ),
-      ),
-  ]);
+  const [campaigns, content, approvals, leads, experiments, aiDrafts] = await db.transaction(
+    async (tx) =>
+      Promise.all([
+        tx
+          .select({ status: growthCampaigns.status, total: count() })
+          .from(growthCampaigns)
+          .where(
+            and(
+              eq(growthCampaigns.orgId, orgId),
+              gte(growthCampaigns.createdAt, periodStart),
+              lt(growthCampaigns.createdAt, periodEndExclusive),
+            ),
+          )
+          .groupBy(growthCampaigns.status),
+        tx
+          .select({ status: growthContentItems.status, total: count() })
+          .from(growthContentItems)
+          .where(
+            and(
+              eq(growthContentItems.orgId, orgId),
+              gte(growthContentItems.createdAt, periodStart),
+              lt(growthContentItems.createdAt, periodEndExclusive),
+            ),
+          )
+          .groupBy(growthContentItems.status),
+        tx
+          .select({ status: growthApprovals.status, total: count() })
+          .from(growthApprovals)
+          .where(
+            and(
+              eq(growthApprovals.orgId, orgId),
+              gte(growthApprovals.requestedAt, periodStart),
+              lt(growthApprovals.requestedAt, periodEndExclusive),
+            ),
+          )
+          .groupBy(growthApprovals.status),
+        tx
+          .select({ stage: growthLeads.stage, total: count() })
+          .from(growthLeads)
+          .where(
+            and(
+              eq(growthLeads.orgId, orgId),
+              gte(growthLeads.createdAt, periodStart),
+              lt(growthLeads.createdAt, periodEndExclusive),
+            ),
+          )
+          .groupBy(growthLeads.stage),
+        tx
+          .select({ status: growthExperiments.status, total: count() })
+          .from(growthExperiments)
+          .where(
+            and(
+              eq(growthExperiments.orgId, orgId),
+              gte(growthExperiments.createdAt, periodStart),
+              lt(growthExperiments.createdAt, periodEndExclusive),
+            ),
+          )
+          .groupBy(growthExperiments.status),
+        tx
+          .select({ total: count() })
+          .from(auditEvents)
+          .where(
+            and(
+              eq(auditEvents.orgId, orgId),
+              eq(auditEvents.action, "console.growth.content.ai_draft_generated"),
+              gte(auditEvents.createdAt, periodStart),
+              lt(auditEvents.createdAt, periodEndExclusive),
+            ),
+          ),
+      ]),
+    // One consistent read so the immutable snapshot never mixes committed states.
+    { isolationLevel: "repeatable read", accessMode: "read only" },
+  );
 
   const sum = (rows: { total: number }[]) => rows.reduce((value, row) => value + row.total, 0);
   const snapshot = {
@@ -131,6 +152,7 @@ export async function createGrowthReportFromForm(formData: FormData): Promise<vo
       "Campaign, content, lead and experiment breakdowns show current states of records created in the period, not historical state transitions.",
       "Revenue, CAC, conversion, activation and retention are omitted until trusted source mappings are configured.",
       "Lead names, email addresses and company details are excluded from report snapshots.",
+      "AI drafts generated is counted from audit events; a draft whose audit event failed to write is not counted.",
     ],
   };
 
@@ -165,6 +187,7 @@ export async function createGrowthReportFromForm(formData: FormData): Promise<vo
 
   revalidatePath("/growth");
   revalidatePath("/growth/reports");
+  return { error: null };
 }
 
 export async function listGrowthReportSnapshots() {
