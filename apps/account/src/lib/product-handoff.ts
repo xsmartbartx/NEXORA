@@ -21,9 +21,27 @@ interface Product {
 }
 
 export const PRODUCTS: Record<ProductId, Product> = {
-  cspm: { name: "NEXORA CSPM", secretEnv: "CSPM_SSO_SECRET", urlEnv: "CSPM_API_URL", defaultUrl: "https://api.cspm.onenexora.com", path: "/api/auth/sso" },
-  aurex: { name: "AUREX", secretEnv: "AUREX_SSO_SECRET", urlEnv: "AUREX_URL", defaultUrl: "https://aurex.onenexora.com", path: "/api/v1/auth/nexora" },
-  prism: { name: "Prism", secretEnv: "PRISM_SSO_SECRET", urlEnv: "PRISM_URL", defaultUrl: "https://prism.onenexora.com", path: "/api/v1/auth/nexora" },
+  cspm: {
+    name: "NEXORA CSPM",
+    secretEnv: "CSPM_SSO_SECRET",
+    urlEnv: "CSPM_API_URL",
+    defaultUrl: "https://api.cspm.onenexora.com",
+    path: "/api/auth/sso",
+  },
+  aurex: {
+    name: "AUREX",
+    secretEnv: "AUREX_SSO_SECRET",
+    urlEnv: "AUREX_URL",
+    defaultUrl: "https://aurex.onenexora.com",
+    path: "/api/v1/auth/nexora",
+  },
+  prism: {
+    name: "Prism",
+    secretEnv: "PRISM_SSO_SECRET",
+    urlEnv: "PRISM_URL",
+    defaultUrl: "https://prism.onenexora.com",
+    path: "/api/v1/auth/nexora",
+  },
 };
 
 export function isProductId(v: string): v is ProductId {
@@ -42,27 +60,55 @@ export interface HandoffUser {
 
 /** Apps that sort people into organizations get the active NEXORA one, or a personal one. */
 function orgOf(u: HandoffUser) {
-  if (u.orgId) return { org: u.orgId, orgName: u.orgName ?? undefined, role: u.orgRole === "org:admin" ? "admin" : "viewer" };
-  return { org: `personal_${u.id}`, orgName: u.name ? `${u.name} (personal)` : "Personal", role: "admin" };
+  if (u.orgId)
+    return {
+      org: u.orgId,
+      orgName: u.orgName ?? undefined,
+      role: u.orgRole === "org:admin" ? "admin" : "viewer",
+    };
+  return {
+    org: `personal_${u.id}`,
+    orgName: u.name ? `${u.name} (personal)` : "Personal",
+    role: "admin",
+  };
 }
 
 const b64u = (v: object) => Buffer.from(JSON.stringify(v)).toString("base64url");
 
-export function createHandoffToken(app: ProductId, secret: string, u: HandoffUser, now = Date.now(), ttl = 120): string {
+export function createHandoffToken(
+  app: ProductId,
+  secret: string,
+  u: HandoffUser,
+  now = Date.now(),
+  ttl = 120,
+): string {
   if (secret.length < 32) throw new Error("secret must be at least 32 characters");
-  if (!u.id || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(u.email)) throw new Error("user needs an id and a valid email");
+  if (!u.id || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(u.email))
+    throw new Error("user needs an id and a valid email");
   const iat = Math.floor(now / 1000);
   const head = b64u({ alg: "HS256", typ: "JWT" });
   const body = b64u({
-    sub: u.id, email: u.email, name: u.name ?? undefined, ...orgOf(u),
-    aud: app, iss: "https://account.onenexora.com", jti: randomUUID(), iat, exp: iat + ttl,
+    sub: u.id,
+    email: u.email,
+    name: u.name ?? undefined,
+    ...orgOf(u),
+    aud: app,
+    iss: "https://account.onenexora.com",
+    jti: randomUUID(),
+    iat,
+    exp: iat + ttl,
   });
   const sig = createHmac("sha256", secret).update(`${head}.${body}`).digest("base64url");
   return `${head}.${body}.${sig}`;
 }
 
 /** Where to send the user, or null when this app's NEXORA sign-in is not set up on this server. */
-export function handoffUrl(app: ProductId, u: HandoffUser, env: Record<string, string | undefined> = process.env, now = Date.now()): string | null {
+export function handoffUrl(
+  app: ProductId,
+  u: HandoffUser,
+  env: Record<string, string | undefined> = process.env,
+  now = Date.now(),
+): string | null {
   const p = PRODUCTS[app];
   const secret = env[p.secretEnv];
   if (!secret || secret.length < 32) return null;
