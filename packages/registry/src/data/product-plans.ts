@@ -50,7 +50,7 @@ export const productPlans: ProductPlan[] = [
   {
     product: "aurex",
     name: "Pro",
-    limits: "100 AI questions/day, alerts and simulations",
+    limits: "25 AI questions/day, alerts and simulations",
     price_reference: "From $29/mo",
   },
 

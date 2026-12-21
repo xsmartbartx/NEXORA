@@ -33,6 +33,7 @@ export interface RelayResult {
   text: string | null;
 }
 
+/** The first text block, found by type: a model that thinks can put `thinking` blocks before it. */
 function extractText(raw: unknown): string | null {
   if (
     typeof raw === "object" &&
@@ -40,8 +41,10 @@ function extractText(raw: unknown): string | null {
     "content" in raw &&
     Array.isArray((raw as { content: unknown }).content)
   ) {
-    const block = (raw as { content: { type?: string; text?: string }[] }).content[0];
-    if (block?.type === "text" && typeof block.text === "string") return block.text;
+    const block = (raw as { content: { type?: string; text?: string }[] }).content.find(
+      (b) => b?.type === "text",
+    );
+    if (block && typeof block.text === "string") return block.text;
   }
   return null;
 }
@@ -51,8 +54,54 @@ function numberFromEnv(name: string, fallback: number): number {
   return Number.isInteger(n) && n > 0 ? n : fallback;
 }
 
-function defaultModel(): string {
-  return process.env.GATEWAY_DEFAULT_MODEL ?? "claude-haiku-4-5";
+/**
+ * Claude Haiku 5.5: $0.10 / $0.50 per million input / output tokens (prompts
+ * up to 100K tokens; the 100,000-character input cap below keeps every
+ * request under that), a tenth of Claude Haiku 4.5's $1 / $5. Gateway bills a
+ * flat per-request quota, so this price is what keeps the paid tiers above
+ * the 65% gross-margin floor at full quota use.
+ */
+export const DEFAULT_RELAY_MODEL = "claude-haiku-5-5";
+
+/** The model a request runs on when the caller names none (`GATEWAY_DEFAULT_MODEL` overrides it). */
+export function defaultModel(): string {
+  return process.env.GATEWAY_DEFAULT_MODEL || DEFAULT_RELAY_MODEL;
+}
+
+function allowedModels(): string[] {
+  return (process.env.GATEWAY_ALLOWED_MODELS || defaultModel())
+    .split(",")
+    .map((m) => m.trim())
+    .filter(Boolean);
+}
+
+/**
+ * The model a request is sent to: the caller's choice, or, when the caller names
+ * none, the default if the allowlist permits it and otherwise the first allowed
+ * model. An operator who pins `GATEWAY_ALLOWED_MODELS` therefore also governs
+ * requests that name no model.
+ */
+export function resolveModel(requested?: string): string {
+  if (requested !== undefined) return requested;
+  const allowed = allowedModels();
+  const fallback = defaultModel();
+  return allowed.includes(fallback) ? fallback : (allowed[0] ?? fallback);
+}
+
+/** Claude Haiku 5.x answers a final assistant turn (a prefill) with a 400. */
+function rejectsPrefill(model: string): boolean {
+  return model.startsWith("claude-haiku-5");
+}
+
+/**
+ * Claude Haiku 5.5 thinks by default, and thinking counts toward `max_tokens`:
+ * a 256-token answer could be spent on reasoning before any text. The relay
+ * turns it off for that model, as Claude Haiku 4.5 ran, so one request's cost
+ * and output length stay what the per-request quota assumes. Other models
+ * (some reject `disabled`) get no `thinking` field.
+ */
+function thinkingFor(model: string): { type: "disabled" } | undefined {
+  return model.startsWith("claude-haiku-5") ? { type: "disabled" } : undefined;
 }
 
 /**
@@ -65,12 +114,13 @@ function defaultModel(): string {
  * defaults (the default model only, 1024 tokens, 100,000 characters).
  */
 export function checkRelayLimits(input: RelayRequest): string | null {
-  const allowed = (process.env.GATEWAY_ALLOWED_MODELS ?? defaultModel())
-    .split(",")
-    .map((m) => m.trim())
-    .filter(Boolean);
-  if (input.model !== undefined && !allowed.includes(input.model)) {
-    return `Model "${input.model}" is not available. Allowed: ${allowed.join(", ")}.`;
+  const allowed = allowedModels();
+  const model = resolveModel(input.model);
+  if (!allowed.includes(model)) {
+    return `Model "${model}" is not available. Allowed: ${allowed.join(", ")}.`;
+  }
+  if (rejectsPrefill(model) && input.messages.at(-1)?.role === "assistant") {
+    return `Messages must end with a user turn: ${model} does not continue an assistant message.`;
   }
   const maxOutput = numberFromEnv("GATEWAY_MAX_OUTPUT_TOKENS", 1024);
   if (
@@ -92,6 +142,17 @@ export function checkRelayLimits(input: RelayRequest): string | null {
 
 export function isUpstreamConfigured(): boolean {
   return Boolean(process.env.GATEWAY_UPSTREAM_API_KEY);
+}
+
+function requestBody(input: RelayRequest) {
+  const model = resolveModel(input.model);
+  const thinking = thinkingFor(model);
+  return {
+    model,
+    max_tokens: input.max_tokens ?? 256,
+    messages: input.messages,
+    ...(thinking ? { thinking } : {}),
+  };
 }
 
 export async function relayChatRequest(input: RelayRequest): Promise<RelayResult> {
@@ -121,11 +182,7 @@ export async function relayChatRequest(input: RelayRequest): Promise<RelayResult
         "x-api-key": upstreamApiKey,
         "anthropic-version": "2023-06-01",
       },
-      body: JSON.stringify({
-        model: input.model ?? defaultModel(),
-        max_tokens: input.max_tokens ?? 256,
-        messages: input.messages,
-      }),
+      body: JSON.stringify(requestBody(input)),
     });
   } catch (err) {
     return {

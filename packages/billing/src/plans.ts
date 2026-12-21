@@ -109,12 +109,14 @@ const gatewayPlans: Plan[] = [
  * Vigilo is a two-plan product (Free and one Pro), not the five-tier ladder
  * above, and it reuses the Stripe prices Vigilo already sells: $29/month and
  * $290/year (not the 20%-off formula, which would not match the price that
- * actually exists). Access enforcement stays inside Vigilo; Core owns the
+ * actually exists). Pro's 300 on-demand scans a month is a fair-use ceiling
+ * (scans of its 25 monitored targets don't count), matching Vigilo's own
+ * `scans_per_month_limit`. Access enforcement stays inside Vigilo; Core owns the
  * subscription and tells Vigilo the resulting plan (see `product-sync.ts`).
  */
 const vigiloPlans: Plan[] = [
   tier("vigilo", "free", "Free", 0, null, { "vigilo.scan": 3 }),
-  tier("vigilo", "pro", "Pro", 2900, "VIGILO_PRO", { "vigilo.scan": null }, 29000),
+  tier("vigilo", "pro", "Pro", 2900, "VIGILO_PRO", { "vigilo.scan": 300 }, 29000),
 ];
 
 /**
@@ -198,16 +200,18 @@ const omniflowPlans: Plan[] = [
  * daily quota of AI research questions (the limit below). Pro ($29) and Business
  * ($99) reuse the monthly Stripe prices AUREX already sold; Quant and Enterprise
  * are sold through sales. "Free" is AUREX's Community plan. AUREX enforces its
- * own features and quotas and is told the plan by Core.
+ * own features and quotas and is told the plan by Core. A question runs up to
+ * eight Claude Haiku 5.5 turns (about $0.01); the daily quotas keep a customer
+ * who uses all of them above a 65% gross margin, and match AUREX's own plans.
  */
 const aurexPlans: Plan[] = [
   tier("aurex", "free", "Community", 0, null, { "aurex.question_per_day": 5 }),
-  tier("aurex", "pro", "Pro", 2900, "AUREX_PRO", { "aurex.question_per_day": 100 }),
+  tier("aurex", "pro", "Pro", 2900, "AUREX_PRO", { "aurex.question_per_day": 25 }),
   {
-    ...tier("aurex", "quant", "Quant", 0, null, { "aurex.question_per_day": 200 }),
+    ...tier("aurex", "quant", "Quant", 0, null, { "aurex.question_per_day": 50 }),
     contactSales: true,
   },
-  tier("aurex", "business", "Business", 9900, "AUREX_BUSINESS", { "aurex.question_per_day": 1000 }),
+  tier("aurex", "business", "Business", 9900, "AUREX_BUSINESS", { "aurex.question_per_day": 80 }),
   {
     ...tier("aurex", "enterprise", "Enterprise", 0, null, { "aurex.question_per_day": null }),
     contactSales: true,
