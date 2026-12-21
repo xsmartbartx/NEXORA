@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { checkRelayLimits, isUpstreamConfigured, relayChatRequest } from "./index";
+import { checkRelayLimits, isUpstreamConfigured, relayChatRequest, resolveModel } from "./index";
 
 const ENV_KEYS = [
   "GATEWAY_UPSTREAM_URL",
@@ -41,6 +41,27 @@ describe("checkRelayLimits", () => {
     );
   });
 
+  it("applies the allowlist to a request that names no model", () => {
+    process.env.GATEWAY_ALLOWED_MODELS = "claude-haiku-4-5";
+    expect(resolveModel()).toBe("claude-haiku-4-5");
+    expect(checkRelayLimits({ messages: hello })).toBeNull();
+    expect(checkRelayLimits({ model: "claude-haiku-5-5", messages: hello })).toMatch(
+      /not available/,
+    );
+  });
+
+  it("treats an empty allowlist variable as unset", () => {
+    process.env.GATEWAY_ALLOWED_MODELS = "";
+    expect(checkRelayLimits({ messages: hello })).toBeNull();
+  });
+
+  it("refuses an assistant prefill for Claude Haiku 5.x but not for Haiku 4.5", () => {
+    const prefill = [...hello, { role: "assistant" as const, content: "Sure," }];
+    expect(checkRelayLimits({ messages: prefill })).toMatch(/must end with a user turn/);
+    process.env.GATEWAY_ALLOWED_MODELS = "claude-haiku-4-5";
+    expect(checkRelayLimits({ messages: prefill })).toBeNull();
+  });
+
   it.each([0, -1, 1025, 1.5, Number.NaN])("rejects max_tokens of %s", (maxTokens) => {
     expect(checkRelayLimits({ messages: hello, max_tokens: maxTokens })).toBe(
       '"max_tokens" must be between 1 and 1024.',
@@ -62,8 +83,9 @@ describe("checkRelayLimits", () => {
   it("caps the total prompt size across every message", () => {
     process.env.GATEWAY_MAX_INPUT_CHARS = "10";
     const at = [
-      { role: "user" as const, content: "12345" },
-      { role: "assistant" as const, content: "12345" },
+      { role: "user" as const, content: "1234" },
+      { role: "assistant" as const, content: "123" },
+      { role: "user" as const, content: "567" },
     ];
     expect(checkRelayLimits({ messages: at })).toBeNull();
     expect(checkRelayLimits({ messages: [...at, { role: "user" as const, content: "x" }] })).toBe(
@@ -137,6 +159,17 @@ describe("relayChatRequest", () => {
     vi.stubGlobal("fetch", fetchMock);
     await relayChatRequest({ messages: hello });
     expect(JSON.parse(fetchMock.mock.calls[0]![1].body)).not.toHaveProperty("thinking");
+  });
+
+  it("sends a request that names no model to the allowed model, not the unlisted default", async () => {
+    process.env.GATEWAY_UPSTREAM_API_KEY = "sk-test";
+    process.env.GATEWAY_ALLOWED_MODELS = "claude-haiku-4-5";
+    const fetchMock = vi.fn().mockResolvedValue(new Response("{}"));
+    vi.stubGlobal("fetch", fetchMock);
+    await relayChatRequest({ messages: hello });
+    const body = JSON.parse(fetchMock.mock.calls[0]![1].body);
+    expect(body.model).toBe("claude-haiku-4-5");
+    expect(body).not.toHaveProperty("thinking");
   });
 
   it("falls back to the built-in default when GATEWAY_DEFAULT_MODEL is empty", async () => {

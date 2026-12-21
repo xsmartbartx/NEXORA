@@ -68,6 +68,31 @@ export function defaultModel(): string {
   return process.env.GATEWAY_DEFAULT_MODEL || DEFAULT_RELAY_MODEL;
 }
 
+function allowedModels(): string[] {
+  return (process.env.GATEWAY_ALLOWED_MODELS || defaultModel())
+    .split(",")
+    .map((m) => m.trim())
+    .filter(Boolean);
+}
+
+/**
+ * The model a request is sent to: the caller's choice, or, when the caller names
+ * none, the default if the allowlist permits it and otherwise the first allowed
+ * model. An operator who pins `GATEWAY_ALLOWED_MODELS` therefore also governs
+ * requests that name no model.
+ */
+export function resolveModel(requested?: string): string {
+  if (requested !== undefined) return requested;
+  const allowed = allowedModels();
+  const fallback = defaultModel();
+  return allowed.includes(fallback) ? fallback : (allowed[0] ?? fallback);
+}
+
+/** Claude Haiku 5.x answers a final assistant turn (a prefill) with a 400. */
+function rejectsPrefill(model: string): boolean {
+  return model.startsWith("claude-haiku-5");
+}
+
 /**
  * Claude Haiku 5.5 thinks by default, and thinking counts toward `max_tokens`:
  * a 256-token answer could be spent on reasoning before any text. The relay
@@ -89,12 +114,13 @@ function thinkingFor(model: string): { type: "disabled" } | undefined {
  * defaults (the default model only, 1024 tokens, 100,000 characters).
  */
 export function checkRelayLimits(input: RelayRequest): string | null {
-  const allowed = (process.env.GATEWAY_ALLOWED_MODELS ?? defaultModel())
-    .split(",")
-    .map((m) => m.trim())
-    .filter(Boolean);
-  if (input.model !== undefined && !allowed.includes(input.model)) {
-    return `Model "${input.model}" is not available. Allowed: ${allowed.join(", ")}.`;
+  const allowed = allowedModels();
+  const model = resolveModel(input.model);
+  if (!allowed.includes(model)) {
+    return `Model "${model}" is not available. Allowed: ${allowed.join(", ")}.`;
+  }
+  if (rejectsPrefill(model) && input.messages.at(-1)?.role === "assistant") {
+    return `Messages must end with a user turn: ${model} does not continue an assistant message.`;
   }
   const maxOutput = numberFromEnv("GATEWAY_MAX_OUTPUT_TOKENS", 1024);
   if (
@@ -119,7 +145,7 @@ export function isUpstreamConfigured(): boolean {
 }
 
 function requestBody(input: RelayRequest) {
-  const model = input.model ?? defaultModel();
+  const model = resolveModel(input.model);
   const thinking = thinkingFor(model);
   return {
     model,

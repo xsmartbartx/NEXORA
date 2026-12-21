@@ -141,7 +141,7 @@ const products: ProductPricing[] = [
         yearlyCents: 29000,
         features: [
           "25 targets",
-          "300 scans / month",
+          "300 on-demand scans / month (monitoring scans not counted)",
           "Active checks on verified targets",
           "Daily monitoring",
           "API access and shareable reports",
