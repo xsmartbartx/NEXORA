@@ -9,8 +9,8 @@ export function isReportId(id: string): boolean {
 }
 
 export function parseExportFormat(value: string | null): ExportFormat | null {
-  const format = value ?? "json";
-  return format === "json" || format === "csv" ? format : null;
+  if (value === null) return "json";
+  return value === "json" || value === "csv" ? value : null;
 }
 
 /**
