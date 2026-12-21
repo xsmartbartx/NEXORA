@@ -265,6 +265,11 @@ services:
     environment:
       CLERK_SECRET_KEY: ${CLERK_SECRET_KEY}
       NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}
+      # NEXORA sign-in for the apps with their own accounts (/sso/<app>). Each must equal the
+      # app's own secret; unset turns that app's NEXORA sign-in off.
+      CSPM_SSO_SECRET: ${CSPM_SSO_SECRET:-}
+      AUREX_SSO_SECRET: ${AUREX_SSO_SECRET:-}
+      PRISM_SSO_SECRET: ${PRISM_SSO_SECRET:-}
 
   console:
     restart: unless-stopped
