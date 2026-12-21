@@ -82,7 +82,12 @@ describe("flattenSnapshot", () => {
 
 describe("snapshotToCsv", () => {
   it("writes a header and one CRLF-separated row per metric", () => {
-    expect(snapshotToCsv({ metrics: { aiDraftGenerationEventsRecorded: 4 }, scope: "organisation" })).toBe(
+    expect(
+      snapshotToCsv({
+        metrics: { aiDraftGenerationEventsRecorded: 4 },
+        scope: "organisation",
+      }),
+    ).toBe(
       '"metric","value"\r\n"metrics.aiDraftGenerationEventsRecorded","4"\r\n"scope","organisation"',
     );
   });
