@@ -59,7 +59,7 @@ export default async function GrowthReportsPage() {
                   approvals?: { total?: number };
                   leads?: { total?: number };
                   experiments?: { total?: number };
-                  aiDraftsGenerated?: number;
+                  aiDraftGenerationEventsRecorded?: number;
                 };
               };
               const metrics = snapshot.metrics ?? {};
@@ -104,7 +104,7 @@ export default async function GrowthReportsPage() {
                     )}
                   </div>
                   <p className="mt-3 text-xs text-muted-foreground">
-                    AI drafts generated: {metrics.aiDraftsGenerated ?? 0}
+                    AI draft generation events recorded: {metrics.aiDraftGenerationEventsRecorded ?? 0}
                   </p>
                 </article>
               );
