@@ -126,7 +126,7 @@ export async function createGrowthReportAction(
 
   const sum = (rows: { total: number }[]) => rows.reduce((value, row) => value + row.total, 0);
   const snapshot = {
-    schemaVersion: 1,
+    schemaVersion: 2,
     generatedAt: new Date().toISOString(),
     period: {
       start: periodStart.toISOString(),
@@ -171,7 +171,7 @@ export async function createGrowthReportAction(
         periodStart,
         periodEnd: periodEndInclusive,
         snapshot,
-        schemaVersion: 1,
+        schemaVersion: 2,
         createdBy: userId,
       })
       .returning({ id: growthReportSnapshots.id });
