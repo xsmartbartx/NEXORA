@@ -270,6 +270,7 @@ services:
       CSPM_SSO_SECRET: ${CSPM_SSO_SECRET:-}
       AUREX_SSO_SECRET: ${AUREX_SSO_SECRET:-}
       PRISM_SSO_SECRET: ${PRISM_SSO_SECRET:-}
+      OMNIFLOW_SSO_SECRET: ${OMNIFLOW_SSO_SECRET:-}
 
   console:
     restart: unless-stopped

@@ -1,7 +1,7 @@
 import { createHmac, randomUUID } from "node:crypto";
 
 /**
- * NEXORA sign-in for the apps that keep their own accounts (CSPM, AUREX, Prism).
+ * NEXORA sign-in for the apps that keep their own accounts (CSPM, AUREX, Prism, OmniFlow).
  *
  * A signed-in NEXORA user who opens /sso/<app> is sent to that app with a short-lived,
  * one-time HS256 token; the app verifies it with its own shared secret, links or creates the
@@ -10,7 +10,7 @@ import { createHmac, randomUUID } from "node:crypto";
  * the token names the app it is for (`aud`), so a token for one app is useless at another.
  * The apps' own password sign-in stays as the break-glass way in.
  */
-export type ProductId = "cspm" | "aurex" | "prism";
+export type ProductId = "cspm" | "aurex" | "prism" | "omniflow";
 
 interface Product {
   name: string;
@@ -41,6 +41,14 @@ export const PRODUCTS: Record<ProductId, Product> = {
     urlEnv: "PRISM_URL",
     defaultUrl: "https://prism.onenexora.com",
     path: "/api/v1/auth/nexora",
+  },
+  // OmniFlow opens the organization's own workspace, which is what puts it on the plan bought here.
+  omniflow: {
+    name: "OmniFlow",
+    secretEnv: "OMNIFLOW_SSO_SECRET",
+    urlEnv: "OMNIFLOW_URL",
+    defaultUrl: "https://omniflow.onenexora.com",
+    path: "/v1/auth/nexora",
   },
 };
 
