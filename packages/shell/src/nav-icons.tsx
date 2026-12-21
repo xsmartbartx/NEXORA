@@ -65,7 +65,7 @@ const icons = {
 
 export type NavIconName = keyof typeof icons;
 
-export function NavIcon({ name, className }: { name: NavIconName; className?: string }) {
+export function NavIcon({ name, className }: Readonly<{ name: NavIconName; className?: string }>) {
   return (
     <svg
       viewBox="0 0 24 24"

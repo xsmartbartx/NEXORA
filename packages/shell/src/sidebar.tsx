@@ -10,11 +10,11 @@ function SidebarNav({
   navItems,
   current,
   onNavigate,
-}: {
+}: Readonly<{
   navItems: ShellNavItem[];
   current: string | null;
   onNavigate?: () => void;
-}) {
+}>) {
   return (
     <nav aria-label="Main" className="flex flex-col gap-6">
       {groupNavItems(navItems).map(({ group, items }) => (
@@ -57,10 +57,10 @@ function SidebarNav({
 export function Sidebar({
   navItems,
   current,
-}: {
+}: Readonly<{
   navItems: ShellNavItem[];
   current: string | null;
-}) {
+}>) {
   return (
     <aside className="hidden w-60 shrink-0 border-r border-border lg:block">
       <div className="sticky top-14 max-h-[calc(100vh-3.5rem)] overflow-y-auto px-3 py-6">
@@ -77,10 +77,10 @@ export function Sidebar({
 export function SidebarMenu({
   navItems,
   current,
-}: {
+}: Readonly<{
   navItems: ShellNavItem[];
   current: string | null;
-}) {
+}>) {
   const dialog = useRef<HTMLDialogElement>(null);
   const close = () => dialog.current?.close();
 
@@ -110,13 +110,17 @@ export function SidebarMenu({
       <dialog
         ref={dialog}
         aria-label="Menu"
-        // A click on the dialog element itself is a click on the backdrop: the panel covers the rest.
-        onClick={(event) => {
-          if (event.target === dialog.current) close();
-        }}
-        className="m-0 h-dvh max-h-none w-72 max-w-[85vw] border-r border-border bg-background p-0 text-foreground backdrop:bg-black/40"
+        className="m-0 h-dvh max-h-none w-screen max-w-none bg-transparent p-0 text-foreground backdrop:bg-black/40"
       >
-        <div className="flex h-full flex-col overflow-y-auto px-3 py-4">
+        {/* Everything beside the panel closes the menu. Keyboards have Escape and the button below. */}
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-hidden="true"
+          className="absolute inset-0 cursor-default"
+          onClick={close}
+        />
+        <div className="relative flex h-full w-72 max-w-[85vw] flex-col overflow-y-auto border-r border-border bg-background px-3 py-4">
           <button
             type="button"
             onClick={close}

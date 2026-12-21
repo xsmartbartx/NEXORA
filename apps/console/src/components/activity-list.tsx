@@ -11,7 +11,7 @@ const timeFormat = new Intl.DateTimeFormat("en-GB", {
 });
 
 /** Audit events, one row each: what happened, to what, and when (UTC). */
-export function ActivityList({ events, empty }: { events: AuditEvent[]; empty: string }) {
+export function ActivityList({ events, empty }: Readonly<{ events: AuditEvent[]; empty: string }>) {
   if (events.length === 0) {
     return (
       <p className="rounded-xl border border-dashed border-border p-6 text-sm text-muted-foreground">

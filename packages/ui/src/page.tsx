@@ -20,7 +20,7 @@ export interface PageHeaderProps {
   actions?: React.ReactNode;
 }
 
-export function PageHeader({ title, description, eyebrow, actions }: PageHeaderProps) {
+export function PageHeader({ title, description, eyebrow, actions }: Readonly<PageHeaderProps>) {
   return (
     <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
       <div className="min-w-0">
@@ -44,7 +44,13 @@ export interface SectionProps {
   children: React.ReactNode;
 }
 
-export function Section({ title, description, action, className, children }: SectionProps) {
+export function Section({
+  title,
+  description,
+  action,
+  className,
+  children,
+}: Readonly<SectionProps>) {
   return (
     <section className={cn("mt-10", className)}>
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
@@ -68,7 +74,7 @@ export interface StatCardProps {
   note?: React.ReactNode;
 }
 
-export function StatCard({ label, value, note }: StatCardProps) {
+export function StatCard({ label, value, note }: Readonly<StatCardProps>) {
   return (
     <div className="rounded-xl border border-border bg-card p-5">
       <p className="text-sm text-muted-foreground">{label}</p>

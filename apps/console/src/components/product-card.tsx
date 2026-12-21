@@ -11,7 +11,7 @@ function artHue(slug: string): string {
  * One product: what it is, one badge (its plan or its stage) and where to go. Products people can
  * use open their app; the rest lead to their page on the website, as in the product switcher.
  */
-export function ProductCard({ product, badge }: { product: Product; badge: ReactNode }) {
+export function ProductCard({ product, badge }: Readonly<{ product: Product; badge: ReactNode }>) {
   const page = `${platformLinks().website}/products/${product.slug}`;
   const usable = product.lifecycle !== "concept" && product.lifecycle !== "alpha";
   const app = usable ? (product.app_url ?? product.url) : null;
