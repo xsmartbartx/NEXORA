@@ -109,16 +109,16 @@ Each headline below is backed by a `/proof` result. Keep the limit next to it.
 
 ### 5.1 Price list (from `plans.ts`, USD per month)
 
-| Product      | Free            | Entry       | Mid           | Top self-serve            |
-| ------------ | --------------- | ----------- | ------------- | ------------------------- |
-| Linegist     | 20 scans        | Starter $9  | Pro $29       | Business $79, Scale $249  |
-| CSPM         | 10 scans        | Starter $19 | Pro $49       | Business $149, Scale $399 |
-| Gateway      | 100 calls       | Starter $19 | Pro $59       | Business $199, Scale $599 |
-| Vigilo       | 3 scans         | Pro $29     |               |                           |
-| CodeReviewer | 20 reviews      | Pro $39     | Team $149     |                           |
-| Prism        | 5 users         | Pro $49     | Business $199 |                           |
-| AUREX        | 5 questions/day | Pro $29     | Business $99  |                           |
-| NeuraWall    | 1 node          | Pro $149    | Business $499 | Enterprise from $3,000    |
+| Product      | Free            | Entry               | Mid           | Top self-serve            |
+| ------------ | --------------- | ------------------- | ------------- | ------------------------- |
+| Linegist     | 20 scans        | Starter $9          | Pro $29       | Business $79, Scale $249  |
+| CSPM         | 10 scans        | Starter $19         | Pro $49       | Business $149, Scale $399 |
+| Gateway      | 100 calls       | Starter $19         | Pro $59       | Business $199, Scale $599 |
+| Vigilo       | 3 scans         | Pro $29 (300 scans) |               |                           |
+| CodeReviewer | 20 reviews      | Pro $39             | Team $149     |                           |
+| Prism        | 5 users         | Pro $49             | Business $199 |                           |
+| AUREX        | 5 questions/day | Pro $29             | Business $99  |                           |
+| NeuraWall    | 1 node          | Pro $149            | Business $499 | Enterprise from $3,000    |
 
 Yearly billing saves up to 20%.
 
@@ -138,9 +138,14 @@ no more than 35% of the tier price in total variable cost: model calls,
 compute and payment together. That keeps gross margin at 65% or more even
 for the heaviest user.
 
-Vigilo Pro has unlimited scans, so nothing caps its cost. Watch its cost per
-customer from the first week, and add a fair-use limit (for example a daily
-scan ceiling) if any customer's scans cost more than 35% of $29.
+Model cost per operation, from the code and Anthropic's list prices
+(December 2026): a Gateway request on Claude Haiku 5.5 about $0.0003 (up to
+$0.004 at the input and output caps), a CodeReviewer review on Claude Sonnet
+5.5 about $0.08 (up to about $0.90), an AUREX question on Claude Haiku 5.5
+about $0.01, a Vigilo scan about $0.01-0.02. NeuraWall and Prism run on the
+customer's own servers and keys. Vigilo Pro has a fair-use ceiling of 300
+on-demand scans a month. Check these against real usage after the first
+month: CodeReviewer stores each review's token counts.
 
 ### 5.3 Revenue scenarios for 2027
 

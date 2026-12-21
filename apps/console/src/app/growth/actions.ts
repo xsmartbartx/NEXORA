@@ -3,7 +3,7 @@
 import { and, count, desc, eq, gte, sql } from "drizzle-orm";
 import { checkRateLimit } from "@nexora/api-kit";
 import { checkEntitlement } from "@nexora/entitlements";
-import { relayChatRequest } from "@nexora/ai-relay";
+import { defaultModel, relayChatRequest } from "@nexora/ai-relay";
 import { revalidatePath } from "next/cache";
 import { requireOrg } from "@nexora/auth/server";
 import {
@@ -790,7 +790,7 @@ export async function generateGrowthContentDraft(formData: FormData): Promise<vo
           {
             kind: "ai_generation",
             provider: "nexora_gateway",
-            model: process.env.GATEWAY_DEFAULT_MODEL ?? "claude-haiku-4-5",
+            model: defaultModel(),
             generatedAt: new Date().toISOString(),
           },
         ],

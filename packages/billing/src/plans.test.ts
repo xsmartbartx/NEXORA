@@ -102,7 +102,7 @@ describe("Vigilo plans", () => {
 
   it("limit Free to 3 scans a month and leave Pro unmetered", () => {
     expect(getPlan("vigilo", "free").limits).toEqual({ "vigilo.scan": 3 });
-    expect(getPlan("vigilo", "pro").limits).toEqual({ "vigilo.scan": null });
+    expect(getPlan("vigilo", "pro").limits).toEqual({ "vigilo.scan": 300 });
   });
 
   it("read the Pro Stripe price ids from STRIPE_PRICE_ID_VIGILO_PRO(_YEARLY)", () => {

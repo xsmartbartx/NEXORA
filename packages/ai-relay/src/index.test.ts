@@ -27,7 +27,7 @@ describe("checkRelayLimits", () => {
   });
 
   it("allows only the default model unless an allowlist is configured", () => {
-    expect(checkRelayLimits({ model: "claude-haiku-4-5", messages: hello })).toBeNull();
+    expect(checkRelayLimits({ model: "claude-haiku-5-5", messages: hello })).toBeNull();
     expect(checkRelayLimits({ model: "claude-opus-4-1", messages: hello })).toMatch(
       /not available/,
     );
@@ -110,10 +110,42 @@ describe("relayChatRequest", () => {
     expect(url).toBe("https://mock.example/v1/messages");
     expect(init.headers).toMatchObject({ "x-api-key": "sk-test" });
     expect(JSON.parse(init.body)).toEqual({
-      model: "claude-haiku-4-5",
+      model: "claude-haiku-5-5",
       max_tokens: 256,
       messages: hello,
+      thinking: { type: "disabled" },
     });
+  });
+
+  it("finds the text block after any thinking blocks", async () => {
+    process.env.GATEWAY_UPSTREAM_API_KEY = "sk-test";
+    const body = {
+      content: [
+        { type: "thinking", thinking: "", signature: "sig" },
+        { type: "text", text: "Answer" },
+      ],
+    };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(body))));
+    const result = await relayChatRequest({ messages: hello });
+    expect(result.text).toBe("Answer");
+  });
+
+  it("sends no thinking field for a model that is not Claude Haiku 5.x", async () => {
+    process.env.GATEWAY_UPSTREAM_API_KEY = "sk-test";
+    process.env.GATEWAY_DEFAULT_MODEL = "claude-haiku-4-5";
+    const fetchMock = vi.fn().mockResolvedValue(new Response("{}"));
+    vi.stubGlobal("fetch", fetchMock);
+    await relayChatRequest({ messages: hello });
+    expect(JSON.parse(fetchMock.mock.calls[0]![1].body)).not.toHaveProperty("thinking");
+  });
+
+  it("falls back to the built-in default when GATEWAY_DEFAULT_MODEL is empty", async () => {
+    process.env.GATEWAY_UPSTREAM_API_KEY = "sk-test";
+    process.env.GATEWAY_DEFAULT_MODEL = "";
+    const fetchMock = vi.fn().mockResolvedValue(new Response("{}"));
+    vi.stubGlobal("fetch", fetchMock);
+    await relayChatRequest({ messages: hello });
+    expect(JSON.parse(fetchMock.mock.calls[0]![1].body).model).toBe("claude-haiku-5-5");
   });
 
   it("passes an upstream error through with no text", async () => {

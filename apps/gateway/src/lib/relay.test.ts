@@ -37,7 +37,7 @@ describe("relayChatRequest", () => {
     const [url, init] = fetchMock.mock.calls[0]!;
     expect(url).toBe("https://upstream.test/v1/messages");
     expect(init.headers["x-api-key"]).toBe("test-key");
-    expect(JSON.parse(init.body)).toMatchObject({ model: "claude-haiku-4-5", messages });
+    expect(JSON.parse(init.body)).toMatchObject({ model: "claude-haiku-5-5", messages });
   });
 
   it("uses GATEWAY_DEFAULT_MODEL when set, and an allow-listed caller model over both", async () => {
@@ -82,7 +82,7 @@ describe("checkRelayLimits", () => {
 
   it("rejects a model that is not the default or on the allow-list", () => {
     expect(checkRelayLimits({ messages, model: "some-expensive-model" })).toMatch(/not available/);
-    vi.stubEnv("GATEWAY_ALLOWED_MODELS", "claude-haiku-4-5, other-model");
+    vi.stubEnv("GATEWAY_ALLOWED_MODELS", "claude-haiku-5-5, other-model");
     expect(checkRelayLimits({ messages, model: "other-model" })).toBeNull();
   });
 

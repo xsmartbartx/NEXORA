@@ -141,7 +141,7 @@ const products: ProductPricing[] = [
         yearlyCents: 29000,
         features: [
           "25 targets",
-          "Unlimited scans",
+          "300 scans / month",
           "Active checks on verified targets",
           "Daily monitoring",
           "API access and shareable reports",
@@ -350,7 +350,7 @@ const products: ProductPricing[] = [
         monthlyCents: 2900,
         yearlyCents: 0,
         features: [
-          "100 research questions a day",
+          "25 research questions a day",
           "Alerts, screener and reports",
           "Scenarios and simulations",
           "10 portfolios, 20 watchlists",
@@ -365,7 +365,7 @@ const products: ProductPricing[] = [
         features: [
           "Backtesting with costs, API keys and export",
           "Up to 25 team members, roles and audit trail",
-          "1,000 research questions a day",
+          "100 research questions a day",
           "Shared impact-graph links",
         ],
         cta: aurexSales("Business"),
