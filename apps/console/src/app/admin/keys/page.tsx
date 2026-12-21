@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAdmin } from "@nexora/auth/server";
 import { STALE_AFTER_DAYS, collect, collectKeyHygiene, collectQuotaPressure } from "@nexora/admin";
+import { Page, PageHeader } from "@nexora/ui";
 import { AdminNav } from "../admin-nav";
 import { Section, Stat, TileBody } from "../control-center/panels";
 
@@ -20,13 +21,18 @@ export default async function KeysAndQuotasPage() {
   ]);
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-12">
-      <span className="text-sm font-medium text-warning">NEXORA Staff</span>
-      <h1 className="mt-2 text-3xl font-semibold tracking-tight">Keys &amp; quotas</h1>
-      <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-        API-key hygiene across every organisation, and the customers closest to their plan limits.
-        Key secrets are never shown here: only counts, since only a hash of each key is stored.
-      </p>
+    <Page>
+      <PageHeader
+        eyebrow="NEXORA Staff"
+        title={<>Keys &amp; quotas</>}
+        description={
+          <>
+            API-key hygiene across every organisation, and the customers closest to their plan
+            limits. Key secrets are never shown here: only counts, since only a hash of each key is
+            stored.
+          </>
+        }
+      />
       <AdminNav current="/admin/keys" />
 
       <Section title="API keys">
@@ -116,6 +122,6 @@ export default async function KeysAndQuotasPage() {
           }
         </TileBody>
       </Section>
-    </div>
+    </Page>
   );
 }

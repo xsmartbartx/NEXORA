@@ -9,7 +9,7 @@ import {
   parseLogFilters,
   type LogFilters,
 } from "@nexora/admin";
-import { Badge, cn } from "@nexora/ui";
+import { Badge, cn, Page, PageHeader } from "@nexora/ui";
 import { AdminNav } from "../admin-nav";
 import { ago } from "../control-center/format";
 import { Section, TileBody } from "../control-center/panels";
@@ -59,14 +59,18 @@ export default async function LogsPage(props: PageProps<"/admin/logs">) {
   const filtered = Boolean(filters.namespace || filters.outcome || filters.orgId || filters.q);
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-12">
-      <span className="text-sm font-medium text-warning">NEXORA Staff</span>
-      <h1 className="mt-2 text-3xl font-semibold tracking-tight">Logs</h1>
-      <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-        The platform-wide audit log across every organisation: API key changes, product usage, staff
-        actions and failures. Times are UTC. Container and web-server logs are not collected
-        centrally yet, so they are not shown here.
-      </p>
+    <Page>
+      <PageHeader
+        eyebrow="NEXORA Staff"
+        title="Logs"
+        description={
+          <>
+            The platform-wide audit log across every organisation: API key changes, product usage,
+            staff actions and failures. Times are UTC. Container and web-server logs are not
+            collected centrally yet, so they are not shown here.
+          </>
+        }
+      />
       <AdminNav current="/admin/logs" />
 
       <Section title="Filter">
@@ -245,6 +249,6 @@ export default async function LogsPage(props: PageProps<"/admin/logs">) {
           }
         </TileBody>
       </Section>
-    </div>
+    </Page>
   );
 }

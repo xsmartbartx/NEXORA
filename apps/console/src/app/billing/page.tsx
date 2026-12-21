@@ -12,7 +12,7 @@ import {
   type ProductId,
 } from "@nexora/billing";
 import { countOrgEvents, startOfCurrentBillingPeriod } from "@nexora/telemetry";
-import { Badge, buttonVariants, cn } from "@nexora/ui";
+import { Badge, buttonVariants, cn, Page, PageHeader } from "@nexora/ui";
 import type { Subscription } from "@nexora/database";
 import { CheckoutButton } from "./checkout-button";
 import { openBillingPortal } from "./actions";
@@ -74,13 +74,15 @@ export default async function BillingPage(props: PageProps<"/billing">) {
   const hasAnySubscription = data?.some((d) => d.subscription) ?? false;
 
   return (
-    <div className="mx-auto max-w-4xl px-6 py-12">
-      <span className="text-sm font-medium text-link">Billing</span>
-      <h1 className="mt-2 text-3xl font-semibold tracking-tight">Billing</h1>
-      <p className="mt-2 max-w-xl text-muted-foreground">
-        Every NEXORA product is billed here, through one Stripe account, and each one independently
-        — pick the tier each one needs. Each product&rsquo;s app reads its plan from here.
-      </p>
+    <Page>
+      <PageHeader
+        title="Billing"
+        description={
+          <>
+            Each product has its own plan; pick the tier each one needs. Payments go through Stripe.
+          </>
+        }
+      />
 
       {checkoutStatus === "success" ? (
         <p className="mt-4 rounded-lg border border-success/30 bg-success/10 px-4 py-3 text-sm text-success">
@@ -95,10 +97,10 @@ export default async function BillingPage(props: PageProps<"/billing">) {
       <div className="mt-8">
         {data === null ? (
           <div className="rounded-xl border border-dashed border-border p-6 text-sm text-muted-foreground">
-            Database not reachable. Set DATABASE_URL to a real Postgres instance to see billing.
+            Billing can&rsquo;t be loaded right now. Try again in a minute.
           </div>
         ) : (
-          <div className="flex flex-col gap-10">
+          <div className="flex flex-col gap-4">
             {data.map((entry) => (
               <ProductBilling
                 key={entry.product}
@@ -132,7 +134,7 @@ export default async function BillingPage(props: PageProps<"/billing">) {
       ) : null}
 
       <div className="mt-12 border-t border-border pt-8">
-        <h2 className="text-lg font-semibold">Close account</h2>
+        <h2 className="text-base font-semibold">Close account</h2>
         <p className="mt-2 text-sm text-muted-foreground">
           Deleting your organisation cancels every paid subscription bought here immediately and
           permanently deletes its API keys, usage history and billing state. Admins can do this from
@@ -149,7 +151,7 @@ export default async function BillingPage(props: PageProps<"/billing">) {
       <div className="mt-12 border-t border-border pt-8">
         <IndependentProducts />
       </div>
-    </div>
+    </Page>
   );
 }
 
@@ -174,7 +176,8 @@ function limitText(product: ProductId, limit: number | null): string {
   if (product === "omniflow") return `${n} runs / month`;
   if (product === "aurex") return `${n} AI questions / day`;
   if (product === "prism") return `${n} user${limit === 1 ? "" : "s"} per instance`;
-  return n;
+  if (product === "gateway") return `${n} calls / month`;
+  return `${n} scans / month`;
 }
 
 /** Where a product's usage is shown, for products Core does not meter. */
@@ -197,10 +200,12 @@ function planBadge(
   return { variant: "neutral", label: "free" };
 }
 
+const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" });
+
 function planPeriodText(complimentary: boolean, subscription: Subscription | null): string {
   if (complimentary) return " · granted by NEXORA, no payment needed";
   if (subscription?.currentPeriodEnd) {
-    return ` · renews ${subscription.currentPeriodEnd.toLocaleDateString()}`;
+    return ` · renews ${dateFormat.format(subscription.currentPeriodEnd)}`;
   }
   return "";
 }
@@ -214,9 +219,9 @@ function ProductBilling({ data, isOrgAdmin }: { data: ProductBillingData; isOrgA
   const canCheckout = isOrgAdmin && !complimentary;
 
   return (
-    <div>
-      <div className="flex items-center justify-between">
-        <h2 className="text-xl font-semibold">{productLabel[product]}</h2>
+    <section className="rounded-xl border border-border bg-card p-5">
+      <div className="flex items-center gap-3">
+        <h2 className="text-base font-semibold">{productLabel[product]}</h2>
         <Badge variant={badge.variant}>{badge.label}</Badge>
       </div>
       <p className="mt-1 text-sm text-muted-foreground">
@@ -224,12 +229,12 @@ function ProductBilling({ data, isOrgAdmin }: { data: ProductBillingData; isOrgA
         {usageNote[product]
           ? `${limitText(product, limit)} · ${usageNote[product]}`
           : (EXTERNALLY_ENFORCED_PRODUCT_IDS as string[]).includes(product)
-            ? `${limit === null ? "unlimited scans" : `${limit} scans / month`} · usage is shown in ${productLabel[product]}`
+            ? `${limitText(product, limit)} · usage is shown in ${productLabel[product]}`
             : `${used}${limit === null ? "" : ` / ${limit}`} used this period`}
         {periodText}
       </p>
 
-      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
+      <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-5">
         {tiers.map((tier) => {
           const isCurrent = tier.id === plan.id;
           const [tierFeature] = Object.keys(tier.limits);
@@ -262,6 +267,6 @@ function ProductBilling({ data, isOrgAdmin }: { data: ProductBillingData; isOrgA
           );
         })}
       </div>
-    </div>
+    </section>
   );
 }

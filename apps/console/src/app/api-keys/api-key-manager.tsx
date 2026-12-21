@@ -116,7 +116,7 @@ export function ApiKeyManager({ initialKeys }: { initialKeys: ApiKeySummary[] })
       </form>
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
 
-      <div className="flex flex-col divide-y divide-border rounded-xl border border-border">
+      <div className="flex flex-col divide-y divide-border rounded-xl border border-border bg-card">
         {keys.length === 0 ? (
           <p className="p-6 text-sm text-muted-foreground">No API keys yet.</p>
         ) : (

@@ -93,7 +93,8 @@ export function ProductControl({
         <div className="mt-4 rounded-lg border border-warning/30 bg-warning/5 p-3 text-sm">
           <p className="text-warning">Suspended: {suspension.reason}</p>
           <p className="mt-1 text-xs text-muted-foreground">
-            By {suspension.suspendedBy} · {suspension.createdAt.toLocaleString()}
+            By {suspension.suspendedBy} ·{" "}
+            {suspension.createdAt.toLocaleString("en-GB", { timeZone: "UTC" })} UTC
           </p>
         </div>
       ) : null}

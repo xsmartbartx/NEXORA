@@ -1,30 +1,41 @@
 import Link from "next/link";
 import { getAllProducts } from "@nexora/registry";
 import { requireOrg } from "@nexora/auth/server";
-import { getOrgPlan, PRODUCT_IDS } from "@nexora/billing";
+import { getOrgPlan, PRODUCT_IDS, type Plan } from "@nexora/billing";
+import type { AuditEvent } from "@nexora/database";
+import { platformLinks } from "@nexora/shell";
+import { listOrgEvents } from "@nexora/telemetry";
+import { Alert, Badge, buttonVariants, Page, PageHeader, Section, StatCard } from "@nexora/ui";
+import { ActivityList } from "@/components/activity-list";
+import { ProductCard } from "@/components/product-card";
 import { listApiKeys } from "./api-keys/actions";
+import { LifecycleBadge } from "./products/lifecycle-badge";
 
-interface PlanSummary {
-  product: string;
-  planName: string;
+const RECENT_EVENTS = 5;
+
+interface OverviewData {
+  /** By product slug. */
+  plans: Map<string, Plan>;
+  activeKeyCount: number;
+  events: AuditEvent[];
 }
 
 // Data fetching stays out of JSX — see the same note on the Billing and
 // Analytics pages (react-hooks/error-boundaries).
-async function loadOverviewData(
-  orgId: string,
-): Promise<{ plans: PlanSummary[]; activeKeyCount: number } | null> {
+async function loadOverviewData(orgId: string): Promise<OverviewData | null> {
   try {
-    const [plans, keys] = await Promise.all([
+    const [plans, keys, events] = await Promise.all([
       Promise.all(
-        PRODUCT_IDS.map(async (product) => ({
-          product,
-          planName: (await getOrgPlan(orgId, product)).name,
-        })),
+        PRODUCT_IDS.map(async (product) => [product, await getOrgPlan(orgId, product)] as const),
       ),
       listApiKeys(),
+      listOrgEvents(orgId, RECENT_EVENTS),
     ]);
-    return { plans, activeKeyCount: keys.filter((k) => !k.revokedAt).length };
+    return {
+      plans: new Map<string, Plan>(plans),
+      activeKeyCount: keys.filter((k) => !k.revokedAt).length,
+      events,
+    };
   } catch {
     return null;
   }
@@ -34,61 +45,104 @@ export default async function ConsoleOverview() {
   const { orgId, orgSlug } = await requireOrg();
   const products = getAllProducts();
   const overview = await loadOverviewData(orgId);
+  const upgraded = overview
+    ? [...overview.plans.values()].filter((plan) => plan.id !== "free").length
+    : null;
 
   return (
-    <div className="mx-auto max-w-5xl px-6 py-12">
-      <span className="text-sm font-medium text-link">Overview</span>
-      <h1 className="mt-2 text-3xl font-semibold tracking-tight">{orgSlug}</h1>
+    <Page>
+      <PageHeader
+        title={orgSlug ?? "Your organisation"}
+        description="Your products, plans and recent activity in one place."
+        actions={
+          <>
+            <a
+              href={platformLinks().status}
+              className={buttonVariants({ variant: "secondary", size: "sm" })}
+            >
+              Platform status
+            </a>
+            <Link href="/api-keys" className={buttonVariants({ size: "sm" })}>
+              Create API key
+            </Link>
+          </>
+        }
+      />
 
-      <div className="mt-10 grid gap-4 sm:grid-cols-3">
-        <div className="rounded-xl border border-border bg-card p-6">
-          <p className="text-sm text-muted-foreground">Plans</p>
-          <p className="mt-2 text-sm">
-            {overview ? overview.plans.map((p) => `${p.product}: ${p.planName}`).join(" · ") : "—"}
-          </p>
-          <Link href="/billing" className="mt-1 inline-block text-xs text-link hover:underline">
-            Manage billing →
-          </Link>
+      {overview ? (
+        <div className="mt-8 grid gap-4 sm:grid-cols-3">
+          <StatCard
+            label="Products above the Free plan"
+            value={`${upgraded} of ${overview.plans.size}`}
+            note={
+              <Link href="/billing" className="text-link hover:underline">
+                Manage billing
+              </Link>
+            }
+          />
+          <StatCard
+            label="Active API keys"
+            value={overview.activeKeyCount}
+            note={
+              <Link href="/api-keys" className="text-link hover:underline">
+                Manage keys
+              </Link>
+            }
+          />
+          <StatCard
+            label="Products you can open"
+            value={
+              products.filter((p) => p.lifecycle !== "concept" && p.lifecycle !== "alpha").length
+            }
+            note={
+              <Link href="/products" className="text-link hover:underline">
+                See all products
+              </Link>
+            }
+          />
         </div>
-        <div className="rounded-xl border border-border bg-card p-6">
-          <p className="text-sm text-muted-foreground">API keys</p>
-          <p className="mt-2 text-2xl font-semibold">{overview ? overview.activeKeyCount : "—"}</p>
-          <Link href="/api-keys" className="mt-1 inline-block text-xs text-link hover:underline">
-            Manage keys →
-          </Link>
-        </div>
-        <div className="rounded-xl border border-border bg-card p-6">
-          <p className="text-sm text-muted-foreground">Platform status</p>
-          <p className="mt-2 text-2xl font-semibold text-success">Operational</p>
-        </div>
-      </div>
+      ) : (
+        <Alert className="mt-8">
+          Plans, keys and activity can&rsquo;t be loaded right now. Try again in a minute.
+        </Alert>
+      )}
 
-      {overview === null ? (
-        <p className="mt-4 text-xs text-muted-foreground">
-          Database not reachable — plan and key counts need a real DATABASE_URL.
-        </p>
+      <Section title="Products">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {products.map((product) => {
+            const plan = overview?.plans.get(product.slug);
+            return (
+              <ProductCard
+                key={product.id}
+                product={product}
+                badge={
+                  plan ? (
+                    <Badge variant={plan.id === "free" ? "neutral" : "brand"}>{plan.name}</Badge>
+                  ) : (
+                    <LifecycleBadge lifecycle={product.lifecycle} />
+                  )
+                }
+              />
+            );
+          })}
+        </div>
+      </Section>
+
+      {overview ? (
+        <Section
+          title="Recent activity"
+          action={
+            <Link href="/usage" className="text-sm font-medium text-link hover:underline">
+              View all
+            </Link>
+          }
+        >
+          <ActivityList
+            events={overview.events}
+            empty="Nothing yet. Activity appears here as soon as your organisation uses a product or an API key."
+          />
+        </Section>
       ) : null}
-
-      <div className="mt-12">
-        <div className="flex items-end justify-between">
-          <h2 className="text-lg font-semibold">Products</h2>
-          <Link href="/products" className="text-sm text-link hover:underline">
-            View all →
-          </Link>
-        </div>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Every NEXORA product, whether your organisation is entitled to it yet or not — the console
-          never hardcodes a product list.
-        </p>
-        <div className="mt-6 grid gap-4 sm:grid-cols-3">
-          {products.map((product) => (
-            <div key={product.id} className="rounded-xl border border-border bg-card p-4">
-              <p className="font-medium">{product.short_name}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{product.tagline}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
+    </Page>
   );
 }

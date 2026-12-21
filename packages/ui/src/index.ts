@@ -7,3 +7,5 @@ export { Card, cardVariants, CardContent, CardDescription, CardHeader, CardTitle
 export type { CardProps, CardVariantProps } from "./card";
 export { Alert } from "./alert";
 export { LogoMark } from "./logo-mark";
+export { Page, PageHeader, Section, StatCard } from "./page";
+export type { PageHeaderProps, SectionProps, StatCardProps } from "./page";

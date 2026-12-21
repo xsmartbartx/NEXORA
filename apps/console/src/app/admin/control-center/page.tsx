@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { requireAdmin } from "@nexora/auth/server";
 import { TOOLBOX, attentionItems, collectControlCenter, type Cadence } from "@nexora/admin";
-import { Badge, Button } from "@nexora/ui";
+import { Badge, Button, Page, PageHeader } from "@nexora/ui";
 import { AdminNav } from "../admin-nav";
 import { markTaskDoneAction } from "./actions";
 import { AutoRefresh } from "./auto-refresh";
@@ -37,16 +37,20 @@ export default async function ControlCenterPage() {
   const monthlyCost = costs.state === "ok" ? costs.data.monthlyCents : null;
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-12">
+    <Page>
       <AutoRefresh seconds={REFRESH_SECONDS} />
 
-      <span className="text-sm font-medium text-warning">NEXORA Staff</span>
-      <h1 className="mt-2 text-3xl font-semibold tracking-tight">Control Center</h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        Updated {snapshot.collectedAt.toLocaleTimeString("en-GB", { timeZone: "UTC" })} UTC ·
-        refreshes every {REFRESH_SECONDS}s while this tab is open. Anything not connected says so
-        rather than showing a number.
-      </p>
+      <PageHeader
+        eyebrow="NEXORA Staff"
+        title="Control Center"
+        description={
+          <>
+            Updated {snapshot.collectedAt.toLocaleTimeString("en-GB", { timeZone: "UTC" })} UTC ·
+            refreshes every {REFRESH_SECONDS}s while this tab is open. Anything not connected says
+            so rather than showing a number.
+          </>
+        }
+      />
       <AdminNav current="/admin/control-center" />
 
       <div
@@ -507,6 +511,6 @@ export default async function ControlCenterPage() {
           ))}
         </div>
       </Section>
-    </div>
+    </Page>
   );
 }

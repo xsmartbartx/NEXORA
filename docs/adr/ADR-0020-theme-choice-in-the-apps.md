@@ -37,7 +37,9 @@ choose, and a choice made on onenexora.com did not reach them.
    No colour value is new; Clerk's components follow through the `--clerk-color-*` variables as
    they already did.
 5. **The header's full nav shows from `xl` (1280px)**; below that the existing scrolling second row
-   is used, so the added switch never pushes the account menu off the screen.
+   is used, so the added switch never pushes the account menu off the screen. (Amended 2026-12-21: Console has
+   eleven pages, so it uses `AppShell`'s `layout="sidebar"`: the nav runs down the left side from
+   `lg` (1024px) and sits behind a menu button below it. The other apps keep the header nav.)
 
 ## Consequences
 

@@ -8,7 +8,7 @@ import {
   type Plan,
   type NativeProductId,
 } from "@nexora/billing";
-import { buttonVariants, Card, cn } from "@nexora/ui";
+import { buttonVariants, Card, cn, Page, PageHeader } from "@nexora/ui";
 import { startBundleCheckout } from "../actions";
 
 export const metadata: Metadata = {
@@ -66,9 +66,8 @@ export default async function BundleCheckoutPage(props: PageProps<"/billing/bund
   const totalCents = listCents - discountCents;
 
   return (
-    <div className="mx-auto max-w-lg px-6 py-12">
-      <span className="text-sm font-medium text-link">Billing</span>
-      <h1 className="mt-2 text-3xl font-semibold tracking-tight">Confirm your bundle</h1>
+    <Page className="max-w-lg">
+      <PageHeader title="Confirm your bundle" />
 
       {invalid ? (
         <div className="mt-8 rounded-xl border border-dashed border-border p-6 text-sm text-muted-foreground">
@@ -126,6 +125,6 @@ export default async function BundleCheckoutPage(props: PageProps<"/billing/bund
           </form>
         </Card>
       )}
-    </div>
+    </Page>
   );
 }

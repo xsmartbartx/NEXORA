@@ -8,14 +8,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CommandPalette, COMMAND_PALETTE_OPEN_EVENT } from "./command-palette";
 import { EnvironmentBadge } from "./environment-badge";
+import { currentHref, type ShellNavItem } from "./nav";
 import { ProductSwitcher } from "./product-switcher";
 import { platformLinks } from "./platform-links";
+import { Sidebar, SidebarMenu } from "./sidebar";
 import { ThemeToggle } from "./theme-toggle";
-
-export interface ShellNavItem {
-  label: string;
-  href: string;
-}
 
 export interface AppShellProps {
   /** Shown next to the wordmark, e.g. "Console" or "Account". */
@@ -29,11 +26,11 @@ export interface AppShellProps {
    * System in the apps on `@nexora/ui` (default), Light in Console, which follows the sites (ADR-0019).
    */
   themeFallback?: ThemeChoice;
-}
-
-/** A nav item is current on its own path and below it ("/usage" on "/usage/events"). */
-function isCurrent(pathname: string, href: string): boolean {
-  return pathname === href || pathname.startsWith(`${href}/`);
+  /**
+   * Where the nav goes: in the header (default, for apps with a page or two) or down the left side
+   * from `lg` and behind a menu button below it, for apps with many pages.
+   */
+  layout?: "header" | "sidebar";
 }
 
 /**
@@ -47,42 +44,50 @@ export function AppShell({
   children,
   footer,
   themeFallback = "system",
+  layout = "header",
 }: AppShellProps) {
   const pathname = usePathname();
   const links = platformLinks();
+  const current = currentHref(pathname, navItems);
+  const sidebar = layout === "sidebar";
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <ClerkNotConfiguredNotice />
       <CommandPalette navItems={navItems} />
       <header className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur-xl backdrop-saturate-150">
-        <div className="flex h-14 items-center gap-4 px-6">
+        <div className="flex h-14 items-center gap-3 px-4 sm:gap-4 sm:px-6">
+          {sidebar ? <SidebarMenu navItems={navItems} current={current} /> : null}
           <ProductSwitcher />
 
           <a href={links.website} className="flex items-center gap-2">
             <LogoMark className="h-6 w-6" />
             <span className="hidden text-base font-semibold tracking-tight sm:inline">NEXORA</span>
           </a>
-          <span className="text-sm text-muted-foreground">{appName}</span>
+          <span className={cn("text-sm text-muted-foreground", sidebar && "hidden sm:inline")}>
+            {appName}
+          </span>
 
-          <nav className="ml-4 hidden min-w-0 items-center gap-1 overflow-x-auto xl:flex">
-            {navItems.map((item) => {
-              const active = isCurrent(pathname, item.href);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors hover:bg-accent hover:text-accent-foreground",
-                    active ? "bg-accent text-foreground" : "text-muted-foreground",
-                  )}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
+          {sidebar ? null : (
+            <nav className="ml-4 hidden min-w-0 items-center gap-1 overflow-x-auto xl:flex">
+              {navItems.map((item) => {
+                const active = item.href === current;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors hover:bg-accent hover:text-accent-foreground",
+                      active ? "bg-accent text-foreground" : "text-muted-foreground",
+                    )}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
+          )}
 
           <div className="ml-auto flex shrink-0 items-center gap-3">
             <button
@@ -100,7 +105,10 @@ export function AppShell({
             <ThemeToggle fallback={themeFallback} />
             {isClerkConfigured() ? (
               <>
-                <OrganizationSwitcher hidePersonal={false} />
+                {/* On phones only the picture: the name would push the account menu off the screen. */}
+                <div className="flex max-sm:[&_.cl-organizationPreviewTextContainer]:hidden max-sm:[&_.cl-userPreviewTextContainer]:hidden">
+                  <OrganizationSwitcher hidePersonal={false} />
+                </div>
                 <UserButton />
               </>
             ) : (
@@ -112,30 +120,46 @@ export function AppShell({
           </div>
         </div>
 
-        <nav className="flex items-center gap-1 overflow-x-auto border-t border-border px-6 py-2 xl:hidden">
-          {navItems.map((item) => {
-            const active = isCurrent(pathname, item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "shrink-0 rounded-full px-3 py-1.5 text-[13px] font-medium hover:bg-accent hover:text-foreground",
-                  active ? "bg-accent text-foreground" : "text-muted-foreground",
-                )}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
+        {sidebar ? null : (
+          <nav className="flex items-center gap-1 overflow-x-auto border-t border-border px-6 py-2 xl:hidden">
+            {navItems.map((item) => {
+              const active = item.href === current;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "shrink-0 rounded-full px-3 py-1.5 text-[13px] font-medium hover:bg-accent hover:text-foreground",
+                    active ? "bg-accent text-foreground" : "text-muted-foreground",
+                  )}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+        )}
       </header>
 
-      <main id="main" className="flex flex-1 flex-col">
-        {children}
-      </main>
-      {footer}
+      {sidebar ? (
+        <div className="flex flex-1">
+          <Sidebar navItems={navItems} current={current} />
+          <div className="flex min-w-0 flex-1 flex-col">
+            <main id="main" className="flex flex-1 flex-col">
+              {children}
+            </main>
+            {footer}
+          </div>
+        </div>
+      ) : (
+        <>
+          <main id="main" className="flex flex-1 flex-col">
+            {children}
+          </main>
+          {footer}
+        </>
+      )}
     </div>
   );
 }

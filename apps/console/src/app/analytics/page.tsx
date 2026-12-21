@@ -7,6 +7,7 @@ import {
   countOrgEventsByDay,
   startOfCurrentBillingPeriod,
 } from "@nexora/telemetry";
+import { Page, PageHeader } from "@nexora/ui";
 import { zeroFillDailySeries, type DayPoint } from "./series";
 
 export const metadata: Metadata = {
@@ -66,18 +67,18 @@ export default async function AnalyticsPage() {
   const data = await loadAnalyticsData(orgId);
 
   return (
-    <div className="mx-auto max-w-3xl px-6 py-12">
-      <span className="text-sm font-medium text-link">Console</span>
-      <h1 className="mt-2 text-3xl font-semibold tracking-tight">Analytics</h1>
-      <p className="mt-2 max-w-xl text-muted-foreground">
-        Usage per product, over the last {SERIES_DAYS} days and the current billing period — the
-        same events Billing meters against (§4.2 C-EVENT), broken down instead of summed.
-      </p>
+    <Page>
+      <PageHeader
+        title="Analytics"
+        description={
+          <>Usage per product over the last {SERIES_DAYS} days and in the current billing period.</>
+        }
+      />
 
       <div className="mt-8">
         {data === null ? (
           <div className="rounded-xl border border-dashed border-border p-6 text-sm text-muted-foreground">
-            Database not reachable. Set DATABASE_URL to a real Postgres instance to see analytics.
+            Analytics can&rsquo;t be loaded right now. Try again in a minute.
           </div>
         ) : data.length === 0 ? (
           <div className="rounded-xl border border-dashed border-border p-6 text-sm text-muted-foreground">
@@ -87,44 +88,74 @@ export default async function AnalyticsPage() {
           <AnalyticsContent entries={data} />
         )}
       </div>
-    </div>
+    </Page>
   );
 }
 
 function AnalyticsContent({ entries }: { entries: ProductAnalytics[] }) {
   return (
-    <div className="flex flex-col gap-6">
+    <div className="grid gap-4 lg:grid-cols-2">
       {entries.map((entry) => (
-        <div key={entry.feature} className="rounded-xl border border-border bg-card p-6">
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <p className="font-medium">{entry.productName}</p>
-              <p className="font-mono text-xs text-muted-foreground">{entry.feature}</p>
-            </div>
-            <p className="shrink-0 text-sm text-muted-foreground">
-              {entry.usedThisPeriod}
-              {entry.limit === null ? "" : ` / ${entry.limit}`} this period
-            </p>
-          </div>
+        <section key={entry.feature} className="rounded-xl border border-border bg-card p-5">
+          <h2 className="text-sm text-muted-foreground">{entry.productName}</h2>
+          <p className="mt-2 text-[1.75rem] leading-8 font-semibold tracking-tight tabular-nums">
+            {entry.usedThisPeriod.toLocaleString("en-US")}
+            {entry.limit === null ? null : (
+              <span className="text-base font-normal tracking-normal text-muted-foreground">
+                {" "}
+                of {entry.limit.toLocaleString("en-US")}
+              </span>
+            )}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            <span className="font-mono">{entry.feature}</span> this billing period
+          </p>
           <DailyBars series={entry.series} />
-        </div>
+        </section>
       ))}
     </div>
   );
 }
 
+const dayFormat = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  timeZone: "UTC",
+});
+
 function DailyBars({ series }: { series: DayPoint[] }) {
-  const max = Math.max(1, ...series.map((point) => point.count));
+  const peak = Math.max(0, ...series.map((point) => point.count));
+  const total = series.reduce((sum, point) => sum + point.count, 0);
+  const label = (point: DayPoint | undefined) =>
+    point ? dayFormat.format(new Date(point.day)) : "";
   return (
-    <div className="mt-4 flex h-16 items-end gap-1">
-      {series.map((point) => (
-        <div
-          key={point.day}
-          title={`${point.day}: ${point.count}`}
-          className="flex-1 rounded-sm bg-primary/70"
-          style={{ height: `${Math.max(4, (point.count / max) * 100)}%` }}
-        />
-      ))}
-    </div>
+    <figure className="mt-5">
+      <div
+        role="img"
+        aria-label={`${total} in the last ${series.length} days, ${peak} on the busiest day`}
+        className="flex h-24 items-end gap-1 border-b border-border"
+      >
+        {series.map((point) => (
+          // The full-height column is the hover target, so quiet days have a tooltip too.
+          <div
+            key={point.day}
+            title={`${label(point)}: ${point.count}`}
+            className="group flex h-full flex-1 items-end"
+          >
+            {point.count > 0 ? (
+              <div
+                className="w-full rounded-t-sm bg-nx-chart-1 group-hover:opacity-80"
+                style={{ height: `${Math.max(4, (point.count / peak) * 100)}%` }}
+              />
+            ) : null}
+          </div>
+        ))}
+      </div>
+      <figcaption className="mt-2 flex justify-between text-xs text-muted-foreground tabular-nums">
+        <span>{label(series[0])}</span>
+        <span>{peak > 0 ? `Busiest day: ${peak.toLocaleString("en-US")}` : "No activity"}</span>
+        <span>{label(series.at(-1))}</span>
+      </figcaption>
+    </figure>
   );
 }

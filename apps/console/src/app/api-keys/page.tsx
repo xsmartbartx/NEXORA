@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { requireOrg } from "@nexora/auth/server";
+import { Page, PageHeader } from "@nexora/ui";
 import { ApiKeyManager } from "./api-key-manager";
 import { listApiKeys } from "./actions";
 
@@ -17,18 +18,20 @@ export default async function ApiKeysPage() {
   } catch {
     // DATABASE_URL is a placeholder until a real Postgres instance is wired
     // up (see the root README) — fail this one page gracefully, not the app.
-    dbError =
-      "Database not reachable. Set DATABASE_URL to a real Postgres instance to manage keys.";
+    dbError = "Keys can’t be loaded right now. Try again in a minute.";
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-6 py-12">
-      <span className="text-sm font-medium text-link">Console</span>
-      <h1 className="mt-2 text-3xl font-semibold tracking-tight">API Keys</h1>
-      <p className="mt-2 max-w-xl text-muted-foreground">
-        Machine identity for your organisation (§6.4). Keys are hashed at rest and shown in full
-        exactly once, at creation.
-      </p>
+    <Page>
+      <PageHeader
+        title="API Keys"
+        description={
+          <>
+            Keys let your scripts and servers use NEXORA as your organisation. Each key is shown in
+            full once, when you create it.
+          </>
+        }
+      />
 
       <div className="mt-8">
         {dbError ? (
@@ -39,6 +42,6 @@ export default async function ApiKeysPage() {
           <ApiKeyManager initialKeys={keys ?? []} />
         )}
       </div>
-    </div>
+    </Page>
   );
 }
