@@ -60,6 +60,8 @@ export default async function GrowthReportsPage() {
                   leads?: { total?: number };
                   experiments?: { total?: number };
                   aiDraftGenerationEventsRecorded?: number;
+                  /** Legacy snapshots used this key before the metric was renamed. */
+                  aiDraftsGenerated?: number;
                 };
               };
               const metrics = snapshot.metrics ?? {};
@@ -105,7 +107,7 @@ export default async function GrowthReportsPage() {
                   </div>
                   <p className="mt-3 text-xs text-muted-foreground">
                     AI draft generation events recorded:{" "}
-                    {metrics.aiDraftGenerationEventsRecorded ?? 0}
+                    {metrics.aiDraftGenerationEventsRecorded ?? metrics.aiDraftsGenerated ?? 0}
                   </p>
                 </article>
               );
