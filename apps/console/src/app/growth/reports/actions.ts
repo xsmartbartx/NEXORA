@@ -31,11 +31,15 @@ export async function createGrowthReportAction(
   formData: FormData,
 ): Promise<ReportFormState> {
   const { orgId, userId } = await requireOrg();
+  const field = (name: string, fallback = "") => {
+    const value = formData.get(name);
+    return typeof value === "string" ? value : fallback;
+  };
   const values = {
-    title: String(formData.get("title") ?? ""),
-    reportType: String(formData.get("reportType") ?? "custom"),
-    periodStart: String(formData.get("periodStart") ?? ""),
-    periodEnd: String(formData.get("periodEnd") ?? ""),
+    title: field("title"),
+    reportType: field("reportType", "custom"),
+    periodStart: field("periodStart"),
+    periodEnd: field("periodEnd"),
   };
   let reportWindow: ReportWindow;
   try {
