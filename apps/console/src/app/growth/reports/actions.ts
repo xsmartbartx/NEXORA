@@ -161,7 +161,7 @@ export async function createGrowthReportAction(
     ],
   };
 
-  const created = await db.transaction(async (tx) => {
+  await db.transaction(async (tx) => {
     const [report] = await tx
       .insert(growthReportSnapshots)
       .values({
@@ -194,7 +194,6 @@ export async function createGrowthReportAction(
       tx,
     );
 
-    return report;
   });
 
   revalidatePath("/growth");
