@@ -67,7 +67,9 @@ x-stripe-product-prices: &stripe-product-prices
   # CodeReviewer plans reuse the monthly prices CodeReviewer already sold (ADR-0015).
   # Optional: unset means no Core checkout.
   STRIPE_PRICE_ID_CODEREVIEWER_PRO: ${STRIPE_PRICE_ID_CODEREVIEWER_PRO:-}
+  STRIPE_PRICE_ID_CODEREVIEWER_PRO_YEARLY: ${STRIPE_PRICE_ID_CODEREVIEWER_PRO_YEARLY:-}
   STRIPE_PRICE_ID_CODEREVIEWER_TEAM: ${STRIPE_PRICE_ID_CODEREVIEWER_TEAM:-}
+  STRIPE_PRICE_ID_CODEREVIEWER_TEAM_YEARLY: ${STRIPE_PRICE_ID_CODEREVIEWER_TEAM_YEARLY:-}
   # OmniFlow, AUREX and Prism are billed in Core too. Optional: unset means no Core checkout
   # for that plan yet.
   STRIPE_PRICE_ID_OMNIFLOW_PRO: ${STRIPE_PRICE_ID_OMNIFLOW_PRO:-}
@@ -291,6 +293,9 @@ services:
       STRIPE_PORTAL_CONFIGURATION_ID: ${STRIPE_PORTAL_CONFIGURATION_ID:-}
       STRIPE_COUPON_BUNDLE_2: ${STRIPE_COUPON_BUNDLE_2:-}
       STRIPE_COUPON_BUNDLE_3: ${STRIPE_COUPON_BUNDLE_3:-}
+      # Anthropic key for Growth's AI content drafts (@nexora/ai-relay). Unset = the draft
+      # action answers "Upstream provider not configured" instead of calling the model.
+      GATEWAY_UPSTREAM_API_KEY: ${GATEWAY_UPSTREAM_API_KEY:-}
       NEXORA_ADMIN_EMAILS: ${NEXORA_ADMIN_EMAILS}
       NEXORA_OWNER_USER_IDS: ${NEXORA_OWNER_USER_IDS:-}
       # Signs the grant that links a CodeReviewer account to the organisation

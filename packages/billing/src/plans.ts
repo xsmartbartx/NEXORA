@@ -154,18 +154,33 @@ const neurawallPlans: Plan[] = [
 /**
  * CodeReviewer reviews GitHub pull requests with Claude; a plan is a monthly review
  * quota for the GitHub accounts linked to the organisation. Three plans reusing the
- * monthly Stripe prices CodeReviewer already sells ($39 and $149). There is no yearly
- * price, so the plans are monthly only and Console offers no yearly checkout. Access enforcement
- * stays inside CodeReviewer; Core owns the subscription and tells CodeReviewer the
- * resulting plan (see `product-sync.ts`). An unlinked GitHub account is on Free.
+ * monthly Stripe prices CodeReviewer already sells ($39 and $149), plus yearly prices
+ * of ten months ($390 and $1,490), the same convention as NeuraWall and Prism rather
+ * than the 20%-off formula. Access enforcement stays inside CodeReviewer; Core owns the
+ * subscription and tells CodeReviewer the resulting plan (see `product-sync.ts`). An
+ * unlinked GitHub account is on Free.
  */
 const codereviewerPlans: Plan[] = [
   tier("codereviewer", "free", "Free", 0, null, { "codereviewer.review": 20 }),
-  tier("codereviewer", "pro", "Pro", 3900, "CODEREVIEWER_PRO", { "codereviewer.review": 250 }),
-  tier("codereviewer", "team", "Team", 14900, "CODEREVIEWER_TEAM", {
-    "codereviewer.review": 1000,
-  }),
-].map(monthlyOnly);
+  tier(
+    "codereviewer",
+    "pro",
+    "Pro",
+    3900,
+    "CODEREVIEWER_PRO",
+    { "codereviewer.review": 250 },
+    39000,
+  ),
+  tier(
+    "codereviewer",
+    "team",
+    "Team",
+    14900,
+    "CODEREVIEWER_TEAM",
+    { "codereviewer.review": 1000 },
+    149000,
+  ),
+];
 
 /**
  * OmniFlow runs durable workflows; a plan is a monthly quota of workflow runs.

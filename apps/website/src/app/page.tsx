@@ -7,10 +7,11 @@ import {
   ListProductsRequest,
   type IconName,
 } from "@nexora/chrome";
-import { getProductPlans } from "@nexora/registry";
+import { getProductPlans, getPublicProductProofs } from "@nexora/registry";
 import { consoleKeys, gatewayDiagram, platform, vigiloReport } from "@/components/art/svg-art";
 import { SvgArtwork } from "@/components/art/svg-artwork";
 import { ProductFamily } from "@/components/product-family";
+import { ProductProofGrid, proofEntries, totalTestsPassing } from "@/components/product-proof";
 import { chromeConfig } from "@/lib/chrome-config";
 import { countWord, hostOf } from "@/lib/format";
 
@@ -92,6 +93,7 @@ export default function Home() {
   const bySlug = (slug: string) => products.find((product) => product.slug === slug);
   const vigilo = bySlug("vigilo");
   const gateway = bySlug("gateway");
+  const proofs = proofEntries(products, getPublicProductProofs());
   const allBeta = products.length > 0 && products.every((product) => product.lifecycle === "beta");
 
   return (
@@ -142,6 +144,33 @@ export default function Home() {
           <ProductFamily categories={model.categories} />
         </div>
       </section>
+
+      {/* Proof: measured results, not claims */}
+      {proofs.length > 0 ? (
+        <section className="section" data-nx-surface="light" aria-labelledby="proof-title">
+          <div className="nx-container">
+            <div className="section-head">
+              <p className="t-eyebrow">Proven, not promised</p>
+              <h2 className="t-headline" id="proof-title">
+                Measured, with the limits stated.
+              </h2>
+              <p className="t-lead">
+                {new Intl.NumberFormat("en-US").format(totalTestsPassing(proofs))} automated tests
+                pass across {proofs.length} products, and{" "}
+                {proofs.filter(({ proof }) => proof.kind === "benchmark").length} of them also have
+                effectiveness benchmarks. Every figure links to how it was measured and what it does
+                not show.
+              </p>
+            </div>
+            <ProductProofGrid entries={proofs} variant="summary" />
+            <div className="links-row">
+              <Link className="link-more" href="/proof">
+                See every result, method and limit
+              </Link>
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       {/* Featured product A */}
       {vigilo ? (
