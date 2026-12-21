@@ -17,7 +17,7 @@ import {
   growthLeadTouchpoints,
   growthProductProfiles,
 } from "@nexora/database";
-import { logEvent } from "@nexora/telemetry";
+import { logEvent, logEventWithExecutor } from "@nexora/telemetry";
 import { getProductBySlug } from "@nexora/registry";
 
 function isUuid(value: string): boolean {
@@ -799,16 +799,20 @@ export async function generateGrowthContentDraft(formData: FormData): Promise<vo
       .returning({ id: growthContentVersions.id });
 
     if (!version) throw new Error("Content version could not be created");
-    return { itemId: item.id, versionId: version.id };
-  });
 
-  await logEvent({
-    orgId,
-    actorId: userId,
-    action: "console.growth.content.ai_draft_generated",
-    resourceType: "growth_content_item",
-    resourceId: created.itemId,
-    metadata: { versionId: created.versionId, channel, contentType },
+    await logEventWithExecutor(
+      {
+        orgId,
+        actorId: userId,
+        action: "console.growth.content.ai_draft_generated",
+        resourceType: "growth_content_item",
+        resourceId: item.id,
+        metadata: { versionId: version.id, channel, contentType },
+      },
+      tx,
+    );
+
+    return { itemId: item.id, versionId: version.id };
   });
 
   revalidatePath("/growth");
