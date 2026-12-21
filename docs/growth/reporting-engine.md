@@ -6,7 +6,7 @@
 
 - Manual weekly, monthly and custom-period report generation.
 - Aggregate counts for campaigns, content, approvals, leads, experiments and recorded AI draft-generation audit events.
-- Immutable organisation-scoped JSONB snapshots with schema version and creator metadata.
+- Immutable organisation-scoped JSONB snapshots with schema version and creator metadata; the revised audit-backed metric uses snapshot schema v2.
 - Authenticated JSON and CSV exports.
 - Audit event for each snapshot, committed atomically with the snapshot.
 - No lead contact details or other direct identifiers in report payloads.
