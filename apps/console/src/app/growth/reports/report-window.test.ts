@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { parseReportWindow, parseUtcDate, ReportValidationError } from "./report-window";
+import {
+  parseReportWindow,
+  parseRetentionDays,
+  parseUtcDate,
+  ReportValidationError,
+} from "./report-window";
 
 const base = {
   title: "Weekly Growth Report",
@@ -112,5 +117,17 @@ describe("ReportValidationError", () => {
       ReportValidationError,
     );
     expect(() => parseUtcDate("nope", "Start date")).toThrow(ReportValidationError);
+  });
+});
+
+describe("parseRetentionDays", () => {
+  it("reads the choices Console offers; empty keeps reports for good", () => {
+    expect(parseRetentionDays("")).toBeNull();
+    expect(parseRetentionDays("90")).toBe(90);
+  });
+
+  // A missing field must never read as a retention: it would delete reports.
+  it.each([null, undefined, "0", "1", "-90", "abc", "90.5"])("refuses %j", (value) => {
+    expect(() => parseRetentionDays(value)).toThrow(ReportValidationError);
   });
 });

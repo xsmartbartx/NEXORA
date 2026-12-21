@@ -1,0 +1,63 @@
+# Growth automation: scheduled reports, email, n8n and CRM
+
+Console runs one background worker (`apps/console/src/lib/growth/worker.ts`). Every five minutes it
+creates due reports, sends their emails, sends events to the automation webhook and applies report
+retention. Everything it does is claimed in Postgres first, so a restart or a second Console process
+neither loses work nor repeats it. `GROWTH_WORKER_INTERVAL_MINUTES=0` switches it off.
+
+It publishes no content and emails no leads. Both still need a person's approval (ADR-0014).
+
+## Scheduled reports
+
+An organisation admin switches on weekly or monthly reports on **Growth → Reports**. A week is Monday
+to Sunday and a month a calendar month, both in UTC. The report is the same immutable snapshot the form
+makes. After an outage the latest period is reported, not every missed one.
+
+Admins also choose how long reports are kept (for good by default). Snapshots still cannot be changed,
+and can be deleted only by that retention or by closing the organisation: the database trigger requires
+the transaction to say so (`set local nexora.growth_report_purge = 'on'`, migration 0020).
+
+## Report emails
+
+Off until both values are set in `infrastructure/docker/.env.prod`:
+
+| Variable                | Value                                                                           |
+| ----------------------- | ------------------------------------------------------------------------------- |
+| `POSTMARK_SERVER_TOKEN` | Server API token of the Postmark server that sends NEXORA's transactional email |
+| `GROWTH_EMAIL_FROM`     | Sender confirmed in Postmark, e.g. `NEXORA <reports@onenexora.com>`             |
+
+Each member switches the emails on for themselves. No address is stored: the worker reads the verified
+primary address from Clerk when sending, and only for someone who is still a member. A failed email is
+tried six times over about five hours. `growth_report_deliveries` has each email's status.
+
+## n8n and a CRM
+
+One organisation's leads and reports can go to one webhook. Set all three values:
+
+| Variable                | Value                                                                                                       |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `GROWTH_WEBHOOK_URL`    | The n8n **Production URL** of a Webhook node. HTTPS, or HTTP to a host on the same Docker network           |
+| `GROWTH_WEBHOOK_TOKEN`  | A random value: `openssl rand -hex 32`                                                                      |
+| `GROWTH_WEBHOOK_ORG_ID` | The Clerk organisation (`org_…`) whose events are sent. Other organisations' data never goes to the webhook |
+
+In n8n: add a **Webhook** node (POST), set _Authentication_ to _Header Auth_ with the name
+`Authorization` and the value `Bearer <GROWTH_WEBHOOK_TOKEN>`, and after it the CRM's node (HubSpot,
+Pipedrive, Salesforce…) with "create or update contact", matched by email. Activate the workflow, then
+use **Growth → Integrations → Send test event** and check that it says Delivered.
+
+```json
+{
+  "id": "5b0c…",
+  "event": "lead.created",
+  "occurredAt": "2026-12-21T22:00:00.000Z",
+  "organizationId": "org_…",
+  "data": { "email": "…", "name": "…", "company": "…", "stage": "new", "consentStatus": "granted" }
+}
+```
+
+Events are `lead.created`, `lead.updated` (the stage changed), `report.created` and `test`. `data` is
+the record as it is when sent. The same `id` can arrive twice if an answer was lost, so match on it or
+on the email. An event is tried five times over about two and a half hours, then waits for **Send
+again**. `growth_workflow_runs` has each event's status, without contact details.
+
+A workflow must not email a lead unless `consentStatus` is `granted` or `not_required`.

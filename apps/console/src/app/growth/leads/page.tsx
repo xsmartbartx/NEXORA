@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { requireOrg } from "@nexora/auth/server";
 import {
   createGrowthLeadFromForm,
@@ -22,7 +23,11 @@ export default async function GrowthLeadsPage() {
       <h1 className="mt-2 text-3xl font-semibold tracking-tight">Acquisition & leads</h1>
       <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
         Internal lead register with first-touch UTM context and consent provenance. This is not a
-        public intake endpoint and does not send email or synchronise a CRM.
+        public intake endpoint and never emails a lead. If an automation is connected on{" "}
+        <Link href="/growth/integrations" className="text-link hover:underline">
+          Integrations
+        </Link>
+        , new leads and stage changes are sent to it.
       </p>
 
       <section className="mt-8 rounded-xl border border-border bg-card p-6">

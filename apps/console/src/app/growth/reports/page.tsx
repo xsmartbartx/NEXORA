@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { requireOrg } from "@nexora/auth/server";
 import { listGrowthReportSnapshots } from "./actions";
+import { ReportAutomation } from "./report-automation";
 import { ReportForm } from "./report-form";
 
 export const metadata: Metadata = {
@@ -38,6 +39,8 @@ export default async function GrowthReportsPage() {
         </p>
         <ReportForm defaultStart={defaultStart} defaultEnd={defaultEnd} />
       </section>
+
+      <ReportAutomation />
 
       <section className="mt-8">
         <div className="flex items-center justify-between gap-3">

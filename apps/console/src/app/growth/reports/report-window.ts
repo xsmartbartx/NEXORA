@@ -110,3 +110,16 @@ export function parseReportWindow(input: ReportWindowInput): ReportWindow {
     periodDays,
   };
 }
+
+/** Report retention offered in Console, in days; null keeps reports for good. */
+export const RETENTION_CHOICES = [null, 90, 180, 365, 730] as const;
+
+/** Reads the retention field ("" keeps everything), refusing a value Console does not offer. */
+export function parseRetentionDays(value: unknown): number | null {
+  const days = value === "" ? null : Number(value);
+  const choice = RETENTION_CHOICES.find((offered) => offered === days);
+  if (value === null || choice === undefined) {
+    throw new ReportValidationError("Unsupported report retention");
+  }
+  return choice;
+}

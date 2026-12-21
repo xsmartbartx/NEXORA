@@ -20,6 +20,7 @@ import {
 import { logEvent, logEventWithExecutor } from "@nexora/telemetry";
 import { getProductBySlug } from "@nexora/registry";
 import { isEmailAddress } from "@/lib/email";
+import { queueGrowthEvent } from "@/lib/growth/events";
 
 function isUuid(value: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
@@ -1033,6 +1034,13 @@ export async function createGrowthLeadFromForm(formData: FormData): Promise<void
       utmTerm,
       idempotencyKey: idempotencyKey ? `${idempotencyKey}:lead_created` : null,
     });
+    await queueGrowthEvent(tx, {
+      orgId,
+      event: "lead.created",
+      resourceId: lead.id,
+      actorId: userId,
+      trigger: "manual",
+    });
     return { leadId: lead.id, created: true };
   });
 
@@ -1064,11 +1072,23 @@ export async function updateGrowthLeadStageFromForm(formData: FormData): Promise
     throw new Error("Unsupported lead stage");
   }
 
-  const [updated] = await db
-    .update(growthLeads)
-    .set({ stage, updatedAt: new Date() })
-    .where(and(eq(growthLeads.id, leadId), eq(growthLeads.orgId, orgId)))
-    .returning({ id: growthLeads.id, stage: growthLeads.stage });
+  const updated = await db.transaction(async (tx) => {
+    const [lead] = await tx
+      .update(growthLeads)
+      .set({ stage, updatedAt: new Date() })
+      .where(and(eq(growthLeads.id, leadId), eq(growthLeads.orgId, orgId)))
+      .returning({ id: growthLeads.id, stage: growthLeads.stage });
+    if (lead) {
+      await queueGrowthEvent(tx, {
+        orgId,
+        event: "lead.updated",
+        resourceId: lead.id,
+        actorId: userId,
+        trigger: "manual",
+      });
+    }
+    return lead;
+  });
 
   if (!updated) throw new Error("Lead not found in this organisation");
 
