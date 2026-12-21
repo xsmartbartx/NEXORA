@@ -28,7 +28,7 @@ vi.mock("@nexora/database", async () => {
   };
 });
 
-import { countOrgEventsByDay, startOfCurrentBillingPeriod } from "./index";
+import { countOrgEventsByDay, logEventWithExecutor, startOfCurrentBillingPeriod } from "./index";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -61,5 +61,37 @@ describe("countOrgEventsByDay", () => {
     await countOrgEventsByDay("org_1", "sentinel.scan.completed", new Date());
     const { sql } = new PgDialect().sqlToQuery(captured.groupBy!);
     expect(sql).toBe(`date_trunc('day', "audit_events"."created_at" AT TIME ZONE 'UTC')`);
+  });
+});
+
+
+describe("logEventWithExecutor", () => {
+  it("writes audit data through the supplied transaction executor", async () => {
+    const values = vi.fn().mockResolvedValue(undefined);
+    const insert = vi.fn().mockReturnValue({ values });
+    const executor = { insert } as unknown as Parameters<typeof logEventWithExecutor>[1];
+
+    await logEventWithExecutor(
+      {
+        orgId: "org_test",
+        actorId: "user_test",
+        action: "console.growth.report.snapshot_created",
+        resourceType: "growth_report_snapshot",
+        resourceId: "3f2b8c1e-9a4d-4b6e-8f10-2c3d4e5f6a7b",
+        metadata: { reportType: "weekly_growth" },
+      },
+      executor,
+    );
+
+    expect(insert).toHaveBeenCalledWith((await import("@nexora/database")).auditEvents);
+    expect(values).toHaveBeenCalledWith({
+      orgId: "org_test",
+      actorId: "user_test",
+      action: "console.growth.report.snapshot_created",
+      resourceType: "growth_report_snapshot",
+      resourceId: "3f2b8c1e-9a4d-4b6e-8f10-2c3d4e5f6a7b",
+      outcome: "success",
+      metadata: { reportType: "weekly_growth" },
+    });
   });
 });
