@@ -19,6 +19,7 @@ import {
 } from "@nexora/database";
 import { logEvent, logEventWithExecutor } from "@nexora/telemetry";
 import { getProductBySlug } from "@nexora/registry";
+import { isEmailAddress } from "@/lib/email";
 
 function isUuid(value: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
@@ -938,7 +939,7 @@ export async function listGrowthLeads() {
 export async function createGrowthLeadFromForm(formData: FormData): Promise<void> {
   const { orgId, userId } = await requireOrg();
   const email = requiredText(formData.get("email"), "Email", 254).toLowerCase();
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+  if (!isEmailAddress(email)) {
     throw new Error("Enter a valid email address");
   }
 
