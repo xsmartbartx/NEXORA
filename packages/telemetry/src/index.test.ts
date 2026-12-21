@@ -28,7 +28,11 @@ vi.mock("@nexora/database", async () => {
   };
 });
 
-import { countOrgEventsByDay, logEventWithExecutor, startOfCurrentBillingPeriod } from "./index";
+import {
+  countOrgEventsByDay,
+  logEventWithExecutor,
+  startOfCurrentBillingPeriod,
+} from "./index";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -63,7 +67,6 @@ describe("countOrgEventsByDay", () => {
     expect(sql).toBe(`date_trunc('day', "audit_events"."created_at" AT TIME ZONE 'UTC')`);
   });
 });
-
 
 describe("logEventWithExecutor", () => {
   it("writes audit data through the supplied transaction executor", async () => {
