@@ -193,7 +193,6 @@ export async function createGrowthReportAction(
       },
       tx,
     );
-
   });
 
   revalidatePath("/growth");
