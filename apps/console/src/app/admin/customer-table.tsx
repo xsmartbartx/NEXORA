@@ -70,7 +70,10 @@ export function CustomerTable({ customers }: { customers: CustomerSummary[] }) {
                 <p className="mt-0.5 font-mono text-xs text-muted-foreground">
                   {customer.slug} · {customer.membersCount}{" "}
                   {customer.membersCount === 1 ? "member" : "members"} · joined{" "}
-                  {customer.createdAt.toLocaleDateString()}
+                  {customer.createdAt.toLocaleDateString("en-GB", {
+                    dateStyle: "medium",
+                    timeZone: "UTC",
+                  })}
                 </p>
               </div>
 

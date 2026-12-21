@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { requireAdmin } from "@nexora/auth/server";
 import { collect, collectDeployments, type MainChecks } from "@nexora/admin";
+import { Page, PageHeader } from "@nexora/ui";
 import { AdminNav } from "../admin-nav";
 import { ago } from "../control-center/format";
 import { Dot, Section, TileBody, type Tone } from "../control-center/panels";
@@ -31,14 +32,18 @@ export default async function DeploymentsPage() {
   const deployments = await collect(collectDeployments, 20_000);
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-12">
-      <span className="text-sm font-medium text-warning">NEXORA Staff</span>
-      <h1 className="mt-2 text-3xl font-semibold tracking-tight">Deployments</h1>
-      <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-        What has been merged and released on each repository, and whether its main branch is green.
-        This is the state of the code, not of the server: a deploy to production is a separate
-        manual step, so a merge here is not necessarily live yet.
-      </p>
+    <Page>
+      <PageHeader
+        eyebrow="NEXORA Staff"
+        title="Deployments"
+        description={
+          <>
+            What has been merged and released on each repository, and whether its main branch is
+            green. This is the state of the code, not of the server: a deploy to production is a
+            separate manual step, so a merge here is not necessarily live yet.
+          </>
+        }
+      />
       <AdminNav current="/admin/deployments" />
 
       <TileBody tile={deployments} label="Deployments">
@@ -90,6 +95,6 @@ export default async function DeploymentsPage() {
           </>
         )}
       </TileBody>
-    </div>
+    </Page>
   );
 }

@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { categoryLabels, getAllProducts } from "@nexora/registry";
-import { platformLinks } from "@nexora/shell";
 import { requireOrg } from "@nexora/auth/server";
+import { buttonVariants, Page, PageHeader } from "@nexora/ui";
+import { ProductCard } from "@/components/product-card";
 import { LifecycleBadge } from "./lifecycle-badge";
 
 export const metadata: Metadata = {
@@ -11,43 +12,34 @@ export const metadata: Metadata = {
 
 export default async function ConsoleProductsPage() {
   await requireOrg();
-  const products = getAllProducts();
-  const links = platformLinks();
+  // Categories in the registry's own order, each with its products.
+  const byCategory = Map.groupBy(getAllProducts(), (product) => product.category);
 
   return (
-    <div className="mx-auto max-w-5xl px-6 py-12">
-      <span className="text-sm font-medium text-link">Console</span>
-      <h1 className="mt-2 text-3xl font-semibold tracking-tight">Products</h1>
-      <p className="mt-2 max-w-2xl text-muted-foreground">
-        Every NEXORA product tile, driven by the same registry as the public catalogue. See{" "}
-        <Link href="/billing" className="text-link hover:underline">
-          Billing
-        </Link>{" "}
-        for your plan&rsquo;s limits and{" "}
-        <Link href="/analytics" className="text-link hover:underline">
-          Analytics
-        </Link>{" "}
-        for usage per product.
-      </p>
-
-      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {products.map((product) => (
-          <a
-            key={product.id}
-            href={`${links.website}/products/${product.slug}`}
-            className="flex flex-col gap-3 rounded-xl border border-border bg-card p-6 transition-colors hover:border-primary/50"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-xs font-medium text-link">{categoryLabels[product.category]}</p>
-                <h2 className="mt-1 text-lg font-semibold">{product.short_name}</h2>
-              </div>
-              <LifecycleBadge lifecycle={product.lifecycle} />
-            </div>
-            <p className="text-sm text-muted-foreground">{product.tagline}</p>
-          </a>
-        ))}
-      </div>
-    </div>
+    <Page>
+      <PageHeader
+        title="Products"
+        description="Every NEXORA product, what it does and where to open it."
+        actions={
+          <Link href="/billing" className={buttonVariants({ variant: "secondary", size: "sm" })}>
+            Plans and limits
+          </Link>
+        }
+      />
+      {[...byCategory].map(([category, products]) => (
+        <section key={category} className="mt-10 first-of-type:mt-8">
+          <h2 className="text-base font-semibold">{categoryLabels[category]}</h2>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {products.map((product) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                badge={<LifecycleBadge lifecycle={product.lifecycle} />}
+              />
+            ))}
+          </div>
+        </section>
+      ))}
+    </Page>
   );
 }

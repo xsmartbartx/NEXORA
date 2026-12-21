@@ -8,6 +8,7 @@ import {
   collectStripeEndpoints,
   collectVigiloSync,
 } from "@nexora/admin";
+import { Page, PageHeader } from "@nexora/ui";
 import { AdminNav } from "../admin-nav";
 import { ago } from "../control-center/format";
 import { Dot, Section, Stat, TileBody } from "../control-center/panels";
@@ -28,15 +29,19 @@ export default async function WebhooksPage() {
   ]);
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-12">
-      <span className="text-sm font-medium text-warning">NEXORA Staff</span>
-      <h1 className="mt-2 text-3xl font-semibold tracking-tight">Webhooks</h1>
-      <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-        Billing depends on Stripe reaching NEXORA, and on NEXORA telling Vigilo about plan changes.
-        Stripe silently disables an endpoint after repeated failures, so a disabled endpoint is the
-        thing to catch here. Clerk deliveries are not shown: Clerk exposes them only in its own
-        dashboard under Webhooks.
-      </p>
+    <Page>
+      <PageHeader
+        eyebrow="NEXORA Staff"
+        title="Webhooks"
+        description={
+          <>
+            Billing depends on Stripe reaching NEXORA, and on NEXORA telling Vigilo about plan
+            changes. Stripe silently disables an endpoint after repeated failures, so a disabled
+            endpoint is the thing to catch here. Clerk deliveries are not shown: Clerk exposes them
+            only in its own dashboard under Webhooks.
+          </>
+        }
+      />
       <AdminNav current="/admin/webhooks" />
 
       <Section title="Stripe endpoints">
@@ -187,6 +192,6 @@ export default async function WebhooksPage() {
           )}
         </TileBody>
       </Section>
-    </div>
+    </Page>
   );
 }

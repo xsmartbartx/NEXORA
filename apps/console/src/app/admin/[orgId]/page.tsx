@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { requireAdmin } from "@nexora/auth/server";
 import { getCustomer } from "@nexora/admin";
-import { Badge } from "@nexora/ui";
+import { Badge, Page, PageHeader } from "@nexora/ui";
+import { ActivityList } from "@/components/activity-list";
 import { ProductControl } from "./product-control";
 
 export const metadata: Metadata = {
@@ -18,26 +19,26 @@ export default async function AdminCustomerPage({ params }: PageProps<"/admin/[o
   if (!customer) notFound();
 
   return (
-    <div className="mx-auto max-w-4xl px-6 py-12">
+    <Page>
       <Link href="/admin" className="text-sm text-link hover:underline">
         ← All customers
       </Link>
 
-      <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <span className="text-sm font-medium text-warning">NEXORA Staff</span>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight">{customer.name}</h1>
-          <p className="mt-1 font-mono text-sm text-muted-foreground">
-            {customer.orgId} · {customer.slug}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {customer.products.map((usage) => (
+      <div className="mt-4">
+        <PageHeader
+          eyebrow="NEXORA Staff"
+          title={customer.name}
+          description={
+            <span className="font-mono">
+              {customer.orgId} · {customer.slug}
+            </span>
+          }
+          actions={customer.products.map((usage) => (
             <Badge key={usage.product.slug} variant="brand">
               {usage.product.name}: {usage.plan.name}
             </Badge>
           ))}
-        </div>
+        />
       </div>
 
       {(() => {
@@ -57,7 +58,7 @@ export default async function AdminCustomerPage({ params }: PageProps<"/admin/[o
       })()}
 
       <div className="mt-10">
-        <h2 className="text-lg font-semibold">Product access</h2>
+        <h2 className="text-base font-semibold">Product access</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           Independent of plan — suspending here blocks the product even if the customer&rsquo;s plan
           would otherwise allow it.
@@ -75,8 +76,8 @@ export default async function AdminCustomerPage({ params }: PageProps<"/admin/[o
       </div>
 
       <div className="mt-10">
-        <h2 className="text-lg font-semibold">Members ({customer.members.length})</h2>
-        <div className="mt-4 flex flex-col divide-y divide-border rounded-xl border border-border">
+        <h2 className="text-base font-semibold">Members ({customer.members.length})</h2>
+        <div className="mt-4 flex flex-col divide-y divide-border rounded-xl border border-border bg-card">
           {customer.members.map((member) => (
             <div key={member.userId} className="flex items-center justify-between gap-4 p-4">
               <div>
@@ -95,32 +96,11 @@ export default async function AdminCustomerPage({ params }: PageProps<"/admin/[o
       </div>
 
       <div className="mt-10">
-        <h2 className="text-lg font-semibold">Recent activity</h2>
-        <div className="mt-4 flex flex-col divide-y divide-border rounded-xl border border-border">
-          {customer.recentEvents.map((event) => (
-            <div key={event.id} className="flex items-center justify-between gap-4 p-4">
-              <div>
-                <p className="font-mono text-sm">{event.action}</p>
-                {event.resourceType ? (
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    {event.resourceType}
-                    {event.resourceId ? ` · ${event.resourceId}` : ""}
-                  </p>
-                ) : null}
-              </div>
-              <time
-                className="shrink-0 text-xs text-muted-foreground"
-                dateTime={event.createdAt.toISOString()}
-              >
-                {event.createdAt.toLocaleString()}
-              </time>
-            </div>
-          ))}
-          {customer.recentEvents.length === 0 ? (
-            <p className="p-4 text-sm text-muted-foreground">No activity yet.</p>
-          ) : null}
+        <h2 className="text-base font-semibold">Recent activity</h2>
+        <div className="mt-4">
+          <ActivityList events={customer.recentEvents} empty="No activity yet." />
         </div>
       </div>
-    </div>
+    </Page>
   );
 }

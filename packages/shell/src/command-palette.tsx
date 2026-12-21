@@ -4,7 +4,7 @@ import { getPublicProducts, lifecycleLabels } from "@nexora/registry";
 import { cn } from "@nexora/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { platformLinks } from "./platform-links";
-import type { ShellNavItem } from "./app-shell";
+import type { ShellNavItem } from "./nav";
 
 export const COMMAND_PALETTE_OPEN_EVENT = "nexora:open-command-palette";
 

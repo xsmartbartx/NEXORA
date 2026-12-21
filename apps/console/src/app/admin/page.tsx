@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { requireAdmin } from "@nexora/auth/server";
 import { listCustomers } from "@nexora/admin";
+import { Page, PageHeader } from "@nexora/ui";
 import { AdminNav } from "./admin-nav";
 import { CustomerTable } from "./customer-table";
 
@@ -20,15 +21,20 @@ export default async function AdminCustomersPage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-12">
-      <span className="text-sm font-medium text-warning">NEXORA Staff</span>
-      <h1 className="mt-2 text-3xl font-semibold tracking-tight">Customers</h1>
+    <Page>
+      <PageHeader
+        eyebrow="NEXORA Staff"
+        title="Customers"
+        description={
+          <>
+            Every organisation on the platform, its plan, and this period&rsquo;s usage per product.
+            Suspending a product here is independent of billing — it&rsquo;s a second gate ahead of
+            plan limits, for when access needs to stop regardless of what the customer is paying
+            for.
+          </>
+        }
+      />
       <AdminNav current="/admin" />
-      <p className="mt-2 max-w-2xl text-muted-foreground">
-        Every organisation on the platform, its plan, and this period&rsquo;s usage per product.
-        Suspending a product here is independent of billing — it&rsquo;s a second gate ahead of plan
-        limits, for when access needs to stop regardless of what the customer is paying for.
-      </p>
 
       <div className="mt-8">
         {dbError ? (
@@ -43,6 +49,6 @@ export default async function AdminCustomersPage() {
           </div>
         )}
       </div>
-    </div>
+    </Page>
   );
 }

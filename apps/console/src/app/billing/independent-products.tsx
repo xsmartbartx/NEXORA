@@ -15,7 +15,7 @@ const codereviewerUrl =
 export function IndependentProducts() {
   return (
     <div>
-      <h2 className="text-xl font-semibold">Linking products</h2>
+      <h2 className="text-base font-semibold">Linking products</h2>
       <p className="mt-1 text-sm text-muted-foreground">
         A plan bought above reaches these products once they are linked to this organisation.
         Unlinked, they run on their free plan.

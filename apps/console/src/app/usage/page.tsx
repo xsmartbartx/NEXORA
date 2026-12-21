@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { requireOrg } from "@nexora/auth/server";
 import { listOrgEvents } from "@nexora/telemetry";
-import { Alert } from "@nexora/ui";
+import { Alert, Page, PageHeader } from "@nexora/ui";
 import { getLinegistUsage } from "../../lib/linegist-usage";
 import { EventFilter } from "./event-filter";
 
@@ -18,19 +18,19 @@ export default async function UsagePage() {
     events = await listOrgEvents(orgId);
   } catch {
     // Same placeholder-DATABASE_URL degrade as the API Keys page.
-    dbError = "Database not reachable. Set DATABASE_URL to a real Postgres instance to see usage.";
+    dbError = "Usage can’t be loaded right now. Try again in a minute.";
   }
 
   const linegist = await getLinegistUsage(orgId);
 
   return (
-    <div className="mx-auto max-w-3xl px-6 py-12">
-      <span className="text-sm font-medium text-link">Usage</span>
-      <h1 className="mt-2 text-3xl font-semibold tracking-tight">Usage</h1>
-      <p className="mt-2 max-w-xl text-muted-foreground">
-        Every event your organisation&rsquo;s products and API keys have emitted (C-EVENT, §4.2) —
-        scoped to this organisation only.
-      </p>
+    <Page>
+      <PageHeader
+        title="Usage"
+        description={
+          <>Everything your organisation’s products and API keys have recorded, newest first.</>
+        }
+      />
 
       {linegist.status !== "not_configured" && (
         <section className="mt-8 rounded-xl border border-border bg-card p-6">
@@ -67,6 +67,6 @@ export default async function UsagePage() {
           </Alert>
         )}
       </div>
-    </div>
+    </Page>
   );
 }

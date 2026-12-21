@@ -3,7 +3,7 @@ import Link from "next/link";
 import { and, eq, isNull } from "drizzle-orm";
 import { clerkClient, currentUser, requireOrg } from "@nexora/auth/server";
 import { apiKeys, db } from "@nexora/database";
-import { Alert, Badge, Card } from "@nexora/ui";
+import { Alert, Badge, Card, Page, PageHeader } from "@nexora/ui";
 
 export const metadata: Metadata = {
   title: "Security",
@@ -64,12 +64,11 @@ export default async function SecurityPage() {
   const mfaEnabled = user?.twoFactorEnabled ?? false;
 
   return (
-    <div className="mx-auto max-w-3xl px-6 py-12">
-      <span className="text-sm font-medium text-link">Console</span>
-      <h1 className="mt-2 text-3xl font-semibold tracking-tight">Security</h1>
-      <p className="mt-2 max-w-xl text-muted-foreground">
-        A snapshot of your account and organisation&rsquo;s security posture.
-      </p>
+    <Page>
+      <PageHeader
+        title="Security"
+        description={<>A snapshot of your account and organisation&rsquo;s security posture.</>}
+      />
 
       <div className="mt-8 grid gap-6 sm:grid-cols-2">
         <Card>
@@ -119,6 +118,6 @@ export default async function SecurityPage() {
           .
         </Alert>
       ) : null}
-    </div>
+    </Page>
   );
 }
