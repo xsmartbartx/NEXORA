@@ -14,7 +14,18 @@ export interface LogEventInput {
 
 /** C-EVENT: the one path products use to report usage and audit events to Core (§4.2). */
 export async function logEvent(input: LogEventInput): Promise<void> {
-  await db.insert(auditEvents).values({
+  await logEventWithExecutor(input, db);
+}
+
+/**
+ * Write an audit event through the caller's database executor. Passing a
+ * transaction keeps the domain mutation and its audit record atomic.
+ */
+export async function logEventWithExecutor(
+  input: LogEventInput,
+  executor: Pick<typeof db, "insert">,
+): Promise<void> {
+  await executor.insert(auditEvents).values({
     orgId: input.orgId,
     actorId: input.actorId,
     action: input.action,

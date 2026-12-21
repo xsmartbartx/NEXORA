@@ -12,7 +12,7 @@ import {
   growthLeads,
   growthReportSnapshots,
 } from "@nexora/database";
-import { logEvent } from "@nexora/telemetry";
+import { logEventWithExecutor } from "@nexora/telemetry";
 import { revalidatePath } from "next/cache";
 import {
   parseReportWindow,
@@ -126,7 +126,7 @@ export async function createGrowthReportAction(
 
   const sum = (rows: { total: number }[]) => rows.reduce((value, row) => value + row.total, 0);
   const snapshot = {
-    schemaVersion: 1,
+    schemaVersion: 2,
     generatedAt: new Date().toISOString(),
     period: {
       start: periodStart.toISOString(),
@@ -140,7 +140,7 @@ export async function createGrowthReportAction(
       approvals: { total: sum(approvals), byStatus: approvals },
       leads: { total: sum(leads), byStage: leads },
       experiments: { total: sum(experiments), byStatus: experiments },
-      aiDraftsGenerated: aiDrafts[0]?.total ?? 0,
+      aiDraftGenerationEventsRecorded: aiDrafts[0]?.total ?? 0,
     },
     sourceCoverage: {
       operationalDatabase: "available",
@@ -156,37 +156,43 @@ export async function createGrowthReportAction(
       "Campaign, content, lead and experiment breakdowns show current states of records created in the period, not historical state transitions.",
       "Revenue, CAC, conversion, activation and retention are omitted until trusted source mappings are configured.",
       "Lead names, email addresses and company details are excluded from report snapshots.",
-      "AI drafts generated is counted from audit events; a draft whose audit event failed to write is not counted.",
+      "AI draft generation events are counted from audit records, not inferred from content rows.",
+      "Drafts created before content creation and its audit event became atomic may be undercounted.",
     ],
   };
 
-  const [created] = await db
-    .insert(growthReportSnapshots)
-    .values({
-      orgId,
-      title,
-      reportType,
-      periodStart,
-      periodEnd: periodEndInclusive,
-      snapshot,
-      schemaVersion: 1,
-      createdBy: userId,
-    })
-    .returning({ id: growthReportSnapshots.id });
+  await db.transaction(async (tx) => {
+    const [report] = await tx
+      .insert(growthReportSnapshots)
+      .values({
+        orgId,
+        title,
+        reportType,
+        periodStart,
+        periodEnd: periodEndInclusive,
+        snapshot,
+        schemaVersion: 2,
+        createdBy: userId,
+      })
+      .returning({ id: growthReportSnapshots.id });
 
-  if (!created) throw new Error("Report snapshot could not be created");
+    if (!report) throw new Error("Report snapshot could not be created");
 
-  await logEvent({
-    orgId,
-    actorId: userId,
-    action: "console.growth.report.snapshot_created",
-    resourceType: "growth_report_snapshot",
-    resourceId: created.id,
-    metadata: {
-      reportType,
-      periodStart: periodStart.toISOString(),
-      periodEnd: periodEndInclusive.toISOString(),
-    },
+    await logEventWithExecutor(
+      {
+        orgId,
+        actorId: userId,
+        action: "console.growth.report.snapshot_created",
+        resourceType: "growth_report_snapshot",
+        resourceId: report.id,
+        metadata: {
+          reportType,
+          periodStart: periodStart.toISOString(),
+          periodEnd: periodEndInclusive.toISOString(),
+        },
+      },
+      tx,
+    );
   });
 
   revalidatePath("/growth");

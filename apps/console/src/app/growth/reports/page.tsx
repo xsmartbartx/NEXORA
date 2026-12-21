@@ -59,6 +59,8 @@ export default async function GrowthReportsPage() {
                   approvals?: { total?: number };
                   leads?: { total?: number };
                   experiments?: { total?: number };
+                  aiDraftGenerationEventsRecorded?: number;
+                  /** Legacy snapshots used this key before the metric was renamed. */
                   aiDraftsGenerated?: number;
                 };
               };
@@ -104,7 +106,8 @@ export default async function GrowthReportsPage() {
                     )}
                   </div>
                   <p className="mt-3 text-xs text-muted-foreground">
-                    AI drafts generated: {metrics.aiDraftsGenerated ?? 0}
+                    AI draft generation events recorded:{" "}
+                    {metrics.aiDraftGenerationEventsRecorded ?? metrics.aiDraftsGenerated ?? 0}
                   </p>
                 </article>
               );
