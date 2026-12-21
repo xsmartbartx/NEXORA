@@ -1,33 +1,18 @@
 import { and, eq } from "drizzle-orm";
 import { requireOrg } from "@nexora/auth/server";
 import { db, growthReportSnapshots } from "@nexora/database";
-
-function csvCell(value: unknown): string {
-  const text = typeof value === "string" ? value : JSON.stringify(value);
-  return `"${String(text ?? "").replaceAll('"', '""')}"`;
-}
-
-function flatten(value: unknown, prefix = "", rows: [string, unknown][] = []): [string, unknown][] {
-  if (value && typeof value === "object" && !Array.isArray(value)) {
-    for (const [key, child] of Object.entries(value)) {
-      flatten(child, prefix ? `${prefix}.${key}` : key, rows);
-    }
-  } else {
-    rows.push([prefix, value]);
-  }
-  return rows;
-}
+import { isReportId, parseExportFormat, snapshotToCsv } from "../../report-export";
 
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   const { orgId } = await requireOrg();
   const { id } = await context.params;
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+  if (!isReportId(id)) {
     return Response.json({ error: "Report not found" }, { status: 404 });
   }
 
   const url = new URL(request.url);
-  const format = url.searchParams.get("format") ?? "json";
-  if (format !== "json" && format !== "csv") {
+  const format = parseExportFormat(url.searchParams.get("format"));
+  if (!format) {
     return Response.json({ error: "Unsupported export format" }, { status: 400 });
   }
 
@@ -75,9 +60,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     );
   }
 
-  const csv = [["metric", "value"], ...flatten(report.snapshot)]
-    .map((row) => row.map(csvCell).join(","))
-    .join("\r\n");
+  const csv = snapshotToCsv(report.snapshot);
   return new Response(csv, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",

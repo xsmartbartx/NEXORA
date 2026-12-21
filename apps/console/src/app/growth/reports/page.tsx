@@ -17,9 +17,7 @@ export default async function GrowthReportsPage() {
   const reports = await listGrowthReportSnapshots();
   const now = new Date();
   const defaultEnd = now.toISOString().slice(0, 10);
-  const defaultStart = new Date(now.getTime() - 6 * 24 * 60 * 60 * 1000)
-    .toISOString()
-    .slice(0, 10);
+  const defaultStart = new Date(now.getTime() - 6 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
   return (
     <div className="mx-auto w-full max-w-6xl px-6 py-10">
@@ -121,8 +119,8 @@ export default async function GrowthReportsPage() {
                     <div>
                       <h3 className="font-semibold">{report.title}</h3>
                       <p className="mt-1 text-xs text-muted-foreground">
-                        {report.reportType.replaceAll("_", " ")} · {formatDate(report.periodStart)} –{" "}
-                        {formatDate(report.periodEnd)}
+                        {report.reportType.replaceAll("_", " ")} · {formatDate(report.periodStart)}{" "}
+                        – {formatDate(report.periodEnd)}
                       </p>
                       <p className="mt-1 text-xs text-muted-foreground">
                         Created {formatDate(report.createdAt)} · schema v{report.schemaVersion}

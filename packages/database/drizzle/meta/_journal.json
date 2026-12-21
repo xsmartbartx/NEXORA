@@ -2,25 +2,145 @@
   "version": "7",
   "dialect": "postgresql",
   "entries": [
-    {"idx":0,"version":"7","when":1790106356448,"tag":"0000_optimal_ravenous","breakpoints":true},
-    {"idx":1,"version":"7","when":1790176387514,"tag":"0001_clear_shape","breakpoints":true},
-    {"idx":2,"version":"7","when":1790270000000,"tag":"0002_rename_paddle_to_stripe","breakpoints":true},
-    {"idx":3,"version":"7","when":1790422400677,"tag":"0003_add_product_suspensions","breakpoints":true},
-    {"idx":4,"version":"7","when":1790785279243,"tag":"0004_friendly_payback","breakpoints":true},
-    {"idx":5,"version":"7","when":1791023560175,"tag":"0005_ops_control_center","breakpoints":true},
-    {"idx":6,"version":"7","when":1791317176954,"tag":"0006_add_lookup_indexes","breakpoints":true},
-    {"idx":7,"version":"7","when":1791318598538,"tag":"0007_audit_outcome_and_cost_checks","breakpoints":true},
-    {"idx":8,"version":"7","when":1791639767609,"tag":"0008_neurawall_event_ids","breakpoints":true},
-    {"idx":9,"version":"7","when":1791882990521,"tag":"0009_ops_alerts","breakpoints":true},
-    {"idx":10,"version":"7","when":1795524998396,"tag":"0010_growth_engine_p0","breakpoints":true},
-    {"idx":11,"version":"7","when":1795527000000,"tag":"0011_growth_acquisition_attribution","breakpoints":true},
-    {"idx":12,"version":"7","when":1795615200000,"tag":"0012_growth_integrations_workflows","breakpoints":true},
-    {"idx":13,"version":"7","when":1795801080000,"tag":"0013_growth_product_profiles","breakpoints":true},
-    {"idx":14,"version":"7","when":1795801800000,"tag":"0014_growth_customer_intelligence","breakpoints":true},
-    {"idx":15,"version":"7","when":1795802400000,"tag":"0015_growth_segment_product_fits","breakpoints":true},
-    {"idx":16,"version":"7","when":1795803000000,"tag":"0016_growth_strategy_recommendations","breakpoints":true},
-    {"idx":17,"version":"7","when":1795803600000,"tag":"0017_growth_experiments","breakpoints":true},
-    {"idx":18,"version":"7","when":1795803660000,"tag":"0018_subscriptions_bundle_rows","breakpoints":true},
-    {"idx":19,"version":"7","when":1797612120000,"tag":"0019_growth_report_snapshots","breakpoints":true}
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1790106356448,
+      "tag": "0000_optimal_ravenous",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1790176387514,
+      "tag": "0001_clear_shape",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1790270000000,
+      "tag": "0002_rename_paddle_to_stripe",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1790422400677,
+      "tag": "0003_add_product_suspensions",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1790785279243,
+      "tag": "0004_friendly_payback",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1791023560175,
+      "tag": "0005_ops_control_center",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1791317176954,
+      "tag": "0006_add_lookup_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1791318598538,
+      "tag": "0007_audit_outcome_and_cost_checks",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1791639767609,
+      "tag": "0008_neurawall_event_ids",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1791882990521,
+      "tag": "0009_ops_alerts",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795524998396,
+      "tag": "0010_growth_engine_p0",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795527000000,
+      "tag": "0011_growth_acquisition_attribution",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1795615200000,
+      "tag": "0012_growth_integrations_workflows",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1795801080000,
+      "tag": "0013_growth_product_profiles",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1795801800000,
+      "tag": "0014_growth_customer_intelligence",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1795802400000,
+      "tag": "0015_growth_segment_product_fits",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1795803000000,
+      "tag": "0016_growth_strategy_recommendations",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1795803600000,
+      "tag": "0017_growth_experiments",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1795803660000,
+      "tag": "0018_subscriptions_bundle_rows",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797612120000,
+      "tag": "0019_growth_report_snapshots",
+      "breakpoints": true
+    }
   ]
 }

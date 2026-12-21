@@ -12,7 +12,7 @@ type GrowthModule = {
   name: string;
   description: string;
   status: string;
-  href?: string;
+  href: string;
 };
 
 const modules: GrowthModule[] = [
@@ -159,7 +159,7 @@ export default async function GrowthPage() {
           {modules.map((module) => (
             <Link
               key={module.name}
-              href={module.href ?? "/growth"}
+              href={module.href}
               className="rounded-xl border border-border bg-card p-5 transition-colors hover:border-primary/50"
             >
               <div className="flex items-center justify-between gap-3">
@@ -192,7 +192,10 @@ export default async function GrowthPage() {
           {[
             ["GitHub Release Monitor", "Detect product changes and prepare campaign candidates."],
             ["AI Content Draft", "Generate source-linked drafts through the NEXORA AI Gateway."],
-            ["Weekly Growth Report", "Save reproducible snapshots of verified operational metrics."],
+            [
+              "Weekly Growth Report",
+              "Save reproducible snapshots of verified operational metrics.",
+            ],
           ].map(([name, description]) => (
             <div key={name} className="rounded-lg bg-muted/50 p-4">
               <p className="text-sm font-medium">{name}</p>

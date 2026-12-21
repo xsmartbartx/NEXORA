@@ -14,21 +14,7 @@ import {
 } from "@nexora/database";
 import { logEvent } from "@nexora/telemetry";
 import { revalidatePath } from "next/cache";
-
-const REPORT_TYPES = ["weekly_growth", "monthly_growth", "custom"] as const;
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-function parseDate(value: FormDataEntryValue | null, label: string): Date {
-  const raw = String(value ?? "").trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
-    throw new Error(`${label} must be a valid date`);
-  }
-  const date = new Date(`${raw}T00:00:00.000Z`);
-  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== raw) {
-    throw new Error(`${label} must be a valid date`);
-  }
-  return date;
-}
+import { parseReportWindow } from "./report-window";
 
 /**
  * Create a reproducible operational snapshot. It intentionally excludes
@@ -36,33 +22,13 @@ function parseDate(value: FormDataEntryValue | null, label: string): Date {
  */
 export async function createGrowthReportFromForm(formData: FormData): Promise<void> {
   const { orgId, userId } = await requireOrg();
-  const title = String(formData.get("title") ?? "").trim();
-  const reportType = String(formData.get("reportType") ?? "custom");
-  const periodStart = parseDate(formData.get("periodStart"), "Start date");
-  const periodEnd = parseDate(formData.get("periodEnd"), "End date");
-  const periodEndExclusive = new Date(periodEnd.getTime() + DAY_MS);
-  const periodDays = (periodEndExclusive.getTime() - periodStart.getTime()) / DAY_MS;
-
-  if (!title || title.length > 180) throw new Error("Report title must contain 1–180 characters");
-  if (!(REPORT_TYPES as readonly string[]).includes(reportType)) {
-    throw new Error("Unsupported report type");
-  }
-  if (periodEnd < periodStart) throw new Error("End date must be on or after the start date");
-  if (periodDays > 366) throw new Error("Report period cannot exceed 366 days");
-  if (reportType === "weekly_growth" && periodDays !== 7) {
-    throw new Error("A weekly report must cover exactly seven calendar days");
-  }
-  if (reportType === "monthly_growth") {
-    const lastDay = new Date(Date.UTC(periodEnd.getUTCFullYear(), periodEnd.getUTCMonth() + 1, 0));
-    if (
-      periodStart.getUTCDate() !== 1 ||
-      periodStart.getUTCMonth() !== periodEnd.getUTCMonth() ||
-      periodStart.getUTCFullYear() !== periodEnd.getUTCFullYear() ||
-      periodEnd.getUTCDate() !== lastDay.getUTCDate()
-    ) {
-      throw new Error("A monthly report must cover one complete UTC calendar month");
-    }
-  }
+  const { title, reportType, periodStart, periodEndExclusive, periodEndInclusive } =
+    parseReportWindow({
+      title: formData.get("title"),
+      reportType: formData.get("reportType"),
+      periodStart: formData.get("periodStart"),
+      periodEnd: formData.get("periodEnd"),
+    });
 
   const [campaigns, content, approvals, leads, experiments, aiDrafts] = await Promise.all([
     db
@@ -139,7 +105,7 @@ export async function createGrowthReportFromForm(formData: FormData): Promise<vo
     generatedAt: new Date().toISOString(),
     period: {
       start: periodStart.toISOString(),
-      end: new Date(periodEndExclusive.getTime() - 1).toISOString(),
+      end: periodEndInclusive.toISOString(),
       timezone: "UTC",
     },
     scope: "organisation",
@@ -175,7 +141,7 @@ export async function createGrowthReportFromForm(formData: FormData): Promise<vo
       title,
       reportType,
       periodStart,
-      periodEnd: new Date(periodEndExclusive.getTime() - 1),
+      periodEnd: periodEndInclusive,
       snapshot,
       schemaVersion: 1,
       createdBy: userId,
@@ -193,7 +159,7 @@ export async function createGrowthReportFromForm(formData: FormData): Promise<vo
     metadata: {
       reportType,
       periodStart: periodStart.toISOString(),
-      periodEnd: periodEnd.toISOString(),
+      periodEnd: periodEndInclusive.toISOString(),
     },
   });
 
