@@ -104,7 +104,8 @@ export default async function GrowthReportsPage() {
                     )}
                   </div>
                   <p className="mt-3 text-xs text-muted-foreground">
-                    AI draft generation events recorded: {metrics.aiDraftGenerationEventsRecorded ?? 0}
+                    AI draft generation events recorded:{" "}
+                    {metrics.aiDraftGenerationEventsRecorded ?? 0}
                   </p>
                 </article>
               );
