@@ -3,6 +3,7 @@ import { and, asc, eq, inArray, lt, lte, sql } from "drizzle-orm";
 import {
   db,
   growthApprovals,
+  growthCampaigns,
   growthContentItems,
   growthContentVersions,
   growthLeads,
@@ -22,6 +23,9 @@ export const GROWTH_EVENTS = [
   "lead.created",
   "lead.updated",
   "lead.deleted",
+  "campaign.created",
+  "campaign.updated",
+  "campaign.status_changed",
   "content.approval_requested",
   "content.approved",
   "report.created",
@@ -34,6 +38,9 @@ const RESOURCE_TYPES: Record<GrowthEvent, string | null> = {
   "lead.created": "growth_lead",
   "lead.updated": "growth_lead",
   "lead.deleted": "growth_lead",
+  "campaign.created": "growth_campaign",
+  "campaign.updated": "growth_campaign",
+  "campaign.status_changed": "growth_campaign",
   "content.approval_requested": "growth_approval",
   "content.approved": "growth_approval",
   "report.created": "growth_report_snapshot",
@@ -96,6 +103,30 @@ async function eventData(orgId: string, event: string, resourceId: string | null
   if (!resourceId) return null;
   // Everything else about the lead is gone, so the receiver finds its copy by this id.
   if (event === "lead.deleted") return { id: resourceId };
+  if (
+    event === "campaign.created" ||
+    event === "campaign.updated" ||
+    event === "campaign.status_changed"
+  ) {
+    const [campaign] = await db
+      .select({
+        id: growthCampaigns.id,
+        name: growthCampaigns.name,
+        objective: growthCampaigns.objective,
+        status: growthCampaigns.status,
+        startsAt: growthCampaigns.startsAt,
+        endsAt: growthCampaigns.endsAt,
+        budgetCents: growthCampaigns.budgetCents,
+        currency: growthCampaigns.currency,
+        utmCampaign: growthCampaigns.utmCampaign,
+        landingUrl: growthCampaigns.landingUrl,
+        createdAt: growthCampaigns.createdAt,
+        updatedAt: growthCampaigns.updatedAt,
+      })
+      .from(growthCampaigns)
+      .where(and(eq(growthCampaigns.id, resourceId), eq(growthCampaigns.orgId, orgId)));
+    return campaign ?? null;
+  }
   if (event === "content.approval_requested" || event === "content.approved") {
     const expectedApprovalStatus = event === "content.approval_requested" ? "pending" : "approved";
     const expectedItemStatus = event === "content.approval_requested" ? "in_review" : "approved";
@@ -242,7 +273,7 @@ export async function sendDueEvents(
     try {
       const data = await eventData(run.orgId, event, run.resourceId);
       if (!data) {
-        await finish("cancelled", "resource_deleted");
+        await finish("cancelled", "resource_not_eligible");
         continue;
       }
       const response = await fetchImpl(webhook.url, {
