@@ -290,8 +290,7 @@ async function automationEventData(
   }
 
   if (event === "content.approval_requested" || event === "content.approved") {
-    const expectedApprovalStatus = event === "content.approval_requested" ? "pending" : "approved";
-    const expectedItemStatus = event === "content.approval_requested" ? "in_review" : "approved";
+    const isApprovalRequest = event === "content.approval_requested";
     const [approval] = await db
       .select({
         approvalId: growthApprovals.id,
@@ -305,6 +304,7 @@ async function automationEventData(
         version: growthContentVersions.version,
         requestedAt: growthApprovals.requestedAt,
         requestedBy: growthApprovals.requestedBy,
+        approvalStatus: growthApprovals.status,
         approvedAt: growthApprovals.reviewedAt,
         approvedBy: growthApprovals.reviewedBy,
       })
@@ -327,8 +327,10 @@ async function automationEventData(
         and(
           eq(growthApprovals.id, resourceId),
           eq(growthApprovals.orgId, orgId),
-          eq(growthApprovals.status, expectedApprovalStatus),
-          eq(growthContentItems.status, expectedItemStatus),
+          isApprovalRequest
+            ? inArray(growthApprovals.status, ["pending", "approved", "rejected"])
+            : eq(growthApprovals.status, "approved"),
+          ...(isApprovalRequest ? [] : [eq(growthContentItems.status, "approved")]),
           sql`${growthApprovals.id} = (
             select a.id
             from growth_approvals a
