@@ -98,13 +98,14 @@ describe("growth report monitoring", () => {
     const word = words[ruleCount] ?? String(ruleCount);
     const readme = read("infrastructure/docker/README.md");
     expect(readme).toContain(`${word[0]!.toUpperCase()}${word.slice(1)} rules (\``);
-    expect(read("docs/ops/notification-hub.md")).toContain(
+    // Whitespace-insensitive: Prettier re-wraps the Markdown.
+    expect(read("docs/ops/notification-hub.md").replace(/\s+/g, " ")).toContain(
       `\`grafana_alerting_schedule_alert_rules\` is ${ruleCount} in Grafana's`,
     );
   });
 
   it("treats missing data as an alert in every rule", () => {
-    expect((rules.match(/^ {8}noDataState: Alerting$/gm) ?? []).length).toBe(ruleCount);
-    expect((rules.match(/^ {8}execErrState: Alerting$/gm) ?? []).length).toBe(ruleCount);
+    expect(rules.match(/^ {8}noDataState: Alerting$/gm) ?? []).toHaveLength(ruleCount);
+    expect(rules.match(/^ {8}execErrState: Alerting$/gm) ?? []).toHaveLength(ruleCount);
   });
 });

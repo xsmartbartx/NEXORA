@@ -11,6 +11,8 @@ export type ExportFormat = "json" | "csv";
  */
 export const REPORT_EXPORTED_ACTION = "console.growth.report.exported";
 export const REPORT_EXPORT_FAILED_ACTION = "console.growth.report.export_failed";
+/** Logged to stdout only, when the export succeeded but its audit event could not be written. */
+export const REPORT_EXPORT_AUDIT_FAILED_EVENT = "console.growth.report.export_audit_failed";
 
 export function isReportId(id: string): boolean {
   return REPORT_ID_PATTERN.test(id);

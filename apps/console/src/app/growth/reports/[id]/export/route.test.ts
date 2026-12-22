@@ -187,4 +187,23 @@ describe("GET /growth/reports/[id]/export", () => {
 
     await expect(request("json")).rejects.toThrow(/^select failed$/);
   });
+
+  it("still returns the download when the export audit cannot be written", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    mocks.logEvent.mockRejectedValue(new Error("read-only transaction"));
+
+    const response = await request("csv");
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-disposition")).toBe(
+      `attachment; filename="nexora-growth-report-${REPORT_ID}.csv"`,
+    );
+    expect((await response.text()).split("\r\n")[0]).toBe('"metric","value"');
+    expect(mocks.logEvent).toHaveBeenCalledTimes(1);
+    expect(consoleError).toHaveBeenCalledWith(
+      expect.stringContaining('"event":"console.growth.report.export_audit_failed"'),
+    );
+    expect(consoleError).not.toHaveBeenCalledWith(expect.stringContaining("read-only"));
+    consoleError.mockRestore();
+  });
 });

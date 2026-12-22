@@ -203,10 +203,17 @@ behind a managed service).
 the last hour, `nexora_growth_reports_created_1h`, `_failed_1h`, `_exported_1h`,
 `_export_failed_1h`, `_generation_max_ms_1h` and `_export_max_ms_1h`. They are counted from
 `audit_events`: Console writes one event per report (in the same transaction as the snapshot) and
-one per JSON/CSV export, with `durationMs` in the event metadata, and a `…_failed` event with the
-error class when either fails. Only counts and timings leave the database. The two "Growth
-reports" alert rules below read these metrics; a change to the audit action names has to be made
-in the query file too (`monitoring/monitoring.test.ts` checks that they agree).
+one per JSON/CSV export, with `durationMs` in the event metadata (for an export: the lookup and
+serialising), and a `…_failed` event with the error class when either fails. Only counts and
+timings leave the database. The two "Growth reports" alert rules below read these metrics; a
+change to the audit action names has to be made in the query file too
+(`monitoring/monitoring.test.ts` checks that they agree). To deploy a change to them, run
+`deploy.sh nexora console postgres-exporter` and then restart Grafana
+(`sudo docker compose --env-file .env.prod -f docker-compose.prod.yml restart grafana`):
+`deploy.sh nexora grafana` leaves the running container, and its old rules, alone when only the
+mounted files changed. Grafana also keeps provisioned rules that are later removed from
+`rules.yaml`, so taking these two out again needs a `deleteRules` entry for their uids
+(`growth-report-failures`, `growth-report-slow`) in that file before the restart.
 
 **Most important Redis metric**: cache hit ratio
 (`redis_keyspace_hits_total` / `(redis_keyspace_hits_total +

@@ -88,9 +88,13 @@ These change production and need a person.
 1. Add `OPS_HUB_TOKEN` and `OPS_NOTIFY_WEBHOOK_URL` (and optionally the rest) to the production env file.
 2. Apply the migration: `deploy.sh nexora db-migrate` (adds the `ops_alerts` table).
 3. `deploy.sh nexora console` (the endpoints) and reload the edge: `deploy.sh edge`.
-4. **Recreate Grafana** so it reads the rules and the webhook contact point (provisioning is read
-   only at start): `deploy.sh nexora grafana`. Then confirm the rules loaded, for example
-   `grafana_alerting_schedule_alert_rules` is 9 in Grafana's `/metrics`.
+4. **Restart Grafana** so it reads the rules and the webhook contact point (provisioning is read
+   only at start). `deploy.sh nexora grafana` is not enough when only the provisioning files
+   changed, because Compose then leaves the running container alone; in
+   `/opt/nexora/infrastructure/docker` run
+   `sudo docker compose --env-file .env.prod -f docker-compose.prod.yml restart grafana`. Then
+   confirm the rules loaded, for example `grafana_alerting_schedule_alert_rules` is 9 in
+   Grafana's `/metrics`.
 5. Restart Prometheus to pick up the new `grafana` scrape job (it was not scraped before).
 6. Install the schedule on the host, every 5 minutes, as the deploy user:
 

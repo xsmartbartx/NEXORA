@@ -21,6 +21,8 @@ describe("isAdmin", () => {
   beforeEach(() => {
     vi.stubEnv("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", "pk_test_placeholder");
     vi.stubEnv("NEXORA_ADMIN_EMAILS", "boss@example.com");
+    // No owner pin, whatever the shell exports, so the allowlist alone decides.
+    vi.stubEnv("NEXORA_OWNER_USER_IDS", "");
     clerk.auth.mockReset();
     clerk.currentUser.mockReset();
   });
