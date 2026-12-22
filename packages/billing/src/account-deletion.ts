@@ -5,6 +5,7 @@ import {
   auditEvents,
   db,
   growthApprovals,
+  growthAutomationOutbox,
   growthCampaigns,
   growthContentItems,
   growthContentVersions,
@@ -23,6 +24,7 @@ import {
   growthSettings,
   growthStrategyRecommendations,
   growthWorkflowRuns,
+  growthAutomationOutbox,
   productSuspensions,
   subscriptions,
 } from "@nexora/database";
