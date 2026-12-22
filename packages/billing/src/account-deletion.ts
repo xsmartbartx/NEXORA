@@ -43,6 +43,7 @@ export const ORGANIZATION_TABLES = [
   auditEvents,
   subscriptions,
   growthWorkflowRuns,
+  growthAutomationOutbox,
   growthIntegrations,
   growthReportDeliveries,
   growthReportSnapshots,
