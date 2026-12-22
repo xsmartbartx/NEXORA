@@ -10,13 +10,20 @@ import type { RunSummary } from "./worker";
  * row, written in the transaction of the change it reports. The row holds no
  * contact details; the body is read from the lead or report when sending.
  */
-export const GROWTH_EVENTS = ["lead.created", "lead.updated", "report.created", "test"] as const;
+export const GROWTH_EVENTS = [
+  "lead.created",
+  "lead.updated",
+  "lead.deleted",
+  "report.created",
+  "test",
+] as const;
 export type GrowthEvent = (typeof GROWTH_EVENTS)[number];
 
 const KEY_PREFIX = "growth.";
 const RESOURCE_TYPES: Record<GrowthEvent, string | null> = {
   "lead.created": "growth_lead",
   "lead.updated": "growth_lead",
+  "lead.deleted": "growth_lead",
   "report.created": "growth_report_snapshot",
   test: null,
 };
@@ -75,6 +82,8 @@ export async function queueGrowthEvent(
 async function eventData(orgId: string, event: string, resourceId: string | null) {
   if (event === "test") return { message: "Test event from NEXORA Console" };
   if (!resourceId) return null;
+  // Everything else about the lead is gone, so the receiver finds its copy by this id.
+  if (event === "lead.deleted") return { id: resourceId };
   if (event === "report.created") {
     const [report] = await db
       .select({

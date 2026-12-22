@@ -162,6 +162,13 @@
       "when": 1797909600000,
       "tag": "0022_growth_content_plan",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797911400000,
+      "tag": "0023_growth_lead_customer_stage",
+      "breakpoints": true
     }
   ]
 }

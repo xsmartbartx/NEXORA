@@ -14,7 +14,7 @@ The checked-in code already contains a substantial P0 foundation:
 - Campaigns with editing, status changes, a landing page and tracked links per channel, backed by `growth_campaigns`.
 - Versioned content drafts, immutable content versions and approval requests/decisions, with the text checks, sources and reviewer notes described in `content-studio.md`.
 - AI-assisted draft generation through the server-side `@nexora/ai-relay` package, with entitlement and organisation rate-limit checks.
-- Authenticated lead register, first/last-touch capture and lifecycle state reporting.
+- Authenticated lead register with search, editing, consent changes, history and deletion, first/last-touch capture and lifecycle state reporting.
 - Operational analytics for campaigns, content, approvals, AI draft activity and lead metadata quality.
 - Integration provider catalog/adapter contracts, a validated n8n configuration adapter and persistence for integration connections/workflow runs.
 
@@ -89,7 +89,7 @@ PostgreSQL is the durable business system of record. n8n is an execution/orchest
   - **Next implementation focus:** Persisted snapshots with source timestamps and caveats
 - **Module:** Acquisition & Leads
   - **Current verified code surface:** `/growth/leads`
-  - **Next implementation focus:** Privacy lifecycle, stage history and optional trusted CRM synchronization
+  - **Next implementation focus:** Retention period for leads, CRM workflow in n8n
 - **Module:** Integrations
   - **Current verified code surface:** Existing package/schema foundation
   - **Next implementation focus:** Secure connect/disconnect lifecycle, secret manager, tested scopes

@@ -400,7 +400,7 @@ export const growthLeads = pgTable(
       .where(sql`${table.idempotencyKey} is not null`),
     check(
       "growth_leads_stage_chk",
-      sql`${table.stage} in ('new', 'qualified', 'contacted', 'disqualified')`,
+      sql`${table.stage} in ('new', 'contacted', 'qualified', 'customer', 'disqualified')`,
     ),
     check(
       "growth_leads_consent_chk",

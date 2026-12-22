@@ -10,7 +10,8 @@ const buttonClass = buttonVariants({ variant: "secondary", size: "sm" });
 
 const EVENT_NAMES: Record<string, string> = {
   "growth.lead.created": "Lead added",
-  "growth.lead.updated": "Lead stage changed",
+  "growth.lead.updated": "Lead changed",
+  "growth.lead.deleted": "Lead deleted",
   "growth.report.created": "Report created",
   "growth.test": "Test event",
 };
@@ -68,7 +69,7 @@ export default async function GrowthIntegrationsPage() {
           connected={webhookHost !== null}
           text={
             webhookHost
-              ? `New leads, lead stage changes and reports are sent to ${webhookHost}, with the lead's name, email, company and consent status.`
+              ? `New, changed and deleted leads and reports are sent to ${webhookHost}, with the lead's name, email, company and consent status.`
               : "Leads and reports stay in Console and are not sent to any other system."
           }
         />
