@@ -42,6 +42,22 @@ function requiredText(value: FormDataEntryValue | null, label: string, max = 500
   return result;
 }
 
+async function queueApprovalAutomationEvent(
+  executor: Pick<typeof db, "insert">,
+  orgId: string,
+  userId: string,
+  approvalId: string,
+  event: "content.approval_requested" | "content.approved",
+): Promise<void> {
+  await queueGrowthEvent(executor, {
+    orgId,
+    event,
+    resourceId: approvalId,
+    actorId: userId,
+    trigger: "approval",
+  });
+}
+
 export async function listGrowthCampaigns() {
   const { orgId } = await requireOrg();
   const rows = await db
@@ -211,13 +227,7 @@ export async function requestGrowthApproval(contentVersionId: string) {
       },
       tx,
     );
-    await queueGrowthEvent(tx, {
-      orgId,
-      event: "content.approval_requested",
-      resourceId: approval.id,
-      actorId: userId,
-      trigger: "approval",
-    });
+    await queueApprovalAutomationEvent(tx, orgId, userId, approval.id, "content.approval_requested");
 
     return { approvalId: approval.id, contentVersionId };
   });
@@ -337,13 +347,7 @@ export async function reviewGrowthApproval(
       tx,
     );
     if (decision === "approved") {
-      await queueGrowthEvent(tx, {
-        orgId,
-        event: "content.approved",
-        resourceId: updated.id,
-        actorId: userId,
-        trigger: "approval",
-      });
+      await queueApprovalAutomationEvent(tx, orgId, userId, updated.id, "content.approved");
     }
   });
 
