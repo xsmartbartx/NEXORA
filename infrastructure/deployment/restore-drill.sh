@@ -53,8 +53,10 @@ drill() {
   echo "[$db] Postgres image: $image"
 
   docker run -d --name "$name" -e POSTGRES_PASSWORD=drill -e POSTGRES_DB="${db}_drill" "$image" >/dev/null
+  # Over TCP: while the image initialises it runs a temporary server that answers on the socket only,
+  # and then stops it, so a socket check can pass moments before the connection is refused.
   for _ in $(seq 1 30); do
-    docker exec "$name" pg_isready -U postgres -d "${db}_drill" >/dev/null 2>&1 && break
+    docker exec "$name" pg_isready -h 127.0.0.1 -U postgres -d "${db}_drill" >/dev/null 2>&1 && break
     sleep 1
   done
 

@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -21,6 +22,8 @@ describe("restore-rehearsal.sh", () => {
     expect(rehearsal).toContain("restore neurawall postgres:17-alpine");
     expect(rehearsal).toContain("restore codereviewer postgres:17-alpine");
     expect(rehearsal).toContain("restore prism postgres:16-alpine");
+    expect(rehearsal).toContain("restore aurex postgres:17-alpine");
+    expect(rehearsal).toContain("restore gateway postgres:16-alpine");
   });
 
   it("lists each data volume archive, tolerating archives made before it was added", () => {
@@ -36,8 +39,73 @@ describe("restore-rehearsal.sh", () => {
     expect(rehearsal).toContain("docker rm -f -v");
   });
 
+  it("waits for the real server over TCP, not for the image's temporary one on the socket", () => {
+    for (const script of [rehearsal, drill]) {
+      expect(script).toContain("pg_isready -h 127.0.0.1");
+      expect(script).not.toMatch(/pg_isready -U/);
+    }
+  });
+
   it("reports an error count for every database so a bad restore cannot look like a pass", () => {
     expect(rehearsal).toContain("errors: ${errors}");
+    expect(rehearsal).toContain(
+      'if [[ "$errors" != "0" || "$tables" == "0" || "$code" != "0" ]]; then failed=1; fi',
+    );
+    expect(rehearsal).toContain('echo "REHEARSAL FAILED"; exit 1');
+  });
+
+  it("takes an archive to test, and fails clearly when it is not there", () => {
+    const run = spawnSync("bash", [path.join(dir, "restore-rehearsal.sh"), "/no/such.tar.gz"]);
+    expect(run.status).toBe(1);
+    expect(run.stdout.toString()).toContain("archive not found: /no/such.tar.gz");
+  });
+});
+
+// Runs the real script on a small archive with a fake docker that finds 5 tables in every database.
+function rehearse(dumps: string[], env: Record<string, string> = {}) {
+  const root = mkdtempSync(path.join(os.tmpdir(), "rehearsal-"));
+  const bin = path.join(root, "bin");
+  const content = path.join(root, "content");
+  mkdirSync(bin);
+  mkdirSync(content);
+  writeFileSync(
+    path.join(bin, "docker"),
+    `#!/usr/bin/env bash
+case " $* " in *" pg_restore "*) exit "\${FAKE_RESTORE_EXIT:-0}" ;; *" psql "*) echo 5 ;; esac
+`,
+  );
+  chmodSync(path.join(bin, "docker"), 0o755);
+  for (const db of dumps) writeFileSync(path.join(content, `${db}-postgres.dump`), "dump");
+  const archive = path.join(root, "a.tar.gz");
+  expect(spawnSync("tar", ["czf", archive, "-C", content, "."]).status).toBe(0);
+  const run = spawnSync("bash", [path.join(dir, "restore-rehearsal.sh"), archive], {
+    encoding: "utf8",
+    env: { PATH: `${bin}:${process.env.PATH ?? ""}`, ...env },
+  });
+  return { status: run.status, out: run.stdout };
+}
+
+describe("restore-rehearsal.sh verdict", () => {
+  const all = ["nexora", "vigilo", "neurawall", "codereviewer", "prism", "aurex", "gateway"];
+
+  it("passes only when all seven databases are in the archive and restore", () => {
+    const r = rehearse(all);
+    expect(r.out).toContain("REHEARSAL PASSED");
+    expect(r.status).toBe(0);
+  });
+
+  it("does not pass an archive that lacks a database, unless told it is an old one", () => {
+    const partial = all.filter((db) => db !== "gateway");
+    const r = rehearse(partial);
+    expect(r.out).toContain("REHEARSAL INCOMPLETE: not in this archive: gateway");
+    expect(r.status).toBe(1);
+    expect(rehearse(partial, { REHEARSAL_ALLOW_MISSING: "1" }).status).toBe(0);
+  });
+
+  it("fails when pg_restore exits non-zero even if it printed no error", () => {
+    const r = rehearse(all, { FAKE_RESTORE_EXIT: "1" });
+    expect(r.out).toContain("REHEARSAL FAILED");
+    expect(r.status).toBe(1);
   });
 });
 

@@ -40,6 +40,7 @@ describe("backup-all.sh", () => {
       ["codereviewer-postgres-1", "codereviewer"],
       ["prism-postgres-1", "prism"],
       ["aurex-db-1", "aurex"],
+      ["gateway-postgres-1", "gateway"],
     ]) {
       expect(text).toMatch(
         new RegExp(`docker exec ${container} pg_dump .* > "\\$work/${db}-postgres.dump"`),
@@ -69,6 +70,19 @@ describe("backup-all.sh", () => {
     const tail = text.slice(text.indexOf("OK off-site"));
     expect(tail.indexOf('if [[ -n "$aurex_failed" ]]')).toBeGreaterThan(-1);
     expect(tail.indexOf('if [[ -n "$aurex_failed" ]]')).toBeLessThan(
+      tail.indexOf("$HEARTBEAT.tmp"),
+    );
+  });
+
+  it("still archives every other product when Gateway is stopped, then fails without a heartbeat", () => {
+    const gateway = text.indexOf('gateway_failed=""');
+    expect(gateway).toBeGreaterThan(-1);
+    expect(gateway).toBeLessThan(text.indexOf('tar czf "$archive"'));
+    expect(text).toContain("docker inspect -f '{{.State.Running}}' gateway-postgres-1");
+    expect(text).toMatch(/\|\| gateway_failed="pg_dump of gateway-postgres-1 failed"/);
+    const tail = text.slice(text.indexOf("OK off-site"));
+    expect(tail.indexOf('if [[ -n "$gateway_failed" ]]')).toBeGreaterThan(-1);
+    expect(tail.indexOf('if [[ -n "$gateway_failed" ]]')).toBeLessThan(
       tail.indexOf("$HEARTBEAT.tmp"),
     );
   });
