@@ -65,7 +65,8 @@ part of the nightly archive.
 
 5. **Start.** `infrastructure/deployment/deploy.sh nexora website account console api gateway docs developers status sentinel cspm`
    (it applies the database migrations first, as on every NEXORA deploy),
-   then the Vigilo and NeuraWall stacks, `deploy.sh codereviewer`, `deploy.sh linegist`, `deploy.sh omniflow`,
+   then the Vigilo and NeuraWall stacks, `deploy.sh gateway api web` (the standalone Gateway, which owns the
+   `gateway` database and serves the public traffic), `deploy.sh codereviewer`, `deploy.sh linegist`, `deploy.sh omniflow`,
    `deploy.sh prism` (after cloning `/opt/prism`; it needs no secrets file, see `docs/nexora.md` in the Prism
    repository), then `deploy.sh edge`.
 6. **DNS.** Point the `A` records at the new public IP (lower the TTL beforehand if you know a move is

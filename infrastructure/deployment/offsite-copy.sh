@@ -28,7 +28,7 @@
 # anyone but its owner.
 #
 # Idempotent: an archive already listed in the state file is skipped; the second remote has its own state
-# file ("$STATE.2"), so a remote that was down catches up by itself. One remote failing does not stop the
+# file ("$STATE.2-<checksum of its address>"), so a remote that was down catches up by itself. One remote failing does not stop the
 # other, but the run then exits non-zero and does not advance the heartbeat.
 set -euo pipefail
 
@@ -125,7 +125,7 @@ copy_latest() {
   remote_size="$(rclone size --json "$target" | sed -n 's/.*"bytes":\([0-9]*\).*/\1/p')"
   [[ "$sent" == "$remote_size" ]] || fail "size mismatch after upload (sent $sent, remote ${remote_size:-unknown})"
 
-  echo "${sub:+$sub/}$name" >> "$STATE"
+  echo "${sub:+$sub/}$name" >> "$STATE" || fail "cannot record the completed copy in $STATE"
   echo "$(date -u) OFFSITE OK ${sub:+$sub/}$name -> $OFFSITE_REMOTE ($sent bytes, encrypted to $OFFSITE_FPR)"
 }
 
@@ -141,7 +141,8 @@ copy_all() {
 first_state="$STATE"
 copy_all "$OFFSITE_REMOTE" "$first_state"
 if [[ -n "${OFFSITE_REMOTE_2:-}" ]]; then
-  copy_all "$OFFSITE_REMOTE_2" "$first_state.2"
+  # The state file is tied to the destination, so pointing remote 2 at a new bucket starts from nothing.
+  copy_all "$OFFSITE_REMOTE_2" "$first_state.2-$(printf '%s' "$OFFSITE_REMOTE_2" | cksum | cut -d' ' -f1)"
 fi
 
 # Nothing new to copy is not success: if the nightly backup stopped, the copies are getting old.

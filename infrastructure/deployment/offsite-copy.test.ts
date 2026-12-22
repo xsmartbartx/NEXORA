@@ -127,7 +127,7 @@ esac
       },
     });
   const log = () => (existsSync(calls) ? readFileSync(calls, "utf8") : "");
-  return { run, log, remote, remote2, state, heartbeat, archives, linegist, cspm };
+  return { run, log, config, remote, remote2, state, heartbeat, archives, linegist, cspm };
 }
 
 describe("offsite-copy.sh", () => {
@@ -286,6 +286,21 @@ describe("offsite-copy.sh", () => {
 
   const newest = "platform-backup-20261002T030000Z.tar.gz";
 
+  const secondState = (state: string) => {
+    const name = readdirSync(path.dirname(state)).find((f) => f.startsWith("copied.txt.2-"));
+    return path.join(path.dirname(state), name ?? "missing");
+  };
+
+  it("copies again when the second remote is pointed at a new bucket", () => {
+    const h = host({ second: "ok" });
+    h.run();
+    const replacement = `${h.remote2}-new`;
+    mkdirSync(replacement);
+    writeFileSync(h.config, readFileSync(h.config, "utf8").replace(h.remote2, replacement));
+    expect(h.run().status).toBe(0);
+    expect(existsSync(path.join(replacement, `${newest}.gpg`))).toBe(true);
+  });
+
   it("copies to the second remote as well, each remote with its own record", () => {
     const h = host({ second: "ok" });
     expect(h.run().status).toBe(0);
@@ -293,7 +308,7 @@ describe("offsite-copy.sh", () => {
       expect(readFileSync(path.join(remote, `${newest}.gpg`), "utf8")).toBe("ENC:newest archive");
     }
     expect(readFileSync(h.state, "utf8")).toContain(newest);
-    expect(readFileSync(`${h.state}.2`, "utf8")).toContain(newest);
+    expect(readFileSync(secondState(h.state), "utf8")).toContain(newest);
     expect(existsSync(h.heartbeat)).toBe(true);
   });
 
@@ -301,7 +316,7 @@ describe("offsite-copy.sh", () => {
     const h = host({ second: "down" });
     expect(h.run().status).toBe(1);
     expect(existsSync(path.join(h.remote, `${newest}.gpg`))).toBe(true);
-    expect(readFileSync(`${h.state}.2`, "utf8")).toBe("");
+    expect(readFileSync(secondState(h.state), "utf8")).toBe("");
     expect(existsSync(h.heartbeat)).toBe(false);
 
     mkdirSync(h.remote2);
