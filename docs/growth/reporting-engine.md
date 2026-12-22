@@ -21,16 +21,17 @@ Revenue, CAC, conversion, activation and retention are intentionally excluded un
 
 - Every read and write is scoped by the active organisation.
 - Export lookup requires both report ID and organisation ID.
-- Database trigger prevents snapshot update and deletion.
+- Database trigger prevents snapshot update, and deletion outside retention and organisation closure.
 - Export responses are private and non-cacheable.
 - Snapshot payloads contain aggregates only.
 - Report creation and its audit event commit in one database transaction.
 - AI draft content/version creation and its generation event commit in one database transaction.
 - Report periods are validated and capped at 366 days.
 
+## Scheduling, email and retention
+
+See [automation.md](automation.md).
+
 ## Deferred
 
-- Scheduled report generation.
-- Email or external messaging delivery.
 - Revenue attribution and cohort analysis.
-- Snapshot retention controls.

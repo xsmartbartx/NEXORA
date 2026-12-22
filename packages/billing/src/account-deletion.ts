@@ -1,9 +1,65 @@
 import Stripe from "stripe";
-import { and, eq, isNull } from "drizzle-orm";
-import { apiKeys, auditEvents, db, productSuspensions, subscriptions } from "@nexora/database";
+import { and, eq, isNull, sql } from "drizzle-orm";
+import {
+  apiKeys,
+  auditEvents,
+  db,
+  growthApprovals,
+  growthCampaigns,
+  growthContentItems,
+  growthContentVersions,
+  growthCustomerPersonas,
+  growthCustomerSegments,
+  growthExperiments,
+  growthIntegrations,
+  growthLeads,
+  growthLeadTouchpoints,
+  growthProductProfiles,
+  growthReportDeliveries,
+  growthReportSchedules,
+  growthReportSnapshots,
+  growthReportSubscribers,
+  growthSegmentProductFits,
+  growthSettings,
+  growthStrategyRecommendations,
+  growthWorkflowRuns,
+  productSuspensions,
+  subscriptions,
+} from "@nexora/database";
 import { getStripeClient, isStripeConfigured } from "./stripe-client";
 
 const ENDED_STATUSES = new Set(["canceled", "incomplete_expired"]);
+
+/**
+ * Every table with an organisation's rows, in an order its foreign keys allow
+ * (a workflow run blocks deleting the approval it used). A new table with an
+ * `org_id` column belongs here; account-deletion.test.ts fails until it is.
+ */
+export const ORGANIZATION_TABLES = [
+  apiKeys,
+  productSuspensions,
+  auditEvents,
+  subscriptions,
+  growthWorkflowRuns,
+  growthIntegrations,
+  growthReportDeliveries,
+  growthReportSnapshots,
+  growthReportSchedules,
+  growthReportSubscribers,
+  growthSettings,
+  growthApprovals,
+  growthContentVersions,
+  growthContentItems,
+  growthLeadTouchpoints,
+  growthLeads,
+  growthCampaigns,
+  growthExperiments,
+  growthStrategyRecommendations,
+  growthSegmentProductFits,
+  growthCustomerPersonas,
+  growthCustomerSegments,
+  growthProductProfiles,
+] as const;
 
 /**
  * Deletes everything NEXORA stores for an organisation (privacy policy §4:
@@ -44,15 +100,18 @@ export async function purgeOrganizationData(orgId: string): Promise<void> {
   }
 
   await db.transaction(async (tx) => {
-    await tx.delete(apiKeys).where(eq(apiKeys.orgId, orgId));
-    await tx.delete(productSuspensions).where(eq(productSuspensions.orgId, orgId));
-    await tx.delete(auditEvents).where(eq(auditEvents.orgId, orgId));
-    await tx.delete(subscriptions).where(eq(subscriptions.orgId, orgId));
+    // Growth report snapshots refuse deletion unless the transaction announces it (migration 0020).
+    await tx.execute(sql`set local nexora.growth_report_purge = 'on'`);
+    for (const table of ORGANIZATION_TABLES) {
+      await tx.delete(table).where(eq(table.orgId, orgId));
+    }
   });
 }
 
-/** Deletes a user's own audit events that aren't part of any organisation's record. */
+/** Deletes a user's own audit events that aren't part of any organisation's record, and their report emails. */
 export async function purgeUserData(userId: string): Promise<void> {
+  await db.delete(growthReportSubscribers).where(eq(growthReportSubscribers.userId, userId));
+  await db.delete(growthReportDeliveries).where(eq(growthReportDeliveries.userId, userId));
   await db
     .delete(auditEvents)
     .where(and(eq(auditEvents.actorId, userId), isNull(auditEvents.orgId)));

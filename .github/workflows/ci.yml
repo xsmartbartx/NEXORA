@@ -234,3 +234,9 @@ jobs:
             END IF;
           END $$;
           SQL
+
+      - name: Test the Growth worker on the migrated database
+        env:
+          DATABASE_URL: postgres://postgres@localhost:5432/nexora
+          GROWTH_TEST_DATABASE: "1"
+        run: npx vitest run apps/console/src/lib/growth/worker.db.test.ts

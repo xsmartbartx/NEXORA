@@ -79,9 +79,16 @@ const modules: GrowthModule[] = [
   },
   {
     name: "Reports",
-    description: "Generate immutable weekly, monthly and custom-period reporting snapshots.",
+    description:
+      "Weekly, monthly and custom-period snapshots, on demand or on a schedule, by email.",
     status: "Available",
     href: "/growth/reports",
+  },
+  {
+    name: "Integrations",
+    description: "Report emails, and lead and report events for your automation and CRM.",
+    status: "Available",
+    href: "/growth/integrations",
   },
 ];
 

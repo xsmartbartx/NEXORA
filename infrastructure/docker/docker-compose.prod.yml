@@ -315,6 +315,14 @@ services:
       PLAN_DELIVERY_PRODUCTS: "${SENTINEL_SYNC_SECRET:+sentinel},${CSPM_SYNC_SECRET:+cspm},${GATEWAY_SYNC_SECRET:+gateway},${NEXORA_SYNC_SECRET:+vigilo},${OMNIFLOW_SYNC_SECRET:+omniflow},${AUREX_SYNC_SECRET:+aurex}"
       # Linegist usage card on /usage. Same value as CONSOLE_SHARED_SECRET in ~/linegist/deploy/oci/.env; unset hides the card.
       LINEGIST_SHARED_SECRET: ${LINEGIST_SHARED_SECRET:-}
+      # Growth Engine (docs/growth/automation.md). Report emails need the first two; events for
+      # n8n and a CRM need all three GROWTH_WEBHOOK_* values. Unset = that part stays off.
+      POSTMARK_SERVER_TOKEN: ${POSTMARK_SERVER_TOKEN:-}
+      GROWTH_EMAIL_FROM: ${GROWTH_EMAIL_FROM:-}
+      GROWTH_WEBHOOK_URL: ${GROWTH_WEBHOOK_URL:-}
+      GROWTH_WEBHOOK_TOKEN: ${GROWTH_WEBHOOK_TOKEN:-}
+      GROWTH_WEBHOOK_ORG_ID: ${GROWTH_WEBHOOK_ORG_ID:-}
+      GROWTH_WORKER_INTERVAL_MINUTES: ${GROWTH_WORKER_INTERVAL_MINUTES:-}
       DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD}@postgres:5432/nexora
       # Clerk org ids that get every product's top plan without paying (packages/billing/src/complimentary.ts).
       NEXORA_COMPLIMENTARY_ORG_IDS: ${NEXORA_COMPLIMENTARY_ORG_IDS:-}

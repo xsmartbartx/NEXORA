@@ -22,7 +22,13 @@ export {
   productSuspensions,
   subscriptions,
 } from "./schema";
-export { growthReportSnapshots } from "./growth-reports";
+export {
+  growthReportDeliveries,
+  growthReportSchedules,
+  growthReportSnapshots,
+  growthReportSubscribers,
+  growthSettings,
+} from "./growth-reports";
 export type {
   ApiKey,
   AuditEvent,
