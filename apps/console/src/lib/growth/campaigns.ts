@@ -28,7 +28,7 @@ export function campaignLabel(name: string): string {
     .replaceAll("ł", "l")
     .replace(/[^a-z0-9]+/g, "-")
     .slice(0, 60)
-    .replace(/^-+|-+$/g, "");
+    .replace(/^-|-$/g, "");
   return label || "campaign";
 }
 

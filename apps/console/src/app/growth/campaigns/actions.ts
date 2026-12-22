@@ -23,6 +23,11 @@ export interface CampaignFormState {
   saves: number;
 }
 
+function text(formData: FormData, field: string): string {
+  const value = formData.get(field);
+  return typeof value === "string" ? value.trim() : "";
+}
+
 function refresh() {
   revalidatePath("/growth", "layout");
 }
@@ -34,13 +39,13 @@ export async function saveCampaign(
 ): Promise<CampaignFormState> {
   const { orgId, userId } = await requireOrg();
   const values = Object.fromEntries(
-    CAMPAIGN_FIELDS.map((field) => [field, String(formData.get(field) ?? "").trim()]),
+    CAMPAIGN_FIELDS.map((field) => [field, text(formData, field)]),
   ) as CampaignFormValues;
   const parsed = parseCampaignForm(values);
   if (parsed.error !== null) return { error: parsed.error, values, saves: previous.saves };
 
   const { campaign } = parsed;
-  const campaignId = String(formData.get("campaignId") ?? "");
+  const campaignId = text(formData, "campaignId");
   const metadata = { currency: campaign.currency, hasBudget: campaign.budgetCents !== null };
 
   const found = await db.transaction(async (tx) => {
@@ -57,7 +62,9 @@ export async function saveCampaign(
       savedId = updated?.id;
     } else {
       // Two campaigns saved at the same moment must not pick the same free label.
-      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`growth_campaigns:${orgId}`}))`);
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtext('growth_campaigns'), hashtext(${orgId}))`,
+      );
       const existing = await tx
         .select({ label: growthCampaigns.utmCampaign })
         .from(growthCampaigns)
@@ -97,7 +104,7 @@ export async function saveCampaign(
 /** Moves a campaign from the status the person saw; does nothing if it changed meanwhile. */
 export async function changeCampaignStatus(formData: FormData): Promise<void> {
   const { orgId, userId } = await requireOrg();
-  const campaignId = String(formData.get("campaignId") ?? "");
+  const campaignId = text(formData, "campaignId");
   const from = formData.get("from");
   const to = formData.get("to");
   if (!isCampaignStatus(from) || !isCampaignStatus(to) || !canChangeStatus(from, to)) {
