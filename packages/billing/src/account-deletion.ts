@@ -24,7 +24,6 @@ import {
   growthSettings,
   growthStrategyRecommendations,
   growthWorkflowRuns,
-  growthAutomationOutbox,
   productSuspensions,
   subscriptions,
 } from "@nexora/database";
