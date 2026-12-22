@@ -1,6 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, eq, inArray, lt, lte, sql } from "drizzle-orm";
-import { db, growthLeads, growthReportSnapshots, growthWorkflowRuns } from "@nexora/database";
+import {
+  db,
+  growthApprovals,
+  growthContentItems,
+  growthContentVersions,
+  growthLeads,
+  growthReportSnapshots,
+  growthWorkflowRuns,
+} from "@nexora/database";
 import type { RunSummary } from "./worker";
 
 /**
@@ -14,6 +22,8 @@ export const GROWTH_EVENTS = [
   "lead.created",
   "lead.updated",
   "lead.deleted",
+  "content.approval_requested",
+  "content.approved",
   "report.created",
   "test",
 ] as const;
@@ -24,6 +34,8 @@ const RESOURCE_TYPES: Record<GrowthEvent, string | null> = {
   "lead.created": "growth_lead",
   "lead.updated": "growth_lead",
   "lead.deleted": "growth_lead",
+  "content.approval_requested": "growth_approval",
+  "content.approved": "growth_approval",
   "report.created": "growth_report_snapshot",
   test: null,
 };
@@ -63,7 +75,7 @@ export async function queueGrowthEvent(
     event: GrowthEvent;
     resourceId?: string;
     actorId: string;
-    trigger: "manual" | "schedule";
+    trigger: "manual" | "schedule" | "approval";
   },
 ): Promise<void> {
   if (growthWebhook()?.orgId !== input.orgId) return;
@@ -84,6 +96,58 @@ async function eventData(orgId: string, event: string, resourceId: string | null
   if (!resourceId) return null;
   // Everything else about the lead is gone, so the receiver finds its copy by this id.
   if (event === "lead.deleted") return { id: resourceId };
+  if (event === "content.approval_requested" || event === "content.approved") {
+    const expectedApprovalStatus = event === "content.approval_requested" ? "pending" : "approved";
+    const expectedItemStatus = event === "content.approval_requested" ? "in_review" : "approved";
+    const [approval] = await db
+      .select({
+        approvalId: growthApprovals.id,
+        contentVersionId: growthApprovals.contentVersionId,
+        contentItemId: growthContentItems.id,
+        title: growthContentItems.title,
+        contentType: growthContentItems.contentType,
+        channel: growthContentItems.channel,
+        productSlug: growthContentItems.productSlug,
+        campaignId: growthContentItems.campaignId,
+        version: growthContentVersions.version,
+        requestedAt: growthApprovals.requestedAt,
+        requestedBy: growthApprovals.requestedBy,
+        approvedAt: growthApprovals.reviewedAt,
+        approvedBy: growthApprovals.reviewedBy,
+      })
+      .from(growthApprovals)
+      .innerJoin(
+        growthContentVersions,
+        and(
+          eq(growthContentVersions.id, growthApprovals.contentVersionId),
+          eq(growthContentVersions.orgId, orgId),
+        ),
+      )
+      .innerJoin(
+        growthContentItems,
+        and(
+          eq(growthContentItems.id, growthContentVersions.contentItemId),
+          eq(growthContentItems.orgId, orgId),
+        ),
+      )
+      .where(
+        and(
+          eq(growthApprovals.id, resourceId),
+          eq(growthApprovals.orgId, orgId),
+          eq(growthApprovals.status, expectedApprovalStatus),
+          eq(growthContentItems.status, expectedItemStatus),
+          sql`${growthContentVersions.version} = (
+            select max(v.version)
+            from growth_content_versions v
+            where v.content_item_id = ${growthContentItems.id}
+              and v.org_id = ${orgId}
+          )`,
+        ),
+      );
+    // Deliberately omit the draft body. This event can notify a workflow, but is
+    // not a publish command or permission to perform an external side effect.
+    return approval ?? null;
+  }
   if (event === "report.created") {
     const [report] = await db
       .select({
