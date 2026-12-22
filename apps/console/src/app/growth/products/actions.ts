@@ -6,6 +6,7 @@ import { requireOrg } from "@nexora/auth/server";
 import { db, growthProductProfiles } from "@nexora/database";
 import { getProductBySlug } from "@nexora/registry";
 import { logEvent } from "@nexora/telemetry";
+import { FormProblem, formProblem } from "@/lib/growth/form-problem";
 
 const PROFILE_FIELDS = [
   ["idealCustomerProfile", "Ideal customer profile", 4_000],
@@ -16,7 +17,7 @@ const PROFILE_FIELDS = [
 
 function readText(formData: FormData, key: string, label: string, max: number): string {
   const value = String(formData.get(key) ?? "").trim();
-  if (value.length > max) throw new Error(`${label} exceeds ${max} characters`);
+  if (value.length > max) throw new FormProblem(`${label} exceeds ${max} characters`);
   return value;
 }
 
@@ -31,10 +32,10 @@ function readLines(formData: FormData, key: string, label: string, maxItems: num
     ),
   ];
   if (values.length > maxItems) {
-    throw new Error(`${label} supports at most ${maxItems} entries`);
+    throw new FormProblem(`${label} supports at most ${maxItems} entries`);
   }
   if (values.some((item) => item.length > 240)) {
-    throw new Error(`${label} entries must be 240 characters or fewer`);
+    throw new FormProblem(`${label} entries must be 240 characters or fewer`);
   }
   return values;
 }
@@ -48,7 +49,11 @@ export async function listGrowthProductProfiles() {
     .orderBy(desc(growthProductProfiles.updatedAt));
 }
 
-export async function saveGrowthProductProfile(formData: FormData): Promise<void> {
+export async function saveGrowthProductProfile(formData: FormData): Promise<string | null> {
+  return formProblem(() => saveProductProfile(formData));
+}
+
+async function saveProductProfile(formData: FormData): Promise<void> {
   const { orgId, userId } = await requireOrg();
   const productSlug = String(formData.get("productSlug") ?? "").trim();
   if (!productSlug || productSlug.length > 120 || !getProductBySlug(productSlug)) {

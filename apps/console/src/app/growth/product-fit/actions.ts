@@ -6,6 +6,7 @@ import { requireOrg } from "@nexora/auth/server";
 import { db, growthCustomerSegments, growthSegmentProductFits } from "@nexora/database";
 import { getProductBySlug } from "@nexora/registry";
 import { logEvent } from "@nexora/telemetry";
+import { FormProblem, formProblem } from "@/lib/growth/form-problem";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -17,15 +18,15 @@ function textField(
   required = false,
 ): string {
   const value = String(formData.get(key) ?? "").trim();
-  if (required && !value) throw new Error(`${label} is required`);
-  if (value.length > max) throw new Error(`${label} exceeds ${max} characters`);
+  if (required && !value) throw new FormProblem(`${label} is required`);
+  if (value.length > max) throw new FormProblem(`${label} exceeds ${max} characters`);
   return value;
 }
 
 function scoreField(formData: FormData, key: string, label: string): number | null {
   const raw = String(formData.get(key) ?? "").trim();
   if (!raw) return null;
-  if (!/^[0-5]$/.test(raw)) throw new Error(`${label} must be an integer from 0 to 5`);
+  if (!/^[0-5]$/.test(raw)) throw new FormProblem(`${label} must be an integer from 0 to 5`);
   return Number(raw);
 }
 
@@ -64,25 +65,29 @@ export async function listGrowthProductSegmentFits() {
   }));
 }
 
-export async function saveGrowthProductSegmentFit(formData: FormData): Promise<void> {
+export async function saveGrowthProductSegmentFit(formData: FormData): Promise<string | null> {
+  return formProblem(() => saveProductSegmentFit(formData));
+}
+
+async function saveProductSegmentFit(formData: FormData): Promise<void> {
   const { orgId, userId } = await requireOrg();
   const segmentId = textField(formData, "segmentId", "Customer segment", 36, true);
-  if (!UUID_PATTERN.test(segmentId)) throw new Error("Customer segment id is invalid");
+  if (!UUID_PATTERN.test(segmentId)) throw new FormProblem("Customer segment id is invalid");
 
   const [segment] = await db
     .select({ id: growthCustomerSegments.id })
     .from(growthCustomerSegments)
     .where(and(eq(growthCustomerSegments.id, segmentId), eq(growthCustomerSegments.orgId, orgId)))
     .limit(1);
-  if (!segment) throw new Error("Customer segment not found in this organisation");
+  if (!segment) throw new FormProblem("Customer segment not found in this organisation");
 
   const productSlug = textField(formData, "productSlug", "Product", 120, true);
   if (!getProductBySlug(productSlug))
-    throw new Error("Product does not exist in the Product Registry");
+    throw new FormProblem("Product does not exist in the Product Registry");
 
   const status = textField(formData, "status", "Assessment status", 20, true);
   if (!["hypothesis", "validated", "not_fit"].includes(status)) {
-    throw new Error("Invalid assessment status");
+    throw new FormProblem("Invalid assessment status");
   }
 
   const scores = {
@@ -97,13 +102,13 @@ export async function saveGrowthProductSegmentFit(formData: FormData): Promise<v
     ),
   };
   if (Object.values(scores).every((score) => score === null)) {
-    throw new Error("Enter at least one criterion score; leave unknown criteria empty");
+    throw new FormProblem("Enter at least one criterion score; leave unknown criteria empty");
   }
 
   const rationale = textField(formData, "rationale", "Assessment rationale", 2_000, true);
   const evidenceNotes = textField(formData, "evidenceNotes", "Evidence notes", 4_000);
   if (status === "validated" && !evidenceNotes) {
-    throw new Error("Validated assessments require evidence notes");
+    throw new FormProblem("Validated assessments require evidence notes");
   }
 
   const [saved] = await db

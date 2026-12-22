@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { requireOrg } from "@nexora/auth/server";
 import { getAllProducts } from "@nexora/registry";
 import { Page, PageHeader } from "@nexora/ui";
+import { ActionForm } from "../action-form";
 import { listGrowthProductProfiles, saveGrowthProductProfile } from "./actions";
 
 export const metadata: Metadata = {
@@ -48,7 +49,10 @@ export default async function GrowthProductsPage() {
                 </span>
               </div>
 
-              <form action={saveGrowthProductProfile} className="mt-6 grid gap-4 md:grid-cols-2">
+              <ActionForm
+                action={saveGrowthProductProfile}
+                className="mt-6 grid gap-4 md:grid-cols-2"
+              >
                 <input type="hidden" name="productSlug" value={product.slug} />
                 <label className="grid gap-1.5 text-sm md:col-span-2">
                   <span className="font-medium">Ideal customer profile</span>
@@ -141,7 +145,7 @@ export default async function GrowthProductsPage() {
                     Save profile
                   </button>
                 </div>
-              </form>
+              </ActionForm>
             </section>
           );
         })}

@@ -4,6 +4,7 @@ import { getAllProducts } from "@nexora/registry";
 import { Page, PageHeader } from "@nexora/ui";
 import { db, growthCustomerSegments } from "@nexora/database";
 import { asc, eq } from "drizzle-orm";
+import { ActionForm } from "../action-form";
 import { listGrowthProductSegmentFits, saveGrowthProductSegmentFit } from "./actions";
 
 export const metadata: Metadata = {
@@ -78,7 +79,11 @@ export default async function GrowthProductFitPage() {
       <section className="mt-8 rounded-xl border border-border bg-card p-6">
         <h2 className="text-lg font-semibold">New or updated assessment</h2>
         {segments.length > 0 && products.length > 0 ? (
-          <form action={saveGrowthProductSegmentFit} className="mt-5 grid gap-4 md:grid-cols-2">
+          <ActionForm
+            action={saveGrowthProductSegmentFit}
+            clearAfterSave
+            className="mt-5 grid gap-4 md:grid-cols-2"
+          >
             <label className="grid gap-1.5 text-sm">
               <span className="font-medium">Customer segment</span>
               <select
@@ -171,7 +176,7 @@ export default async function GrowthProductFitPage() {
                 Save assessment
               </button>
             </div>
-          </form>
+          </ActionForm>
         ) : (
           <p className="mt-4 text-sm text-muted-foreground">
             Add at least one customer segment and ensure the Product Registry contains products

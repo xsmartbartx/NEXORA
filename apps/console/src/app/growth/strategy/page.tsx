@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getAllProducts } from "@nexora/registry";
 import { Page, PageHeader } from "@nexora/ui";
+import { ActionForm } from "../action-form";
 import {
   decideGrowthStrategyRecommendation,
   generateGrowthStrategyRecommendations,
@@ -126,7 +127,7 @@ export default async function GrowthStrategyPage() {
                   </p>
                 ) : null}
                 {item.status !== "implemented" && item.status !== "superseded" ? (
-                  <form
+                  <ActionForm
                     action={decideGrowthStrategyRecommendation}
                     className="mt-4 grid gap-3 border-t border-border pt-4 sm:grid-cols-[1fr_auto]"
                   >
@@ -167,7 +168,7 @@ export default async function GrowthStrategyPage() {
                         Mark implemented
                       </button>
                     </div>
-                  </form>
+                  </ActionForm>
                 ) : null}
               </article>
             ))}

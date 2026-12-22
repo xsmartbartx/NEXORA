@@ -6,6 +6,7 @@ import { requireOrg } from "@nexora/auth/server";
 import { db, growthCustomerPersonas, growthCustomerSegments } from "@nexora/database";
 import { getProductBySlug } from "@nexora/registry";
 import { logEvent } from "@nexora/telemetry";
+import { FormProblem, formProblem } from "@/lib/growth/form-problem";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -17,8 +18,8 @@ function textField(
   required = false,
 ): string {
   const value = String(formData.get(key) ?? "").trim();
-  if (required && !value) throw new Error(`${label} is required`);
-  if (value.length > max) throw new Error(`${label} exceeds ${max} characters`);
+  if (required && !value) throw new FormProblem(`${label} is required`);
+  if (value.length > max) throw new FormProblem(`${label} exceeds ${max} characters`);
   return value;
 }
 
@@ -31,9 +32,9 @@ function lineList(formData: FormData, key: string, label: string): string[] {
         .filter(Boolean),
     ),
   ];
-  if (values.length > 30) throw new Error(`${label} supports at most 30 entries`);
+  if (values.length > 30) throw new FormProblem(`${label} supports at most 30 entries`);
   if (values.some((value) => value.length > 240)) {
-    throw new Error(`${label} entries must be 240 characters or fewer`);
+    throw new FormProblem(`${label} entries must be 240 characters or fewer`);
   }
   return values;
 }
@@ -91,7 +92,11 @@ export async function listGrowthCustomerIntelligence() {
   };
 }
 
-export async function saveGrowthCustomerSegment(formData: FormData): Promise<void> {
+export async function saveGrowthCustomerSegment(formData: FormData): Promise<string | null> {
+  return formProblem(() => saveCustomerSegment(formData));
+}
+
+async function saveCustomerSegment(formData: FormData): Promise<void> {
   const { orgId, userId } = await requireOrg();
   const name = textField(formData, "name", "Segment name", 120, true);
   const description = textField(formData, "description", "Description", 2_000);
@@ -141,28 +146,33 @@ export async function saveGrowthCustomerSegment(formData: FormData): Promise<voi
   revalidatePath("/growth/customer-intelligence");
 }
 
-export async function saveGrowthCustomerPersona(formData: FormData): Promise<void> {
+export async function saveGrowthCustomerPersona(formData: FormData): Promise<string | null> {
+  return formProblem(() => saveCustomerPersona(formData));
+}
+
+async function saveCustomerPersona(formData: FormData): Promise<void> {
   const { orgId, userId } = await requireOrg();
   const segmentId = textField(formData, "segmentId", "Customer segment", 36, true);
-  if (!UUID_PATTERN.test(segmentId)) throw new Error("Customer segment id is invalid");
+  if (!UUID_PATTERN.test(segmentId)) throw new FormProblem("Customer segment id is invalid");
 
   const [segment] = await db
     .select({ id: growthCustomerSegments.id })
     .from(growthCustomerSegments)
     .where(and(eq(growthCustomerSegments.id, segmentId), eq(growthCustomerSegments.orgId, orgId)))
     .limit(1);
-  if (!segment) throw new Error("Customer segment not found in this organisation");
+  if (!segment) throw new FormProblem("Customer segment not found in this organisation");
 
   const productSlug = textField(formData, "productSlug", "Product", 120) || null;
   if (productSlug && !getProductBySlug(productSlug)) {
-    throw new Error("Product does not exist in the Product Registry");
+    throw new FormProblem("Product does not exist in the Product Registry");
   }
 
   const confidence = textField(formData, "confidence", "Confidence", 10, true);
   const status = textField(formData, "status", "Status", 20, true);
-  if (!["low", "medium", "high"].includes(confidence)) throw new Error("Invalid confidence level");
+  if (!["low", "medium", "high"].includes(confidence))
+    throw new FormProblem("Invalid confidence level");
   if (!["draft", "validated", "archived"].includes(status))
-    throw new Error("Invalid persona status");
+    throw new FormProblem("Invalid persona status");
 
   const name = textField(formData, "name", "Persona name", 120, true);
   const role = textField(formData, "role", "Role", 160);

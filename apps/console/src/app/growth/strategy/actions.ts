@@ -11,6 +11,7 @@ import {
 } from "@nexora/database";
 import { getProductBySlug } from "@nexora/registry";
 import { logEvent } from "@nexora/telemetry";
+import { FormProblem, formProblem } from "@/lib/growth/form-problem";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -277,7 +278,13 @@ export async function generateGrowthStrategyRecommendations(): Promise<void> {
   revalidatePath("/growth/strategy");
 }
 
-export async function decideGrowthStrategyRecommendation(formData: FormData): Promise<void> {
+export async function decideGrowthStrategyRecommendation(
+  formData: FormData,
+): Promise<string | null> {
+  return formProblem(() => decideStrategyRecommendation(formData));
+}
+
+async function decideStrategyRecommendation(formData: FormData): Promise<void> {
   const { orgId, userId } = await requireOrg();
   const id = String(formData.get("recommendationId") ?? "").trim();
   const status = String(formData.get("status") ?? "").trim();
@@ -287,7 +294,7 @@ export async function decideGrowthStrategyRecommendation(formData: FormData): Pr
   if (!["accepted", "rejected", "implemented"].includes(status)) {
     throw new Error("Unsupported recommendation decision");
   }
-  if (decisionNote.length > 2_000) throw new Error("Decision note exceeds 2000 characters");
+  if (decisionNote.length > 2_000) throw new FormProblem("Decision note exceeds 2000 characters");
 
   const [updated] = await db
     .update(growthStrategyRecommendations)
