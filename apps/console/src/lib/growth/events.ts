@@ -458,7 +458,8 @@ export async function sendDueGrowthAutomationEvents(
       summary.failed += 1;
       await finish(run.attemptCount >= run.maxAttempts ? "dead_letter" : "failed", code);
     } catch (error) {
-      const code = error instanceof UnsupportedGrowthAutomationEvent ? "unsupported_event" : "network";
+      const code =
+        error instanceof UnsupportedGrowthAutomationEvent ? "unsupported_event" : "network";
       summary.failed += 1;
       await finish(run.attemptCount >= run.maxAttempts ? "dead_letter" : "failed", code);
     }
