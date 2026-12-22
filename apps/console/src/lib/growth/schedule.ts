@@ -11,7 +11,11 @@ import { logEventWithExecutor } from "@nexora/telemetry";
 import { isEmailConfigured } from "./mailer";
 import { lastCompletePeriod, SCHEDULED_REPORT_TYPES, scheduledReportTitle } from "./periods";
 import { queueGrowthEvent } from "./events";
-import { createReportSnapshot, SCHEDULER_ACTOR } from "./report-snapshot";
+import {
+  createReportSnapshot,
+  recordReportSnapshotFailure,
+  SCHEDULER_ACTOR,
+} from "./report-snapshot";
 import type { RunSummary } from "./worker";
 
 /** Postgres: another run already claimed the row. */
@@ -46,6 +50,7 @@ export async function runDueSchedules(now: Date = new Date()): Promise<RunSummar
       .where(isDue);
 
     for (const { id, orgId } of due) {
+      const startedAt = performance.now();
       try {
         const created = await db.transaction(
           async (tx) => {
@@ -95,6 +100,13 @@ export async function runDueSchedules(now: Date = new Date()): Promise<RunSummar
           `[growth] ${type} report failed`,
           error instanceof Error ? error.message : error,
         );
+        await recordReportSnapshotFailure({
+          orgId,
+          actorId: SCHEDULER_ACTOR,
+          reportType: type,
+          durationMs: Math.round(performance.now() - startedAt),
+          error,
+        });
       }
     }
   }

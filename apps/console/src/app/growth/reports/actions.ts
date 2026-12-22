@@ -5,7 +5,7 @@ import { requireOrg } from "@nexora/auth/server";
 import { db, growthReportSnapshots } from "@nexora/database";
 import { revalidatePath } from "next/cache";
 import { queueGrowthEvent } from "@/lib/growth/events";
-import { createReportSnapshot } from "@/lib/growth/report-snapshot";
+import { createReportSnapshot, recordReportSnapshotFailure } from "@/lib/growth/report-snapshot";
 import {
   parseReportWindow,
   ReportValidationError,
@@ -42,26 +42,38 @@ export async function createGrowthReportAction(
   }
   const { title, reportType, periodStart, periodEndExclusive } = reportWindow;
 
-  await db.transaction(
-    async (tx) => {
-      const report = await createReportSnapshot(tx, {
-        orgId,
-        actorId: userId,
-        title,
-        reportType,
-        period: { start: periodStart, endExclusive: periodEndExclusive },
-      });
-      await queueGrowthEvent(tx, {
-        orgId,
-        event: "report.created",
-        resourceId: report.id,
-        actorId: userId,
-        trigger: "manual",
-      });
-    },
-    // One consistent read so the immutable snapshot never mixes committed states.
-    { isolationLevel: "repeatable read" },
-  );
+  const startedAt = performance.now();
+  try {
+    await db.transaction(
+      async (tx) => {
+        const report = await createReportSnapshot(tx, {
+          orgId,
+          actorId: userId,
+          title,
+          reportType,
+          period: { start: periodStart, endExclusive: periodEndExclusive },
+        });
+        await queueGrowthEvent(tx, {
+          orgId,
+          event: "report.created",
+          resourceId: report.id,
+          actorId: userId,
+          trigger: "manual",
+        });
+      },
+      // One consistent read so the immutable snapshot never mixes committed states.
+      { isolationLevel: "repeatable read" },
+    );
+  } catch (error) {
+    await recordReportSnapshotFailure({
+      orgId,
+      actorId: userId,
+      reportType,
+      durationMs: Math.round(performance.now() - startedAt),
+      error,
+    });
+    throw error;
+  }
 
   revalidatePath("/growth");
   revalidatePath("/growth/reports");

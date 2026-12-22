@@ -4,6 +4,14 @@ const REPORT_ID_PATTERN = /^[\da-f]{8}-[\da-f]{4}-[1-8][\da-f]{3}-[89ab][\da-f]{
 
 export type ExportFormat = "json" | "csv";
 
+/**
+ * Audit actions of report exports. Monitoring counts them (the postgres-exporter queries in
+ * infrastructure/docker/monitoring), so a rename here must be made there too; the
+ * monitoring test checks that both sides agree.
+ */
+export const REPORT_EXPORTED_ACTION = "console.growth.report.exported";
+export const REPORT_EXPORT_FAILED_ACTION = "console.growth.report.export_failed";
+
 export function isReportId(id: string): boolean {
   return REPORT_ID_PATTERN.test(id);
 }

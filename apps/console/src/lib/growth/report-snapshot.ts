@@ -9,7 +9,7 @@ import {
   growthLeads,
   growthReportSnapshots,
 } from "@nexora/database";
-import { logEventWithExecutor } from "@nexora/telemetry";
+import { logEvent, logEventWithExecutor } from "@nexora/telemetry";
 import type { ReportPeriod } from "./periods";
 
 export type GrowthTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -27,6 +27,14 @@ export interface GrowthReportInput {
 export const SCHEDULER_ACTOR = "system:growth-scheduler";
 
 /**
+ * Audit actions of report generation. Monitoring counts them, with the `durationMs` in their
+ * metadata (infrastructure/docker/monitoring/postgres-exporter-queries.yaml), so a rename here
+ * must be made there too; monitoring.test.ts checks that both sides agree.
+ */
+export const REPORT_SNAPSHOT_CREATED_ACTION = "console.growth.report.snapshot_created";
+export const REPORT_SNAPSHOT_FAILED_ACTION = "console.growth.report.snapshot_failed";
+
+/**
  * Counts one organisation's Growth activity in a period and stores it as an
  * immutable snapshot, with its audit event. Run it in a `repeatable read`
  * transaction so the counts all describe the same moment. The snapshot leaves
@@ -36,6 +44,7 @@ export async function createReportSnapshot(
   tx: GrowthTransaction,
   { orgId, actorId, title, reportType, period }: GrowthReportInput,
 ): Promise<{ id: string }> {
+  const startedAt = performance.now();
   const { start, endExclusive } = period;
   const periodEnd = new Date(endExclusive.getTime() - 1);
 
@@ -164,16 +173,53 @@ export async function createReportSnapshot(
     {
       orgId,
       actorId,
-      action: "console.growth.report.snapshot_created",
+      action: REPORT_SNAPSHOT_CREATED_ACTION,
       resourceType: "growth_report_snapshot",
       resourceId: report.id,
       metadata: {
         reportType,
         periodStart: start.toISOString(),
         periodEnd: periodEnd.toISOString(),
+        // Counting and storing, for the slow-report alert. Excludes the commit.
+        durationMs: Math.round(performance.now() - startedAt),
       },
     },
     tx,
   );
   return report;
+}
+
+export interface ReportSnapshotFailure {
+  orgId: string;
+  actorId: string;
+  reportType: string;
+  durationMs: number;
+  error: unknown;
+}
+
+/**
+ * Records a report that could not be created, for the failing-report alert. Call it after the
+ * transaction has rolled back (an event written inside it would roll back too). Best effort:
+ * when the database itself is the failure this write fails as well, and the caller's own error
+ * handling stays the only trace. Only the error's class is stored, never its message.
+ */
+export async function recordReportSnapshotFailure({
+  orgId,
+  actorId,
+  reportType,
+  durationMs,
+  error,
+}: ReportSnapshotFailure): Promise<void> {
+  await logEvent({
+    orgId,
+    actorId,
+    action: REPORT_SNAPSHOT_FAILED_ACTION,
+    resourceType: "growth_report_snapshot",
+    outcome: "failure",
+    metadata: {
+      reportType,
+      durationMs,
+      errorName: error instanceof Error ? error.name : typeof error,
+    },
+  }).catch(() => undefined);
 }
