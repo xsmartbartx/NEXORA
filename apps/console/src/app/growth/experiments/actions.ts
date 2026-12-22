@@ -11,6 +11,7 @@ import {
 } from "@nexora/database";
 import { getProductBySlug } from "@nexora/registry";
 import { logEvent } from "@nexora/telemetry";
+import { FormProblem, formProblem } from "@/lib/growth/form-problem";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const EXPERIMENT_TYPES = [
@@ -32,8 +33,8 @@ function textField(
   required = false,
 ): string {
   const value = String(formData.get(key) ?? "").trim();
-  if (required && !value) throw new Error(`${label} is required`);
-  if (value.length > max) throw new Error(`${label} exceeds ${max} characters`);
+  if (required && !value) throw new FormProblem(`${label} is required`);
+  if (value.length > max) throw new FormProblem(`${label} exceeds ${max} characters`);
   return value;
 }
 
@@ -45,11 +46,12 @@ function optionalInteger(
 ): number | null {
   const raw = String(formData.get(key) ?? "").trim();
   if (!raw) return null;
-  if (!/^\d+$/.test(raw)) throw new Error(`${label} must be a whole number`);
+  if (!/^\d+$/.test(raw)) throw new FormProblem(`${label} must be a whole number`);
   const value = Number(raw);
-  if (!Number.isSafeInteger(value)) throw new Error(`${label} is outside the supported range`);
+  if (!Number.isSafeInteger(value))
+    throw new FormProblem(`${label} is outside the supported range`);
   if (allowed && !allowed.includes(value)) {
-    throw new Error(`${label} must be one of: ${allowed.join(", ")}`);
+    throw new FormProblem(`${label} must be one of: ${allowed.join(", ")}`);
   }
   return value;
 }
@@ -58,7 +60,7 @@ function metricValue(formData: FormData, key: string, label: string): string | n
   const raw = String(formData.get(key) ?? "").trim();
   if (!raw) return null;
   if (!/^-?\d{1,10}(\.\d{1,4})?$/.test(raw)) {
-    throw new Error(`${label} must be a number with up to four decimal places`);
+    throw new FormProblem(`${label} must be a number with up to four decimal places`);
   }
   return raw;
 }
@@ -66,10 +68,10 @@ function metricValue(formData: FormData, key: string, label: string): string | n
 function dateValue(formData: FormData, key: string, label: string): Date | null {
   const raw = String(formData.get(key) ?? "").trim();
   if (!raw) return null;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) throw new Error(`${label} is invalid`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) throw new FormProblem(`${label} is invalid`);
   const date = new Date(`${raw}T00:00:00.000Z`);
   if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== raw) {
-    throw new Error(`${label} is invalid`);
+    throw new FormProblem(`${label} is invalid`);
   }
   return date;
 }
@@ -153,26 +155,31 @@ export async function listGrowthExperimentOptions() {
   return { segments, recommendations };
 }
 
-export async function createGrowthExperiment(formData: FormData): Promise<void> {
+export async function createGrowthExperiment(formData: FormData): Promise<string | null> {
+  return formProblem(() => createExperiment(formData));
+}
+
+async function createExperiment(formData: FormData): Promise<void> {
   const { orgId, userId } = await requireOrg();
   const name = textField(formData, "name", "Experiment name", 180, true);
   const hypothesis = textField(formData, "hypothesis", "Hypothesis", 2_000, true);
   const experimentType = textField(formData, "experimentType", "Experiment type", 32, true);
   if (!EXPERIMENT_TYPES.includes(experimentType as (typeof EXPERIMENT_TYPES)[number])) {
-    throw new Error("Unsupported experiment type");
+    throw new FormProblem("Unsupported experiment type");
   }
 
   const segmentId = textField(formData, "segmentId", "Customer segment", 36, true);
-  if (!UUID_PATTERN.test(segmentId)) throw new Error("Customer segment id is invalid");
+  if (!UUID_PATTERN.test(segmentId)) throw new FormProblem("Customer segment id is invalid");
   const [segment] = await db
     .select({ id: growthCustomerSegments.id })
     .from(growthCustomerSegments)
     .where(and(eq(growthCustomerSegments.id, segmentId), eq(growthCustomerSegments.orgId, orgId)))
     .limit(1);
-  if (!segment) throw new Error("Customer segment not found in this organisation");
+  if (!segment) throw new FormProblem("Customer segment not found in this organisation");
 
   const productSlug = textField(formData, "productSlug", "Product", 120, true);
-  if (!getProductBySlug(productSlug)) throw new Error("Product does not exist in Product Registry");
+  if (!getProductBySlug(productSlug))
+    throw new FormProblem("Product does not exist in Product Registry");
 
   const sourceRecommendationId = textField(
     formData,
@@ -181,7 +188,7 @@ export async function createGrowthExperiment(formData: FormData): Promise<void> 
     36,
   );
   if (sourceRecommendationId && !UUID_PATTERN.test(sourceRecommendationId)) {
-    throw new Error("Source recommendation id is invalid");
+    throw new FormProblem("Source recommendation id is invalid");
   }
   if (sourceRecommendationId) {
     const [source] = await db
@@ -200,10 +207,10 @@ export async function createGrowthExperiment(formData: FormData): Promise<void> 
       )
       .limit(1);
     if (!source || source.status !== "accepted") {
-      throw new Error("Only an accepted recommendation from this organisation can be linked");
+      throw new FormProblem("Only an accepted recommendation from this organisation can be linked");
     }
     if (source.segmentId !== segmentId || source.productSlug !== productSlug) {
-      throw new Error("Experiment segment and product must match the source recommendation");
+      throw new FormProblem("Experiment segment and product must match the source recommendation");
     }
   }
 
@@ -224,16 +231,18 @@ export async function createGrowthExperiment(formData: FormData): Promise<void> 
     minimumDetectableEffectPct !== null &&
     (minimumDetectableEffectPct < 1 || minimumDetectableEffectPct > 100)
   ) {
-    throw new Error("Minimum detectable effect must be between 1 and 100 percent");
+    throw new FormProblem("Minimum detectable effect must be between 1 and 100 percent");
   }
   if (minimumDetectableEffectPct !== null && baselineValue === null) {
-    throw new Error("A baseline value is required when specifying a minimum detectable effect");
+    throw new FormProblem(
+      "A baseline value is required when specifying a minimum detectable effect",
+    );
   }
   if (
     sampleSizeTarget !== null &&
     (sampleSizeTarget < 1 || baselineValue === null || minimumDetectableEffectPct === null)
   ) {
-    throw new Error(
+    throw new FormProblem(
       "Sample size requires a baseline and a minimum detectable effect; do not guess it",
     );
   }
@@ -243,7 +252,7 @@ export async function createGrowthExperiment(formData: FormData): Promise<void> 
     .map((item) => item.trim())
     .filter(Boolean);
   if (guardrailMetrics.length > 20 || guardrailMetrics.some((item) => item.length > 120)) {
-    throw new Error("Provide up to 20 guardrail metrics, each no longer than 120 characters");
+    throw new FormProblem("Provide up to 20 guardrail metrics, each no longer than 120 characters");
   }
 
   const successCriteria = textField(formData, "successCriteria", "Success criteria", 2_000, true);
@@ -252,20 +261,20 @@ export async function createGrowthExperiment(formData: FormData): Promise<void> 
   const startsAt = dateValue(formData, "startsAt", "Start date");
   const endsAt = dateValue(formData, "endsAt", "End date");
   if (startsAt && endsAt && endsAt < startsAt)
-    throw new Error("End date cannot be before start date");
+    throw new FormProblem("End date cannot be before start date");
 
   const budgetRaw = String(formData.get("budget") ?? "").trim();
   let budgetCents: number | null = null;
   if (budgetRaw) {
     if (!/^\d{1,8}(\.\d{1,2})?$/.test(budgetRaw))
-      throw new Error("Budget must be a non-negative amount");
+      throw new FormProblem("Budget must be a non-negative amount");
     budgetCents = Math.round(Number(budgetRaw) * 100);
     if (!Number.isSafeInteger(budgetCents))
-      throw new Error("Budget is outside the supported range");
+      throw new FormProblem("Budget is outside the supported range");
   }
   const currency = textField(formData, "currency", "Currency", 3) || "USD";
   if (!/^[A-Z]{3}$/.test(currency))
-    throw new Error("Currency must be a three-letter uppercase code");
+    throw new FormProblem("Currency must be a three-letter uppercase code");
 
   const [saved] = await db
     .insert(growthExperiments)
@@ -326,30 +335,34 @@ const ALLOWED_TRANSITIONS: Record<string, string[]> = {
   cancelled: [],
 };
 
-export async function updateGrowthExperimentStatus(formData: FormData): Promise<void> {
+export async function updateGrowthExperimentStatus(formData: FormData): Promise<string | null> {
+  return formProblem(() => updateExperimentStatus(formData));
+}
+
+async function updateExperimentStatus(formData: FormData): Promise<void> {
   const { orgId, userId } = await requireOrg();
   const id = textField(formData, "experimentId", "Experiment", 36, true);
   const nextStatus = textField(formData, "status", "Status", 20, true);
   const outcomeSummary = textField(formData, "outcomeSummary", "Outcome summary", 4_000);
   const decisionNote = textField(formData, "decisionNote", "Decision note", 2_000);
-  if (!UUID_PATTERN.test(id)) throw new Error("Experiment id is invalid");
+  if (!UUID_PATTERN.test(id)) throw new FormProblem("Experiment id is invalid");
   if (!Object.hasOwn(ALLOWED_TRANSITIONS, nextStatus))
-    throw new Error("Unsupported experiment status");
+    throw new FormProblem("Unsupported experiment status");
 
   const [current] = await db
     .select({ id: growthExperiments.id, status: growthExperiments.status })
     .from(growthExperiments)
     .where(and(eq(growthExperiments.id, id), eq(growthExperiments.orgId, orgId)))
     .limit(1);
-  if (!current) throw new Error("Experiment not found in this organisation");
+  if (!current) throw new FormProblem("Experiment not found in this organisation");
   if (!ALLOWED_TRANSITIONS[current.status]?.includes(nextStatus)) {
-    throw new Error(`Cannot move experiment from ${current.status} to ${nextStatus}`);
+    throw new FormProblem(`Cannot move experiment from ${current.status} to ${nextStatus}`);
   }
   if (nextStatus === "approved" && !decisionNote) {
-    throw new Error("An approval decision note is required");
+    throw new FormProblem("An approval decision note is required");
   }
   if (nextStatus === "completed" && !outcomeSummary) {
-    throw new Error("An outcome summary is required to complete an experiment");
+    throw new FormProblem("An outcome summary is required to complete an experiment");
   }
 
   const [updated] = await db

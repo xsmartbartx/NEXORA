@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { requireOrg } from "@nexora/auth/server";
 import { getAllProducts } from "@nexora/registry";
 import { Page, PageHeader } from "@nexora/ui";
+import { ActionForm } from "../action-form";
 import {
   listGrowthCustomerIntelligence,
   saveGrowthCustomerPersona,
@@ -74,7 +75,11 @@ export default async function GrowthCustomerIntelligencePage() {
           </div>
           <span className="text-xs text-muted-foreground">{data.segments.length} segments</span>
         </div>
-        <form action={saveGrowthCustomerSegment} className="mt-5 grid gap-4 md:grid-cols-2">
+        <ActionForm
+          action={saveGrowthCustomerSegment}
+          clearAfterSave
+          className="mt-5 grid gap-4 md:grid-cols-2"
+        >
           <label className="grid gap-1.5 text-sm">
             <span className="font-medium">Segment name</span>
             <input
@@ -139,7 +144,7 @@ export default async function GrowthCustomerIntelligencePage() {
               Save segment
             </button>
           </div>
-        </form>
+        </ActionForm>
 
         {data.segments.length > 0 ? (
           <div className="mt-6 grid gap-3 md:grid-cols-2">
@@ -176,7 +181,11 @@ export default async function GrowthCustomerIntelligencePage() {
           documented research or customer evidence.
         </p>
         {data.segments.length > 0 ? (
-          <form action={saveGrowthCustomerPersona} className="mt-5 grid gap-4 md:grid-cols-2">
+          <ActionForm
+            action={saveGrowthCustomerPersona}
+            clearAfterSave
+            className="mt-5 grid gap-4 md:grid-cols-2"
+          >
             <label className="grid gap-1.5 text-sm">
               <span className="font-medium">Persona name</span>
               <input
@@ -317,7 +326,7 @@ export default async function GrowthCustomerIntelligencePage() {
                 Save persona
               </button>
             </div>
-          </form>
+          </ActionForm>
         ) : (
           <p className="mt-5 text-sm text-muted-foreground">Create a customer segment first.</p>
         )}

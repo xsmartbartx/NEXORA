@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { requireOrg } from "@nexora/auth/server";
 import { getAllProducts } from "@nexora/registry";
 import { Page, PageHeader } from "@nexora/ui";
+import { ActionForm } from "../action-form";
 import {
   createGrowthExperiment,
   listGrowthExperimentOptions,
@@ -72,6 +74,7 @@ function availableActions(status: string): Array<{ value: string; label: string 
 }
 
 export default async function GrowthExperimentsPage() {
+  const { userId } = await requireOrg();
   const [experiments, options] = await Promise.all([
     listGrowthExperiments(),
     listGrowthExperimentOptions(),
@@ -112,7 +115,7 @@ export default async function GrowthExperimentsPage() {
         <p className="mt-1 text-sm text-muted-foreground">
           New briefs start as drafts. Link an accepted strategy recommendation when one exists.
         </p>
-        <form action={createGrowthExperiment} className="mt-5 grid gap-4">
+        <ActionForm action={createGrowthExperiment} clearAfterSave className="mt-5 grid gap-4">
           <div className="grid gap-4 md:grid-cols-2">
             <label className="grid gap-1 text-sm">
               Experiment name
@@ -289,7 +292,7 @@ export default async function GrowthExperimentsPage() {
                 name="ownerId"
                 maxLength={120}
                 className="rounded-lg border border-border bg-background px-3 py-2"
-                placeholder="Defaults to current user"
+                placeholder="You, if left empty"
               />
             </label>
             <label className="grid gap-1 text-sm">
@@ -373,7 +376,7 @@ export default async function GrowthExperimentsPage() {
               Save draft brief
             </button>
           </div>
-        </form>
+        </ActionForm>
       </section>
 
       <section className="mt-8">
@@ -399,7 +402,12 @@ export default async function GrowthExperimentsPage() {
                     <span className="rounded-full border border-border px-2.5 py-1 text-xs">
                       {typeLabels[item.experimentType] ?? item.experimentType}
                     </span>
-                    <span className="text-xs text-muted-foreground">Owner: {item.ownerId}</span>
+                    {/* A colleague's account id says nothing to a reader; a typed name does. */}
+                    {item.ownerId === userId || !item.ownerId.startsWith("user_") ? (
+                      <span className="text-xs text-muted-foreground">
+                        Owner: {item.ownerId === userId ? "you" : item.ownerId}
+                      </span>
+                    ) : null}
                   </div>
                   <h3 className="mt-3 text-base font-semibold">{item.name}</h3>
                   <p className="mt-1 text-xs text-muted-foreground">
@@ -414,18 +422,20 @@ export default async function GrowthExperimentsPage() {
                     <div>
                       <p className="text-xs text-muted-foreground">Baseline → target</p>
                       <p className="mt-1 text-sm font-medium">
-                        {item.baselineValue ?? "Unknown"} → {item.targetValue ?? "Unknown"}
+                        {item.baselineValue ?? "not set"} → {item.targetValue ?? "not set"}
                       </p>
                     </div>
                     <div>
-                      <p className="text-xs text-muted-foreground">MDE / sample</p>
+                      <p className="text-xs text-muted-foreground">
+                        Smallest effect to detect / sample size
+                      </p>
                       <p className="mt-1 text-sm font-medium">
                         {item.minimumDetectableEffectPct === null
-                          ? "MDE unknown"
+                          ? "Not set"
                           : `${item.minimumDetectableEffectPct}%`}{" "}
-                        ·{" "}
+                        /{" "}
                         {item.sampleSizeTarget === null
-                          ? "sample unknown"
+                          ? "not set"
                           : item.sampleSizeTarget.toLocaleString("en-US")}
                       </p>
                     </div>
@@ -463,7 +473,7 @@ export default async function GrowthExperimentsPage() {
                     </p>
                   ) : null}
                   {actions.length ? (
-                    <form
+                    <ActionForm
                       action={updateGrowthExperimentStatus}
                       className="mt-4 grid gap-3 border-t border-border pt-4"
                     >
@@ -480,7 +490,7 @@ export default async function GrowthExperimentsPage() {
                           />
                         </label>
                         <label className="grid gap-1 text-xs text-muted-foreground">
-                          Decision note
+                          Decision note (required to approve)
                           <textarea
                             name="decisionNote"
                             rows={2}
@@ -503,7 +513,7 @@ export default async function GrowthExperimentsPage() {
                           </button>
                         ))}
                       </div>
-                    </form>
+                    </ActionForm>
                   ) : null}
                 </article>
               );
