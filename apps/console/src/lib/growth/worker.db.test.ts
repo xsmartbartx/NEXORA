@@ -63,6 +63,36 @@ describe.skipIf(!process.env.GROWTH_TEST_DATABASE)("Growth worker on Postgres", 
     return lead!;
   };
 
+  const addApprovedContent = async (orgId: string, title: string, body: string) => {
+    const [item] = await db
+      .insert(growthContentItems)
+      .values({
+        orgId,
+        title,
+        contentType: "social_post",
+        channel: "linkedin",
+        status: "approved",
+        createdBy: "user_a",
+      })
+      .returning();
+    const [version] = await db
+      .insert(growthContentVersions)
+      .values({ orgId, contentItemId: item!.id, version: 1, body, createdBy: "user_a" })
+      .returning();
+    const [approval] = await db
+      .insert(growthApprovals)
+      .values({
+        orgId,
+        contentVersionId: version!.id,
+        status: "approved",
+        requestedBy: "user_a",
+        reviewedBy: "user_reviewer",
+        reviewedAt: NOW,
+      })
+      .returning();
+    return { item: item!, version: version!, approval: approval! };
+  };
+
   it("creates one report per organisation and period, even when two runs overlap", async () => {
     await schedule(ORG);
     await schedule(OTHER, "monthly_growth", false);
@@ -221,38 +251,11 @@ describe.skipIf(!process.env.GROWTH_TEST_DATABASE)("Growth worker on Postgres", 
   });
 
   it("sends approved content metadata only after a human approval", async () => {
-    const [item] = await db
-      .insert(growthContentItems)
-      .values({
-        orgId: ORG,
-        title: "Launch announcement",
-        contentType: "social_post",
-        channel: "linkedin",
-        status: "approved",
-        createdBy: "user_a",
-      })
-      .returning();
-    const [version] = await db
-      .insert(growthContentVersions)
-      .values({
-        orgId: ORG,
-        contentItemId: item!.id,
-        version: 1,
-        body: "This draft body must not leave Console in an approval event.",
-        createdBy: "user_a",
-      })
-      .returning();
-    const [approval] = await db
-      .insert(growthApprovals)
-      .values({
-        orgId: ORG,
-        contentVersionId: version!.id,
-        status: "approved",
-        requestedBy: "user_a",
-        reviewedBy: "user_reviewer",
-        reviewedAt: NOW,
-      })
-      .returning();
+    const { approval, version } = await addApprovedContent(
+      ORG,
+      "Launch announcement",
+      "This draft body must not leave Console in an approval event.",
+    );
     await queueGrowthEvent(db, {
       orgId: ORG,
       event: "content.approved",
@@ -283,38 +286,7 @@ describe.skipIf(!process.env.GROWTH_TEST_DATABASE)("Growth worker on Postgres", 
   });
 
   it("cancels an approval event when its version is no longer the approved latest version", async () => {
-    const [item] = await db
-      .insert(growthContentItems)
-      .values({
-        orgId: ORG,
-        title: "Superseded announcement",
-        contentType: "social_post",
-        channel: "linkedin",
-        status: "approved",
-        createdBy: "user_a",
-      })
-      .returning();
-    const [version] = await db
-      .insert(growthContentVersions)
-      .values({
-        orgId: ORG,
-        contentItemId: item!.id,
-        version: 1,
-        body: "Old body",
-        createdBy: "user_a",
-      })
-      .returning();
-    const [approval] = await db
-      .insert(growthApprovals)
-      .values({
-        orgId: ORG,
-        contentVersionId: version!.id,
-        status: "approved",
-        requestedBy: "user_a",
-        reviewedBy: "user_reviewer",
-        reviewedAt: NOW,
-      })
-      .returning();
+    const { item, approval } = await addApprovedContent(ORG, "Superseded announcement", "Old body");
     await queueGrowthEvent(db, {
       orgId: ORG,
       event: "content.approved",
