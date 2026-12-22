@@ -106,6 +106,10 @@ export default function PrivacyPage() {
           Germany;
         </li>
         <li>
+          <strong>Cloudflare</strong> — carries and protects the traffic to our websites, so it
+          processes your IP address, and counts visits and page speed (Cloudflare Web Analytics);
+        </li>
+        <li>
           <strong>The AI provider configured for Gateway</strong> — when you use Gateway, your
           request is forwarded to whichever upstream model provider Gateway is configured with, so
           that provider processes the content of that specific request under its own terms.
@@ -135,7 +139,7 @@ export default function PrivacyPage() {
       <p className={p}>
         We use cookies required for authentication (set by Clerk) and, where used, essential session
         state. We do not currently use analytics, third-party advertising, or cross-site tracking
-        cookies.
+        cookies: Cloudflare Web Analytics counts visits without them.
         {/* Must change if analytics or marketing scripts are ever added to any app. */}
       </p>
 
@@ -168,10 +172,10 @@ export default function PrivacyPage() {
         and we will tell you if we need to.
       </p>
       <p className={p}>
-        Clerk and Stripe are based in the United States, so information they process may be
-        transferred outside the European Economic Area. Those transfers rely on the safeguards each
-        provider offers under the GDPR, such as the EU–US Data Privacy Framework or the European
-        Commission&rsquo;s Standard Contractual Clauses.
+        Clerk, Stripe and Cloudflare are based in the United States, so information they process may
+        be transferred outside the European Economic Area. Those transfers rely on the safeguards
+        each provider offers under the GDPR, such as the EU–US Data Privacy Framework or the
+        European Commission&rsquo;s Standard Contractual Clauses.
       </p>
 
       <h2 className={h2}>7. Security</h2>
