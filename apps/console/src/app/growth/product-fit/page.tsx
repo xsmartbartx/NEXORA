@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { requireOrg } from "@nexora/auth/server";
 import { getAllProducts } from "@nexora/registry";
+import { Page, PageHeader } from "@nexora/ui";
 import { db, growthCustomerSegments } from "@nexora/database";
 import { asc, eq } from "drizzle-orm";
 import { listGrowthProductSegmentFits, saveGrowthProductSegmentFit } from "./actions";
 
 export const metadata: Metadata = {
-  title: "Product–Segment Fit",
+  title: "Growth product fit",
 };
 
 const criteria = [
@@ -60,25 +60,18 @@ export default async function GrowthProductFitPage() {
   const productNames = new Map(products.map((product) => [product.slug, product.name]));
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-6 py-10">
-      <Link href="/growth" className="text-sm font-medium text-link hover:underline">
-        Growth Engine
-      </Link>
-      <div className="mt-2">
-        <h1 className="text-3xl font-semibold tracking-tight">Product–Segment Fit</h1>
-        <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-          Compare portfolio products against documented customer-segment needs. Scores are internal
-          assessments, not market demand, conversion probability or verified revenue.
-        </p>
-      </div>
+    <Page>
+      <PageHeader
+        title="Product fit"
+        description="Score how well each product answers a segment's needs. The scores are your own judgement, not a forecast of demand or revenue."
+      />
 
       <div className="mt-6 rounded-xl border border-border bg-muted/30 p-4 text-sm">
-        <p className="font-medium">Scoring method</p>
+        <p className="font-medium">How to score</p>
         <p className="mt-1 text-muted-foreground">
-          Rate each criterion from 0 (no fit) to 5 (strong fit). Leave unknown criteria empty;
-          unknown is excluded from the arithmetic mean, never converted to zero. Every displayed
-          average shows its evidence coverage as N/5. A validated assessment requires evidence
-          notes.
+          Rate each criterion from 0 (no fit) to 5 (strong fit) and leave the ones you do not know
+          empty; they are left out of the average. &ldquo;3/5&rdquo; next to an average means that
+          three of the five criteria are rated. A validated assessment needs evidence notes.
         </p>
       </div>
 
@@ -254,6 +247,6 @@ export default async function GrowthProductFitPage() {
           </p>
         )}
       </section>
-    </div>
+    </Page>
   );
 }

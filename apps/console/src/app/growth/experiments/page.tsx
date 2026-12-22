@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { getAllProducts } from "@nexora/registry";
+import { Page, PageHeader } from "@nexora/ui";
 import {
   createGrowthExperiment,
   listGrowthExperimentOptions,
@@ -9,7 +9,7 @@ import {
 } from "./actions";
 
 export const metadata: Metadata = {
-  title: "Growth Experimentation Engine",
+  title: "Growth experiments",
 };
 
 const statusLabels: Record<string, string> = {
@@ -84,22 +84,11 @@ export default async function GrowthExperimentsPage() {
   ).length;
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-6 py-10">
-      <Link href="/growth" className="text-sm font-medium text-link hover:underline">
-        Growth Engine
-      </Link>
-      <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight">Growth Experimentation Engine</h1>
-          <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-            Turn accepted strategy recommendations into measurable experiment briefs with explicit
-            owners, budgets, assumptions, success criteria and stop conditions.
-          </p>
-        </div>
-        <span className="rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground">
-          {experiments.length} experiment briefs
-        </span>
-      </div>
+    <Page>
+      <PageHeader
+        title="Experiments"
+        description="Plan a test, get it approved and record what it changed. You run the test yourself; nothing here publishes content, contacts customers or changes prices."
+      />
 
       <div className="mt-6 grid gap-4 sm:grid-cols-3">
         <section className="rounded-xl border border-border bg-card p-4">
@@ -117,28 +106,6 @@ export default async function GrowthExperimentsPage() {
           </p>
         </section>
       </div>
-
-      <section className="mt-8 rounded-xl border border-border bg-muted/30 p-5">
-        <h2 className="font-semibold">Execution and measurement boundaries</h2>
-        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-muted-foreground">
-          <li>
-            Creating or approving a brief does not publish content, change prices or contact
-            customers.
-          </li>
-          <li>
-            Recording “In progress” is an operational status only; experiment execution remains
-            external and human-controlled.
-          </li>
-          <li>
-            Baseline, target, minimum detectable effect and sample size are recorded assumptions.
-            NEXORA does not invent missing values or claim statistical significance.
-          </li>
-          <li>
-            Pricing experiments are limited to research and validation planning; no automated price
-            changes are performed.
-          </li>
-        </ul>
-      </section>
 
       <section className="mt-8 rounded-xl border border-border bg-card p-5">
         <h2 className="text-lg font-semibold">Create experiment brief</h2>
@@ -548,6 +515,6 @@ export default async function GrowthExperimentsPage() {
           </p>
         )}
       </section>
-    </div>
+    </Page>
   );
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { requireOrg } from "@nexora/auth/server";
+import { Page, PageHeader } from "@nexora/ui";
 import { listGrowthReportSnapshots } from "./actions";
 import { ReportAutomation } from "./report-automation";
 import { ReportForm } from "./report-form";
@@ -22,20 +23,16 @@ export default async function GrowthReportsPage() {
   const defaultStart = new Date(now.getTime() - 6 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-6 py-10">
-      <p className="text-sm font-medium text-link">Growth Engine</p>
-      <h1 className="mt-2 text-3xl font-semibold tracking-tight">Reports</h1>
-      <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-        Generate immutable, organisation-scoped snapshots of campaign, content, approval,
-        acquisition, experimentation and AI drafting activity. Reports contain aggregate metrics
-        only.
-      </p>
+    <Page>
+      <PageHeader
+        title="Reports"
+        description="Totals for a period, saved so they do not change later."
+      />
 
       <section className="mt-8 rounded-xl border border-border bg-card p-6">
-        <h2 className="font-semibold">Create report snapshot</h2>
+        <h2 className="font-semibold">New report</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Period dates are interpreted in UTC. Counts use record creation and approval-request
-          timestamps; historical status transitions are not inferred.
+          Counts what was created or sent for approval between the two dates (UTC).
         </p>
         <ReportForm defaultStart={defaultStart} defaultEnd={defaultEnd} />
       </section>
@@ -123,6 +120,6 @@ export default async function GrowthReportsPage() {
         systems are connected and validated. Snapshots are historical records and are not edited
         when underlying data changes.
       </p>
-    </div>
+    </Page>
   );
 }

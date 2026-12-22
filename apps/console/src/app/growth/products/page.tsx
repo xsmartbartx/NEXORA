@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { requireOrg } from "@nexora/auth/server";
 import { getAllProducts } from "@nexora/registry";
+import { Page, PageHeader } from "@nexora/ui";
 import { listGrowthProductProfiles, saveGrowthProductProfile } from "./actions";
 
 export const metadata: Metadata = {
-  title: "Product Growth Profiles",
+  title: "Growth products",
 };
 
 function lines(values: string[] | null | undefined): string {
@@ -21,22 +21,16 @@ export default async function GrowthProductsPage() {
   const profileBySlug = new Map(profiles.map((profile) => [profile.productSlug, profile]));
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-6 py-10">
-      <Link href="/growth" className="text-sm font-medium text-link hover:underline">
-        Growth Engine
-      </Link>
-      <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight">Product Growth Profiles</h1>
-          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-            Organisation-owned marketing context layered over the canonical Product Registry.
-            Registry identity and product facts are not copied or modified here.
-          </p>
-        </div>
-        <span className="rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground">
-          {profiles.length} / {products.length} profiles configured
-        </span>
-      </div>
+    <Page>
+      <PageHeader
+        title="Products"
+        description="Positioning and claims for each product. AI drafts use them to describe the product."
+        actions={
+          <span className="text-sm text-muted-foreground">
+            {profiles.length} of {products.length} filled in
+          </span>
+        }
+      />
 
       <div className="mt-8 grid gap-5">
         {products.map((product) => {
@@ -152,6 +146,6 @@ export default async function GrowthProductsPage() {
           );
         })}
       </div>
-    </div>
+    </Page>
   );
 }
