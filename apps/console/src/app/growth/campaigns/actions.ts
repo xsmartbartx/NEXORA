@@ -33,6 +33,22 @@ function refresh() {
   revalidatePath("/growth", "layout");
 }
 
+async function queueCampaignAutomationEvent(
+  executor: Pick<typeof db, "insert">,
+  orgId: string,
+  userId: string,
+  campaignId: string,
+  event: "campaign.created" | "campaign.updated" | "campaign.status_changed",
+): Promise<void> {
+  await queueGrowthEvent(executor, {
+    orgId,
+    event,
+    resourceId: campaignId,
+    actorId: userId,
+    trigger: "manual",
+  });
+}
+
 /** Creates a campaign, or updates the one named by `campaignId`. */
 export async function saveCampaign(
   previous: CampaignFormState,
@@ -92,13 +108,13 @@ export async function saveCampaign(
       },
       tx,
     );
-    await queueGrowthEvent(tx, {
+    await queueCampaignAutomationEvent(
+      tx,
       orgId,
-      event: campaignId ? "campaign.updated" : "campaign.created",
-      resourceId: savedId,
-      actorId: userId,
-      trigger: "manual",
-    });
+      userId,
+      savedId,
+      campaignId ? "campaign.updated" : "campaign.created",
+    );
     return true;
   });
   if (!found) {
@@ -143,13 +159,7 @@ export async function changeCampaignStatus(formData: FormData): Promise<void> {
       },
       tx,
     );
-    await queueGrowthEvent(tx, {
-      orgId,
-      event: "campaign.status_changed",
-      resourceId: changed.id,
-      actorId: userId,
-      trigger: "manual",
-    });
+    await queueCampaignAutomationEvent(tx, orgId, userId, changed.id, "campaign.status_changed");
   });
   refresh();
 }
