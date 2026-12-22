@@ -56,6 +56,7 @@ export function startGrowthWorker(): void {
         ["scheduled reports", () => schedule.runDueSchedules()],
         ["report emails", () => deliveries.sendDueDeliveries()],
         ["automation events", () => events.sendDueEvents()],
+        ["campaign and approval outbox", () => events.sendDueGrowthAutomationEvents()],
         ["report retention", () => schedule.applyReportRetention()],
       ]);
     } finally {
