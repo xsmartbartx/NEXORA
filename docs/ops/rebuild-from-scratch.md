@@ -6,14 +6,15 @@ times in the table at the bottom and correct anything that turned out wrong.
 
 ## What survives, and where
 
-| thing                                                           | where it lives                                                      | survives losing the VM? | survives losing the OCI account? |
-| --------------------------------------------------------------- | ------------------------------------------------------------------- | ----------------------- | -------------------------------- |
-| code                                                            | GitHub (`NEXORA`, Vigilo, NeuraWall, CodeReviewer, Prism repos)     | yes                     | yes                              |
-| nightly backup (5 Postgres dumps, NeuraWall, Prism data, MinIO) | host `/opt/backups/archives` (14 days)                              | no                      | no                               |
-| off-site copy 1                                                 | OCI bucket `nexora-backups` (expires after `backup_retention_days`) | yes                     | **no**                           |
-| off-site copy 2                                                 | other provider, encrypted (`offsite-copy.sh`)                       | yes                     | yes, needs the private GPG key   |
-| secrets (`.env.prod`, Vigilo, NeuraWall, CodeReviewer, Prism)   | the host only                                                       | no                      | no                               |
-| infrastructure definition                                       | `infrastructure/terraform`                                          | yes                     | yes                              |
+| thing                                                              | where it lives                                                                                    | survives losing the VM? | survives losing the OCI account? |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- | ----------------------- | -------------------------------- |
+| code                                                               | GitHub (`NEXORA`, Vigilo, NeuraWall, CodeReviewer, Prism repos)                                   | yes                     | yes                              |
+| nightly backup (7 Postgres dumps, NeuraWall and Prism data, MinIO) | host `/opt/backups/archives` (14 days)                                                            | no                      | no                               |
+| off-site copy 1                                                    | OCI bucket `nexora-backups` (expires after `backup_retention_days`)                               | yes                     | **no**                           |
+| off-site copy 2                                                    | OCI bucket `nexora-offsite-gpg`, encrypted (`offsite-copy.sh`); same account and region as copy 1 | yes                     | **no**                           |
+| off-site copy 3 (**not set up yet**)                               | another provider and region, encrypted (`OFFSITE_REMOTE_2`)                                       | yes                     | yes, needs the private GPG key   |
+| secrets (`.env.prod`, Vigilo, NeuraWall, CodeReviewer, Prism)      | the host only                                                                                     | no                      | no                               |
+| infrastructure definition                                          | `infrastructure/terraform`                                                                        | yes                     | yes                              |
 
 **Secrets are the gap.** The environment files exist only on the host. Keep a copy of each in your
 password manager; without them a restored database still cannot run the platform (Stripe, Clerk, webhook
@@ -22,6 +23,14 @@ its secret key is inside the Prism data archive, and its database password is ge
 first starts on the new host. If `/opt/prism/.env` exists, keep a copy of it too (mode 600): it holds
 Prism's overrides, such as the deployed `PRISM_VERSION` (without it a rebuild runs the compose file's
 default version) and the license key if one was added.
+
+**The second region is the other gap.** Both off-site buckets are in one OCI tenancy in Frankfurt, so
+losing the account or the region loses both. `offsite-copy.sh` can write the same encrypted files to a
+second rclone remote; the steps are under "Adding the second region" below.
+
+Two keys must be kept with the secrets, because their databases hold values encrypted with them: the
+standalone Gateway's `CREDENTIAL_ENCRYPTION_KEY` and OmniFlow's master key. OmniFlow's own backup is not
+part of the nightly archive.
 
 ## Steps
 
@@ -47,11 +56,11 @@ default version) and the license key if one was added.
      with the private key (the host never had it), and copy the archive over.
 
    `infrastructure/deployment/restore-drill.sh` shows the exact restore of the NEXORA and CodeReviewer
-   databases into throwaway containers and `restore-rehearsal.sh` does all four with timings (NeuraWall
-   and CodeReviewer need a PostgreSQL 17 server, the others 16: a dump cannot be restored by an older major version); for production, start the stack's Postgres, then `pg_restore` each dump into
-   its database (`nexora`, `vigilo`, `neurawall`, `codereviewer`, `prism`), and untar the NeuraWall data, Prism data and Vigilo MinIO
+   databases into throwaway containers and `restore-rehearsal.sh [archive]` does all seven with timings, on
+   any machine with Docker, and exits 1 if one fails (NeuraWall, CodeReviewer and AUREX need a PostgreSQL 17 server, the others 16: a dump cannot be restored by an older major version); for production, start the stack's Postgres, then `pg_restore` each dump into
+   its database (`nexora`, `vigilo`, `neurawall`, `codereviewer`, `prism`, `aurex`, `gateway`), and untar the NeuraWall data, Prism data and Vigilo MinIO
    volumes into their Docker volumes. Archives made before a product joined the nightly backup have no
-   dump for it (CodeReviewer, Prism): restore the others, then start that product empty and restore it
+   dump for it (CodeReviewer, Prism, AUREX, Gateway): restore the others, then start that product empty and restore it
    from its own backup if it has one (`prism restore <archive>` for a Prism backup).
 
 5. **Start.** `infrastructure/deployment/deploy.sh nexora website account console api gateway docs developers status sentinel cspm`
@@ -66,6 +75,20 @@ default version) and the license key if one was added.
 8. **Verify.** Public endpoints answer, `status.onenexora.com/api/backup` is 200 after the first backup,
    `node ops/worker/worker.mjs status` shows the jobs, and a Hub tick returns `"ran":true`.
 
+## Adding the second region
+
+1. Create a private bucket with a provider other than Oracle, in another EU region, with a lifecycle
+   rule that expires objects after the same period as `backup_retention_days`.
+2. Create a key limited to that bucket that can write and list but not delete, so a compromised host
+   cannot erase the copies.
+3. On the host, `rclone config` a remote for it, and add `OFFSITE_REMOTE_2=<remote>:<bucket>` to the
+   `offsite-copy.sh` crontab entry next to the existing settings.
+4. Run the script once by hand. Only when both copies succeed does it write the heartbeat that
+   `status.onenexora.com/api/offsite-backup` reports.
+5. Prove it: download one `.gpg` from the new bucket to your own machine, decrypt it there, run
+   `restore-rehearsal.sh <archive>`, and add a row to the rehearsal log. Until this has passed, the
+   public statement that backups are not replicated to a second region stays as it is.
+
 ## Moving to Hetzner Cloud instead
 
 Images are built on the host, so they build on any arm64 or x86 Linux machine. The same steps apply
@@ -75,10 +98,8 @@ which uses OCI instance principals: on another provider use `offsite-copy.sh` (r
 
 ## Staying on OCI: what to watch
 
-- The account is on Free Tier after the trial. Resources outside Always Free can be removed, and Oracle
-  may reclaim idle Always Free instances (check its current thresholds). The host runs the whole A1
-  allowance (4 OCPU, 24 GB), so there is no free headroom left; upgrading to Pay As You Go keeps
-  Always Free resources free and removes the trial-expiry risk. It needs a payment card, which only you can add.
+- The account is on Pay As You Go. Oracle has changed its Always Free A1 allowance over time, so check
+  on the invoice whether the 4 OCPU and 24 GB instance is still fully covered.
 - Disk: build cache grows 1-4 GB per deploy; `deploy.sh` prunes it above 75% and a weekly cron does too.
   NeuraWall's `flows` table is capped by its 7-day retention (about 6 GB).
 - Moving is justified by a customer SLA, an Oracle notice about the instance, a hard limit on RAM or
@@ -91,6 +112,7 @@ which uses OCI instance principals: on another provider use `offsite-copy.sh` (r
 
 ## Rehearsal log
 
-| date       | from                            | to                                                                        | time to a working platform                                                       | what broke                                                                                                                                                                                  |
-| ---------- | ------------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-10-28 | newest nightly archive (380 MB) | throwaway containers on the same host (data only, `restore-rehearsal.sh`) | databases: NEXORA 7 s, Vigilo 4 s, NeuraWall 432 s (4.6 M rows); whole run 446 s | my first attempt used Postgres 16 for NeuraWall and failed: its dump is from PostgreSQL 17, so each database needs its own major version. Not measured: server provisioning, packages, DNS. |
+| date       | from                                     | to                                                                                                                                           | time to a working platform                                                        | what broke                                                                                                                                                                                  |
+| ---------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-10-28 | newest nightly archive (380 MB)          | throwaway containers on the same host (data only, `restore-rehearsal.sh`)                                                                    | databases: NEXORA 7 s, Vigilo 4 s, NeuraWall 432 s (4.6 M rows); whole run 446 s  | my first attempt used Postgres 16 for NeuraWall and failed: its dump is from PostgreSQL 17, so each database needs its own major version. Not measured: server provisioning, packages, DNS. |
+| 2026-12-22 | synthetic data, not a production archive | throwaway containers on a separate Linux machine (`offsite-copy.sh` to two local remotes, `gpg --decrypt`, `restore-rehearsal.sh <archive>`) | all seven databases in 17 to 20 s; this proves the scripts, not the recovery time | the readiness check could pass against the image's temporary init server; both restore scripts now wait on TCP                                                                              |

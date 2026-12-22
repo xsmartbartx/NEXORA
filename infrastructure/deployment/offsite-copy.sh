@@ -12,10 +12,13 @@
 #   3. /opt/backups/offsite.env, mode 600, owned by the user that runs this script:
 #        OFFSITE_GPG_RECIPIENT=<fingerprint (preferred), key id or e-mail of the public key>
 #        OFFSITE_REMOTE=<rclone remote>:<bucket or folder>/nexora
+#        OFFSITE_REMOTE_2=<another remote>:<bucket or folder>/nexora   (optional: the same copies again,
+#                         meant for storage in another region and at another provider)
 #   4. cron, after the nightly backup (03:00) and the Linegist dump (03:30):   0 4 * * * /opt/nexora/infrastructure/deployment/offsite-copy.sh >> /opt/backups/offsite.log 2>&1
 #
-# Two sources are copied: the platform archive, and (if the folder exists) the newest Linegist database dump,
-# which Linegist's own cron writes to LINEGIST_BACKUPS. Linegist files go to "$OFFSITE_REMOTE/linegist/".
+# Three sources are copied: the platform archive, and (if the folder exists) the newest Linegist and CSPM database
+# dumps, which those products' own crons write to LINEGIST_BACKUPS and CSPM_BACKUPS. They go to
+# "$OFFSITE_REMOTE/linegist/" and "$OFFSITE_REMOTE/cspm/".
 #
 # Before anything is encrypted the recipient is checked and pinned: it must name exactly ONE public key in
 # the keyring (two keys with the same e-mail would otherwise let gpg pick either), that key must be usable
@@ -24,8 +27,9 @@
 # addressed to that key before it is uploaded. The config file is sourced, so it must not be writable by
 # anyone but its owner.
 #
-# Idempotent: an archive already listed in the state file is skipped. A failed run exits non-zero
-# and does not advance the heartbeat.
+# Idempotent: an archive already listed in the state file is skipped; the second remote has its own state
+# file ("$STATE.2"), so a remote that was down catches up by itself. One remote failing does not stop the
+# other, but the run then exits non-zero and does not advance the heartbeat.
 set -euo pipefail
 
 CONFIG="${OFFSITE_CONFIG:-/opt/backups/offsite.env}"
@@ -33,6 +37,7 @@ ARCHIVES="${OFFSITE_ARCHIVES:-/opt/backups/archives}"
 STATE="${OFFSITE_STATE:-/opt/backups/offsite-copied.txt}"
 HEARTBEAT="${OFFSITE_HEARTBEAT:-/opt/backups/heartbeat/offsite-last-success}"
 LINEGIST_BACKUPS="${OFFSITE_LINEGIST_BACKUPS:-/home/opc/linegist-backups}"
+CSPM_BACKUPS="${OFFSITE_CSPM_BACKUPS:-/opt/backups/cspm}"
 
 fail() {
   echo "$(date -u) OFFSITE FAILED: $1" >&2
@@ -70,9 +75,6 @@ if gpg --batch --with-colons --list-secret-keys -- "$OFFSITE_FPR" >/dev/null 2>&
 fi
 # Key ids the encrypted output may be addressed to: the primary key and its subkeys (long ids).
 OFFSITE_KEYIDS="$(printf '%s\n' "$listing" | awk -F: '$1 == "pub" || $1 == "sub" { print $5 }')"
-
-touch "$STATE"
-copied=0
 
 # copy_latest <dir> <glob> <remote subfolder or empty> <required: 1|0>
 # Runs in a subshell so one source failing cannot stop the other from being copied.
@@ -128,8 +130,19 @@ copy_latest() {
 }
 
 status=0
-( copy_latest "$ARCHIVES" 'platform-backup-*.tar.gz' "" 1 ) || status=1
-( copy_latest "$LINEGIST_BACKUPS" 'linegist-*.sql.gz' "linegist" 0 ) || status=1
+# copy_all <remote> <state file>: every source to one remote.
+copy_all() {
+  OFFSITE_REMOTE="$1" STATE="$2"
+  touch "$STATE"
+  ( copy_latest "$ARCHIVES" 'platform-backup-*.tar.gz' "" 1 ) || status=1
+  ( copy_latest "$LINEGIST_BACKUPS" 'linegist-*.sql.gz' "linegist" 0 ) || status=1
+  ( copy_latest "$CSPM_BACKUPS" 'cspm-*.sql.gz' "cspm" 0 ) || status=1
+}
+first_state="$STATE"
+copy_all "$OFFSITE_REMOTE" "$first_state"
+if [[ -n "${OFFSITE_REMOTE_2:-}" ]]; then
+  copy_all "$OFFSITE_REMOTE_2" "$first_state.2"
+fi
 
 if [[ "$status" == 0 ]]; then
   mkdir -p "$(dirname "$HEARTBEAT")"

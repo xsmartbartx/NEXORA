@@ -21,6 +21,8 @@ describe("restore-rehearsal.sh", () => {
     expect(rehearsal).toContain("restore neurawall postgres:17-alpine");
     expect(rehearsal).toContain("restore codereviewer postgres:17-alpine");
     expect(rehearsal).toContain("restore prism postgres:16-alpine");
+    expect(rehearsal).toContain("restore aurex postgres:17-alpine");
+    expect(rehearsal).toContain("restore gateway postgres:16-alpine");
   });
 
   it("lists each data volume archive, tolerating archives made before it was added", () => {
@@ -36,8 +38,23 @@ describe("restore-rehearsal.sh", () => {
     expect(rehearsal).toContain("docker rm -f -v");
   });
 
+  it("waits for the real server over TCP, not for the image's temporary one on the socket", () => {
+    for (const script of [rehearsal, drill]) {
+      expect(script).toContain("pg_isready -h 127.0.0.1");
+      expect(script).not.toMatch(/pg_isready -U/);
+    }
+  });
+
   it("reports an error count for every database so a bad restore cannot look like a pass", () => {
     expect(rehearsal).toContain("errors: ${errors}");
+    expect(rehearsal).toContain('if [[ "$errors" != "0" || "$tables" == "0" ]]; then failed=1; fi');
+    expect(rehearsal).toContain('echo "REHEARSAL FAILED"; exit 1');
+  });
+
+  it("takes an archive to test, and fails clearly when it is not there", () => {
+    const run = spawnSync("bash", [path.join(dir, "restore-rehearsal.sh"), "/no/such.tar.gz"]);
+    expect(run.status).toBe(1);
+    expect(run.stdout.toString()).toContain("archive not found: /no/such.tar.gz");
   });
 });
 

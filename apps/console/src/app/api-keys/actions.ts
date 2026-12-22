@@ -1,7 +1,7 @@
 "use server";
 
 import crypto from "node:crypto";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { requireOrg } from "@nexora/auth/server";
 import { apiKeys, db, NEURAWALL_LINK_SCOPE, PRISM_LINK_SCOPE } from "@nexora/database";
@@ -20,6 +20,17 @@ function generateApiKey() {
   const keyPrefix = `${key.slice(0, 12)}…`;
   const keyHash = crypto.createHash("sha256").update(key).digest("hex");
   return { key, keyPrefix, keyHash };
+}
+
+/**
+ * A key acts for the whole organisation and outlives the membership of whoever made it, so only
+ * organisation admins create and revoke keys. Checked here because a server action can be called
+ * without the page.
+ */
+function requireKeyAdmin(orgRole: string | null | undefined): void {
+  if (orgRole !== "org:admin") {
+    throw new Error("Only organisation admins can manage API keys.");
+  }
 }
 
 export interface ApiKeySummary {
@@ -54,9 +65,11 @@ export async function listApiKeys(): Promise<ApiKeySummary[]> {
 export async function createApiKey(
   formData: FormData,
 ): Promise<{ id: string; key: string; keyPrefix: string; name: string; scopes: string[] }> {
-  const { userId, orgId } = await requireOrg();
+  const { userId, orgId, orgRole } = await requireOrg();
+  requireKeyAdmin(orgRole);
   const name = String(formData.get("name") ?? "").trim();
   if (!name) throw new Error("Name is required");
+  if (name.length > 100) throw new Error("Name is too long (100 characters at most)");
 
   // Scopes link a self-hosted product (a NeuraWall installation, a Prism instance) to this
   // organisation; a key made without one cannot read that product's plan (least privilege, §6.4).
@@ -86,12 +99,16 @@ export async function createApiKey(
 }
 
 export async function revokeApiKey(keyId: string): Promise<void> {
-  const { userId, orgId } = await requireOrg();
+  const { userId, orgId, orgRole } = await requireOrg();
+  requireKeyAdmin(orgRole);
 
-  await db
+  const revoked = await db
     .update(apiKeys)
     .set({ revokedAt: new Date() })
-    .where(and(eq(apiKeys.id, keyId), eq(apiKeys.orgId, orgId)));
+    .where(and(eq(apiKeys.id, keyId), eq(apiKeys.orgId, orgId), isNull(apiKeys.revokedAt)))
+    .returning({ id: apiKeys.id });
+  // Already revoked, or not this organisation's key: nothing changed, so the audit trail says nothing.
+  if (revoked.length === 0) return;
 
   await logEvent({
     orgId,
