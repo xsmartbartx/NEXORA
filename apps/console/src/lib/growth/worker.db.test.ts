@@ -281,7 +281,9 @@ describe.skipIf(!process.env.GROWTH_TEST_DATABASE)("Growth worker on Postgres", 
     ]);
   });
 
-  it("keeps campaign outbox rows isolated from legacy workers and delivers them through the new worker", async () => {
+  it(
+    "keeps campaign outbox rows isolated from legacy workers and delivers them through the new worker",
+    async () => {
     const campaign = await addCampaign();
     await queueGrowthAutomationEvent(db, {
       orgId: ORG,
@@ -348,7 +350,9 @@ describe.skipIf(!process.env.GROWTH_TEST_DATABASE)("Growth worker on Postgres", 
     expect(payload.data.approvalId).toBe(secondApproval!.id);
     expect(payload.data.approvedBy).toBe("user_second_reviewer");
     expect(payload.data).not.toHaveProperty("body");
-    expect((await db.select().from(growthAutomationOutbox)).map((row) => row.status).sort()).toEqual([
+    expect(
+      (await db.select().from(growthAutomationOutbox)).map((row) => row.status).sort(),
+    ).toEqual([
       "cancelled",
       "succeeded",
     ]);
