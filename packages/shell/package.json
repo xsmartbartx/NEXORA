@@ -5,7 +5,8 @@
   "description": "The shared header, product switcher and account menu rendered identically on every authenticated NEXORA surface (§8.4).",
   "type": "module",
   "exports": {
-    ".": "./src/index.tsx"
+    ".": "./src/index.tsx",
+    "./problem-page": "./src/problem-page.tsx"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"
@@ -13,6 +14,7 @@
   "dependencies": {
     "@nexora/auth": "*",
     "@nexora/chrome": "*",
+    "@nexora/observability": "*",
     "@nexora/registry": "*",
     "@nexora/ui": "*"
   },
