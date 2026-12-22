@@ -71,10 +71,12 @@ A workflow must not email a lead unless `consentStatus` is `granted` or `not_req
 
 1. In HubSpot, open **Development → Keys → Service keys** and create a key with the scopes
    `crm.objects.contacts.read`, `crm.objects.contacts.write` and `crm.schemas.contacts.write`.
-2. In n8n, import the file. Give the first node a **Header Auth** credential as described above, and
-   the HubSpot nodes one **Bearer Auth** credential with the service key.
+2. Start n8n (next section) or use one you already have, and import the file. Give the first node a
+   **Header Auth** credential as described above, and the HubSpot nodes one **Bearer Auth** credential
+   with the service key.
 3. Run **Run once, before the first lead**. It adds five NEXORA fields to HubSpot contacts.
-4. Publish the workflow and put its Production URL in `GROWTH_WEBHOOK_URL`.
+4. Publish the workflow, set the three `GROWTH_WEBHOOK_*` values and deploy Console:
+   `deploy.sh nexora console`. Then **Growth → Integrations → Send test event** says Delivered.
 
 What it does:
 
@@ -90,3 +92,26 @@ n8n keeps a run's data, lead details included, only when the run fails. The work
 `NEXORA marketing consent` on the contact says whether HubSpot may.
 
 Tested in n8n 2.50.17 against a stand-in for HubSpot's 2026-09 API, not against a real HubSpot account.
+
+### n8n on the NEXORA server
+
+`docker-compose.prod.yml` has an optional `n8n` service. A normal deploy does not start it, this does:
+
+```bash
+/opt/nexora/infrastructure/deployment/deploy.sh nexora n8n
+```
+
+It holds the CRM key, so it has no public address. Open it through an SSH tunnel from your own
+computer, then go to <http://localhost:5678>. The first visit asks you to create the owner account,
+so do that right after starting it.
+
+```bash
+ssh -L 5678:localhost:5678 opc@<server>
+```
+
+Console reaches it inside the Docker network: with the HubSpot workflow, `GROWTH_WEBHOOK_URL` is
+`http://n8n:5678/webhook/nexora-growth`, the Production URL the editor shows.
+
+The nightly backup does not include n8n. Everything in it can be made again: the workflow is in this
+repository, and both credentials can be entered again. Leads stay in NEXORA, and events that n8n did
+not take wait in Console for **Send again**.

@@ -1,9 +1,10 @@
 # Production topology for a single VM (e.g. one OCI instance): the 10 apps
-# plus Postgres. No port is published to the host — TLS and routing live
-# in infrastructure/edge/, a separate Caddy stack shared with the other
-# projects on the same host, which joins this project's network and
-# proxies each onenexora.com subdomain to its container. See README.md's
-# "Going to production" section before running this for the first time.
+# plus Postgres. No port is public (the optional n8n listens on the host's
+# loopback only) — TLS and routing live in infrastructure/edge/, a separate
+# Caddy stack shared with the other projects on the same host, which joins
+# this project's network and proxies each onenexora.com subdomain to its
+# container. See README.md's "Going to production" section before running
+# this for the first time.
 #
 # One secrets file, not one per app: infrastructure/docker/.env.prod
 # (copy from .env.prod.example, never committed — see .gitignore). A
@@ -539,7 +540,46 @@ services:
       redis:
         condition: service_healthy
 
+  # Passes one organisation's Growth leads to a CRM (docs/growth/automation.md). Optional: the
+  # profile keeps a plain `up` from starting it; `deploy.sh nexora n8n` does. The editor holds the
+  # CRM key, so it has no public address: only the host itself can open it, through an SSH tunnel.
+  n8n:
+    profiles: ["automation"]
+    restart: unless-stopped
+    mem_limit: 1g
+    # The version the workflow in infrastructure/n8n/ was tested with.
+    image: n8nio/n8n:2.50.17
+    ports:
+      - "127.0.0.1:5678:5678"
+    environment:
+      # The address Console uses on this network, so the editor shows the URL that goes into
+      # GROWTH_WEBHOOK_URL as it is.
+      WEBHOOK_URL: http://n8n:5678/
+      # Its default, "::", stops n8n from starting on a host without IPv6.
+      N8N_LISTEN_ADDRESS: 0.0.0.0
+      # The tunnel ends at http://localhost, where Safari drops secure cookies.
+      N8N_SECURE_COOKIE: "false"
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
+      N8N_TEMPLATES_ENABLED: "false"
+      # Failed runs keep the lead they were given; a week is enough to look into one.
+      EXECUTIONS_DATA_MAX_AGE: "168"
+    volumes:
+      # Holds n8n's own encryption key too, made on first start.
+      - nexora-n8n-data:/home/node/.n8n
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:5678/healthz').then((r) => process.exit(Number(!r.ok)), () => process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
 volumes:
   nexora-postgres-data:
   nexora-prometheus-data:
   nexora-grafana-data:
+  nexora-n8n-data:
