@@ -7,6 +7,7 @@ const tabs = [
   { label: "Deployments", href: "/admin/deployments" },
   { label: "Webhooks", href: "/admin/webhooks" },
   { label: "Keys & quotas", href: "/admin/keys" },
+  { label: "Revenue", href: "/admin/revenue" },
   { label: "Customers", href: "/admin" },
 ];
 

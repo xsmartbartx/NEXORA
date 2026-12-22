@@ -32,6 +32,7 @@ Revenue, CAC, conversion, activation and retention are intentionally excluded un
 
 See [automation.md](automation.md).
 
-## Deferred
+## Revenue
 
-- Revenue attribution and cohort analysis.
+NEXORA's own revenue, retention and campaign attribution are a staff page, not part of these reports:
+see [revenue.md](revenue.md).

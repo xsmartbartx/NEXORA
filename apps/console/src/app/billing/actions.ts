@@ -1,7 +1,8 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { requireOrg } from "@nexora/auth/server";
+import { campaignFromMetadata } from "@nexora/auth/campaign-source";
+import { currentUser, requireOrg } from "@nexora/auth/server";
 import {
   canDeliverPlan,
   createBundleCheckoutSession,
@@ -36,6 +37,15 @@ function requireBillingAdmin(orgRole: string | null | undefined): void {
 function requireDeliverable(product: ProductId): void {
   if (!canDeliverPlan(product)) {
     throw new Error(`${product} plans are not sold here yet. Contact sales.`);
+  }
+}
+
+/** The campaign saved on the buyer's account at sign-up. Reporting only, so a failed lookup never stops a purchase. */
+async function buyerCampaign() {
+  try {
+    return campaignFromMetadata((await currentUser())?.unsafeMetadata);
+  } catch {
+    return null;
   }
 }
 
@@ -93,6 +103,7 @@ export async function startCheckout(formData: FormData): Promise<void> {
     product,
     priceId,
     existingStripeCustomerId,
+    campaign: await buyerCampaign(),
     successUrl: `${consoleUrl}/billing?checkout=success`,
     cancelUrl: `${consoleUrl}/billing?checkout=cancelled`,
   });
@@ -185,6 +196,7 @@ export async function startBundleCheckout(formData: FormData): Promise<void> {
     items,
     couponId,
     existingStripeCustomerId,
+    campaign: await buyerCampaign(),
     successUrl: `${consoleUrl}/billing?checkout=success`,
     cancelUrl: `${consoleUrl}/billing?checkout=cancelled`,
   });

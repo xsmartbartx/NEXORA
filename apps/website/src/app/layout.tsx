@@ -4,6 +4,7 @@ import Link from "next/link";
 import { GlobalBar, GlobalFooter, ThemeScript } from "@nexora/chrome";
 import "./globals.css";
 import { inter, interExtended } from "@nexora/chrome/fonts";
+import { CampaignLinks } from "@/components/campaign-links";
 import { JsonLd } from "@/components/json-ld";
 import { RevealObserver } from "@/components/reveal-observer";
 import { chromeConfig } from "@/lib/chrome-config";
@@ -77,6 +78,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           }
         />
         <RevealObserver />
+        <CampaignLinks origins={[chromeConfig.consoleUrl, chromeConfig.accountUrl]} />
       </body>
       {gaMeasurementId ? <GoogleAnalytics gaId={gaMeasurementId} /> : null}
     </html>
