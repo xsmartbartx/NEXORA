@@ -37,13 +37,13 @@ afterEach(() => {
 describe("canDeliverPlan", () => {
   beforeEach(() => {
     vi.stubEnv("AUREX_SYNC_SECRET", "");
+    vi.stubEnv("OMNIFLOW_SYNC_SECRET", "");
     vi.stubEnv("PRISM_SYNC_SECRET", "");
     vi.stubEnv("PLAN_DELIVERY_PRODUCTS", "");
   });
 
   it("is false for a product whose app Core cannot tell", () => {
     expect(canDeliverPlan("aurex")).toBe(false);
-    expect(canDeliverPlan("prism")).toBe(false);
   });
 
   it("is true once the shared secret is set", () => {
@@ -55,11 +55,12 @@ describe("canDeliverPlan", () => {
     // What compose renders from "${SENTINEL_SYNC_SECRET:+sentinel},${CSPM_SYNC_SECRET:+cspm},…".
     vi.stubEnv("PLAN_DELIVERY_PRODUCTS", ",,aurex,");
     expect(canDeliverPlan("aurex")).toBe(true);
-    expect(canDeliverPlan("prism")).toBe(false);
+    expect(canDeliverPlan("omniflow")).toBe(false);
   });
 
-  it("is always true for NeuraWall, which pulls with an API key", () => {
+  it("is always true for NeuraWall and Prism, which pull with an API key", () => {
     expect(canDeliverPlan("neurawall")).toBe(true);
+    expect(canDeliverPlan("prism")).toBe(true);
   });
 });
 
