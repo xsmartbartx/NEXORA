@@ -222,7 +222,6 @@ export async function sendDueEvents(
   return summary;
 }
 
-
 /**
  * Events for campaigns and human content approvals use a separate outbox table.
  * Legacy workers only poll growth_workflow_runs, so rolling deploys and rollbacks
@@ -410,7 +409,10 @@ export async function sendDueGrowthAutomationEvents(
       .returning();
     if (!run) continue;
 
-    const finish = (status: "succeeded" | "failed" | "cancelled" | "dead_letter", errorCode: string | null) =>
+    const finish = (
+      status: "succeeded" | "failed" | "cancelled" | "dead_letter",
+      errorCode: string | null,
+    ) =>
       db
         .update(growthAutomationOutbox)
         .set({
