@@ -3,6 +3,9 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   auditEvents,
   db,
+  growthApprovals,
+  growthContentItems,
+  growthContentVersions,
   growthLeads,
   growthReportDeliveries,
   growthReportSchedules,
@@ -176,6 +179,130 @@ describe.skipIf(!process.env.GROWTH_TEST_DATABASE)("Growth worker on Postgres", 
       data: { email: "jane@acme.com", stage: "qualified", consentStatus: "unknown" },
     });
     expect(run).toMatchObject({ status: "succeeded", attemptCount: 1 });
+  });
+
+  it("sends approved content metadata only after a human approval", async () => {
+    const [item] = await db
+      .insert(growthContentItems)
+      .values({
+        orgId: ORG,
+        title: "Launch announcement",
+        contentType: "social_post",
+        channel: "linkedin",
+        status: "approved",
+        createdBy: "user_a",
+      })
+      .returning();
+    const [version] = await db
+      .insert(growthContentVersions)
+      .values({
+        orgId: ORG,
+        contentItemId: item!.id,
+        version: 1,
+        body: "This draft body must not leave Console in an approval event.",
+        createdBy: "user_a",
+      })
+      .returning();
+    const [approval] = await db
+      .insert(growthApprovals)
+      .values({
+        orgId: ORG,
+        contentVersionId: version!.id,
+        status: "approved",
+        requestedBy: "user_a",
+        reviewedBy: "user_reviewer",
+        reviewedAt: NOW,
+      })
+      .returning();
+    await queueGrowthEvent(db, {
+      orgId: ORG,
+      event: "content.approved",
+      resourceId: approval!.id,
+      actorId: "user_reviewer",
+      trigger: "approval",
+    });
+
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response("{}"));
+    await sendDueEvents(new Date(Date.now() + 1000), fetchImpl);
+
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    const payload = JSON.parse(fetchImpl.mock.calls[0]![1]!.body as string);
+    expect(payload).toMatchObject({
+      event: "content.approved",
+      organizationId: ORG,
+      data: {
+        approvalId: approval!.id,
+        contentVersionId: version!.id,
+        title: "Launch announcement",
+        channel: "linkedin",
+        version: 1,
+        approvedBy: "user_reviewer",
+      },
+    });
+    expect(payload.data).not.toHaveProperty("body");
+    expect((await runs())[0]).toMatchObject({ triggerType: "approval", status: "succeeded" });
+  });
+
+  it("cancels an approval event when its version is no longer the approved latest version", async () => {
+    const [item] = await db
+      .insert(growthContentItems)
+      .values({
+        orgId: ORG,
+        title: "Superseded announcement",
+        contentType: "social_post",
+        channel: "linkedin",
+        status: "approved",
+        createdBy: "user_a",
+      })
+      .returning();
+    const [version] = await db
+      .insert(growthContentVersions)
+      .values({
+        orgId: ORG,
+        contentItemId: item!.id,
+        version: 1,
+        body: "Old body",
+        createdBy: "user_a",
+      })
+      .returning();
+    const [approval] = await db
+      .insert(growthApprovals)
+      .values({
+        orgId: ORG,
+        contentVersionId: version!.id,
+        status: "approved",
+        requestedBy: "user_a",
+        reviewedBy: "user_reviewer",
+        reviewedAt: NOW,
+      })
+      .returning();
+    await queueGrowthEvent(db, {
+      orgId: ORG,
+      event: "content.approved",
+      resourceId: approval!.id,
+      actorId: "user_reviewer",
+      trigger: "approval",
+    });
+    await db.insert(growthContentVersions).values({
+      orgId: ORG,
+      contentItemId: item!.id,
+      version: 2,
+      body: "A new draft that needs approval",
+      createdBy: "user_a",
+    });
+    await db
+      .update(growthContentItems)
+      .set({ status: "draft" })
+      .where(eq(growthContentItems.id, item!.id));
+
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response("{}"));
+    await sendDueEvents(new Date(Date.now() + 1000), fetchImpl);
+
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect((await runs())[0]).toMatchObject({
+      status: "cancelled",
+      errorCode: "resource_deleted",
+    });
   });
 
   it("tells the receiver which lead was deleted, and nothing else about it", async () => {
