@@ -157,7 +157,7 @@ jobs:
           exit 1
 
       - name: Audit with Lighthouse CI
-        uses: treosh/lighthouse-ci-action@v12
+        uses: treosh/lighthouse-ci-action@v13
         with:
           urls: http://localhost:18082/
           configPath: ./.lighthouserc.json
