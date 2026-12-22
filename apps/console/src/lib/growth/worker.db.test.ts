@@ -4,6 +4,7 @@ import {
   auditEvents,
   db,
   growthApprovals,
+  growthCampaigns,
   growthContentItems,
   growthContentVersions,
   growthLeads,
@@ -181,6 +182,44 @@ describe.skipIf(!process.env.GROWTH_TEST_DATABASE)("Growth worker on Postgres", 
     expect(run).toMatchObject({ status: "succeeded", attemptCount: 1 });
   });
 
+  it("sends organisation-scoped campaign lifecycle metadata", async () => {
+    const [campaign] = await db
+      .insert(growthCampaigns)
+      .values({
+        orgId: ORG,
+        name: "Winter launch",
+        objective: "Qualified product demos",
+        status: "planned",
+        ownerId: "user_a",
+        currency: "EUR",
+      })
+      .returning();
+    await queueGrowthEvent(db, {
+      orgId: ORG,
+      event: "campaign.created",
+      resourceId: campaign!.id,
+      actorId: "user_a",
+      trigger: "manual",
+    });
+
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response("{}"));
+    await sendDueEvents(new Date(Date.now() + 1000), fetchImpl);
+
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(fetchImpl.mock.calls[0]![1]!.body as string)).toMatchObject({
+      event: "campaign.created",
+      organizationId: ORG,
+      data: {
+        id: campaign!.id,
+        name: "Winter launch",
+        objective: "Qualified product demos",
+        status: "planned",
+        currency: "EUR",
+      },
+    });
+    expect((await runs())[0]).toMatchObject({ status: "succeeded" });
+  });
+
   it("sends approved content metadata only after a human approval", async () => {
     const [item] = await db
       .insert(growthContentItems)
@@ -301,7 +340,7 @@ describe.skipIf(!process.env.GROWTH_TEST_DATABASE)("Growth worker on Postgres", 
     expect(fetchImpl).not.toHaveBeenCalled();
     expect((await runs())[0]).toMatchObject({
       status: "cancelled",
-      errorCode: "resource_deleted",
+      errorCode: "resource_not_eligible",
     });
   });
 
