@@ -26,12 +26,10 @@ export const metadata: Metadata = {
     template: "%s — NEXORA",
   },
   description,
-  openGraph: {
-    type: "website",
-    siteName: siteConfig.name,
-    title: "NEXORA — Build. Secure. Operate.",
-    description,
-  },
+  // "./" is the page's own path without its query, so links with campaign labels count as one page.
+  alternates: { canonical: "./" },
+  // No title or description: each page then shares its own ones, not the home page's.
+  openGraph: { type: "website", siteName: siteConfig.name, url: "./" },
   twitter: { card: "summary_large_image" },
 };
 
