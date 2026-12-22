@@ -119,7 +119,6 @@ async function eventData(orgId: string, event: string, resourceId: string | null
         budgetCents: growthCampaigns.budgetCents,
         currency: growthCampaigns.currency,
         utmCampaign: growthCampaigns.utmCampaign,
-        landingUrl: growthCampaigns.landingUrl,
         createdAt: growthCampaigns.createdAt,
         updatedAt: growthCampaigns.updatedAt,
       })
