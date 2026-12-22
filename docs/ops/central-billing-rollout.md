@@ -30,6 +30,10 @@ Prism uses `PRISM_SYNC_SECRET` and `PRISM_SYNC_URL`. Self-hosted installations n
 
 The generic push module resolves `<PRODUCT>_SYNC_URL` before the product default. Production push URLs must use HTTPS. A missing secret disables that product's push and signed Core pull endpoint. It does not mean the product has successfully integrated.
 
+In production, `infrastructure/docker/docker-compose.prod.yml` decides which of these names reach Core. For Vigilo it passes `NEXORA_SYNC_SECRET` and `VIGILO_API_URL`, not the `VIGILO_SYNC_*` names. Of the `_SYNC_URL` names it passes only `CSPM_SYNC_URL` and `GATEWAY_SYNC_URL`; Linegist, CodeReviewer, OmniFlow and AUREX take their `_URL` alias. A name that is not in that file has no effect in production, even when it is in `.env.prod`.
+
+Console sells a product only when its plan can be delivered: the product's secret is set, or the app reads its plan with an API key (NeuraWall). For any other product Billing shows a contact link instead of checkout.
+
 ## Stripe price configuration
 
 Core reads Stripe Price IDs from the API and Console environment. Configure only IDs that exist in the intended Stripe account and mode.
@@ -44,9 +48,11 @@ Vigilo uses `STRIPE_PRICE_ID_VIGILO_PRO` and `STRIPE_PRICE_ID_VIGILO_PRO_YEARLY`
 
 NeuraWall uses `STRIPE_PRICE_ID_NEURAWALL_PRO`, `STRIPE_PRICE_ID_NEURAWALL_BUSINESS` and `STRIPE_PRICE_ID_NEURAWALL_ENTERPRISE`. Annual variants append `_YEARLY`.
 
-CodeReviewer uses `STRIPE_PRICE_ID_CODEREVIEWER_PRO` and `STRIPE_PRICE_ID_CODEREVIEWER_TEAM`. OmniFlow uses `STRIPE_PRICE_ID_OMNIFLOW_PRO` and `STRIPE_PRICE_ID_OMNIFLOW_TEAM`. Neither product offers annual plans.
+CodeReviewer uses `STRIPE_PRICE_ID_CODEREVIEWER_PRO` and `STRIPE_PRICE_ID_CODEREVIEWER_TEAM`. Annual variants append `_YEARLY`.
 
-AUREX uses `STRIPE_PRICE_ID_AUREX_PRO` and `STRIPE_PRICE_ID_AUREX_BUSINESS`. Quant and Enterprise are contact-sales plans and intentionally have no self-serve Price ID.
+OmniFlow uses `STRIPE_PRICE_ID_OMNIFLOW_PRO` and `STRIPE_PRICE_ID_OMNIFLOW_TEAM`. It is sold monthly only.
+
+AUREX uses `STRIPE_PRICE_ID_AUREX_PRO` and `STRIPE_PRICE_ID_AUREX_BUSINESS`. Both are sold monthly only. Quant and Enterprise are contact-sales plans and intentionally have no self-serve Price ID.
 
 Prism uses `STRIPE_PRICE_ID_PRISM_PRO` and `STRIPE_PRICE_ID_PRISM_BUSINESS`. Annual variants append `_YEARLY`.
 
