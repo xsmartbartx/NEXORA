@@ -172,6 +172,16 @@ describe("offsite-copy.sh", () => {
     expect(h.log()).toBe(before);
   });
 
+  it("dates the heartbeat by the copied archive, so repeated runs cannot keep an old copy fresh", () => {
+    const h = host();
+    const made = Math.floor(Date.now() / 1000) - 25 * 3600;
+    for (const f of readdirSync(h.archives)) utimesSync(path.join(h.archives, f), made, made);
+    for (let i = 0; i < 2; i++) {
+      expect(h.run().status).toBe(0);
+      expect(readFileSync(h.heartbeat, "utf8").trim()).toBe(String(made));
+    }
+  });
+
   it("does not report success when the nightly backup has stopped producing archives", () => {
     const h = host();
     h.run();

@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * 200 when the last encrypted off-site copy is recent, 503 otherwise. The host's offsite-copy.sh
- * writes the file only when every configured remote received every copy, so a storage account that
+ * writes the time of the copied backup, and only when every configured remote received every copy, so a storage account that
  * stops accepting uploads shows here instead of being found on the day the copy is needed.
  */
 export async function GET() {

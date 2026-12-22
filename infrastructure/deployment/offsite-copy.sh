@@ -153,6 +153,9 @@ fi
 
 if [[ "$status" == 0 ]]; then
   mkdir -p "$(dirname "$HEARTBEAT")"
-  date -u +%s > "$HEARTBEAT"
+  # The time of the backup that was copied, not of this run: a run that skips an already copied archive
+  # must not make the copy look newer than it is.
+  newest="$(find "$ARCHIVES" -maxdepth 1 -name 'platform-backup-*.tar.gz' | sort | tail -1)"
+  date -u -r "$newest" +%s > "$HEARTBEAT"
 fi
 exit "$status"
