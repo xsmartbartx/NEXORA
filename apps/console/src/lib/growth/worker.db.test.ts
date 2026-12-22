@@ -56,15 +56,25 @@ describe.skipIf(!process.env.GROWTH_TEST_DATABASE)("Growth worker on Postgres", 
     db.select().from(growthReportDeliveries).where(eq(growthReportDeliveries.orgId, ORG));
   const runs = () => db.select().from(growthWorkflowRuns).where(eq(growthWorkflowRuns.orgId, ORG));
 
+  const queueEvent = (
+    event: GrowthEvent,
+    resourceId: string,
+    actorId: string,
+    trigger: "manual" | "approval" = "manual",
+  ) => queueGrowthEvent(db, { orgId: ORG, event, resourceId, actorId, trigger });
+  const sendQueuedEvents = async () => {
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response("{}"));
+    await sendDueEvents(new Date(Date.now() + 1000), fetchImpl);
+    return fetchImpl;
+  };
   const sendEvent = async (
     event: GrowthEvent,
     resourceId: string,
     actorId: string,
     trigger: "manual" | "approval" = "manual",
   ) => {
-    await queueGrowthEvent(db, { orgId: ORG, event, resourceId, actorId, trigger });
-    const fetchImpl = await sendEvent("content.approved", approval.id, "user_reviewer", "approval");
-    return fetchImpl;
+    await queueEvent(event, resourceId, actorId, trigger);
+    return sendQueuedEvents();
   };
   const addLead = async (orgId: string, createdAt: Date) => {
     const [lead] = await db
@@ -280,6 +290,7 @@ describe.skipIf(!process.env.GROWTH_TEST_DATABASE)("Growth worker on Postgres", 
 
   it("cancels an approval event when its version is no longer the approved latest version", async () => {
     const { item, approval } = await addApprovedContent(ORG, "Superseded announcement", "Old body");
+    await queueEvent("content.approved", approval.id, "user_reviewer", "approval");
     await db.insert(growthContentVersions).values({
       orgId: ORG,
       contentItemId: item!.id,
