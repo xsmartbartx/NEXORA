@@ -80,3 +80,6 @@ export function initClientObservability(options: ObservabilityOptions) {
 
 /** Re-exported so `instrumentation.ts` doesn't need its own `@sentry/nextjs` dependency just for this one hook. */
 export const captureRequestError = Sentry.captureRequestError;
+
+/** For an `error.tsx` boundary: an error it catches in the browser is not reported by itself. */
+export const captureClientError = (error: unknown): void => void Sentry.captureException(error);
