@@ -1,141 +1,171 @@
 import type { Metadata } from "next";
 import { requireOrg } from "@nexora/auth/server";
-import { createGrowthCampaignFromForm, listGrowthCampaigns } from "../actions";
+import { Badge, type BadgeVariant, buttonVariants, Page, PageHeader, Section } from "@nexora/ui";
+import {
+  CAMPAIGN_TRANSITIONS,
+  campaignLink,
+  type CampaignStatus,
+  isCampaignStatus,
+  LINK_CHANNELS,
+} from "@/lib/growth/campaigns";
+import { listGrowthCampaigns } from "../actions";
+import { changeCampaignStatus, countCampaignResults } from "./actions";
+import { CampaignForm } from "./campaign-form";
+import { CopyLink } from "./copy-link";
 
 export const metadata: Metadata = {
   title: "Growth campaigns",
 };
 
-const date = (value: string | null) =>
-  value
-    ? new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(new Date(value))
-    : "Not scheduled";
+type Campaign = Awaited<ReturnType<typeof listGrowthCampaigns>>[number];
+
+const STATUS: Record<CampaignStatus, { name: string; action: string; variant: BadgeVariant }> = {
+  draft: { name: "Draft", action: "Back to draft", variant: "neutral" },
+  planned: { name: "Planned", action: "Mark as planned", variant: "brand" },
+  active: { name: "Active", action: "Mark as active", variant: "success" },
+  paused: { name: "Paused", action: "Pause", variant: "warning" },
+  completed: { name: "Completed", action: "Complete", variant: "neutral" },
+  archived: { name: "Archived", action: "Archive", variant: "neutral" },
+};
+
+const dateFormat = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" });
+
+function period({ startsAt, endsAt }: Campaign): string {
+  if (!startsAt && !endsAt) return "No dates set";
+  const [start, end] = [startsAt, endsAt].map((date) => date && dateFormat.format(new Date(date)));
+  if (!end) return `From ${start}`;
+  return start ? `${start} – ${end}` : `Until ${end}`;
+}
+
+const amount = (campaign: Campaign) =>
+  campaign.budgetCents === null ? "" : (campaign.budgetCents / 100).toFixed(2);
+
+const plural = (total: number, one: string, many: string) => `${total} ${total === 1 ? one : many}`;
+
+function CampaignCard({
+  campaign,
+  leads,
+  content,
+}: Readonly<{ campaign: Campaign; leads: number; content: number }>) {
+  const { id, landingUrl, utmCampaign } = campaign;
+  const status = isCampaignStatus(campaign.status) ? campaign.status : "draft";
+
+  return (
+    <article className="min-w-0 rounded-xl border border-border bg-card p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="font-semibold break-words">{campaign.name}</h3>
+          <p className="mt-1 text-sm break-words text-muted-foreground">{campaign.objective}</p>
+        </div>
+        <Badge variant={STATUS[status].variant}>{STATUS[status].name}</Badge>
+      </div>
+      <p className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-xs text-muted-foreground">
+        <span>{period(campaign)}</span>
+        <span>
+          {campaign.budgetCents === null
+            ? "No budget set"
+            : `Budget ${amount(campaign)} ${campaign.currency}`}
+        </span>
+        <span>{plural(leads, "lead", "leads")}</span>
+        <span>{plural(content, "content item", "content items")}</span>
+      </p>
+
+      <div className="mt-4 flex flex-wrap gap-2">
+        {CAMPAIGN_TRANSITIONS[status].map((to) => (
+          <form key={to} action={changeCampaignStatus}>
+            <input type="hidden" name="campaignId" value={id} />
+            <input type="hidden" name="from" value={status} />
+            <input type="hidden" name="to" value={to} />
+            <button type="submit" className={buttonVariants({ variant: "secondary", size: "sm" })}>
+              {STATUS[to].action}
+            </button>
+          </form>
+        ))}
+      </div>
+
+      <details className="mt-4 border-t border-border pt-4">
+        <summary className="cursor-pointer text-sm font-medium">Tracked links</summary>
+        {landingUrl ? (
+          <ul className="mt-2 divide-y divide-border">
+            {LINK_CHANNELS.map(({ name, source, medium }) => (
+              <CopyLink
+                key={source}
+                channel={name}
+                link={campaignLink(landingUrl, { source, medium, campaign: utmCampaign })}
+              />
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-2 text-sm text-muted-foreground">
+            Add a landing page to the campaign to get its links. For your own links, use{" "}
+            <code className="text-xs">utm_campaign={utmCampaign}</code>.
+          </p>
+        )}
+      </details>
+      <details className="mt-4 border-t border-border pt-4">
+        <summary className="cursor-pointer text-sm font-medium">Edit campaign</summary>
+        <div className="mt-4">
+          <CampaignForm
+            campaign={{
+              id,
+              values: {
+                name: campaign.name,
+                objective: campaign.objective,
+                landingUrl: landingUrl ?? "",
+                startsAt: campaign.startsAt?.slice(0, 10) ?? "",
+                endsAt: campaign.endsAt?.slice(0, 10) ?? "",
+                budget: amount(campaign),
+                currency: campaign.currency,
+              },
+            }}
+          />
+        </div>
+      </details>
+    </article>
+  );
+}
 
 export default async function GrowthCampaignsPage() {
   await requireOrg();
-  const campaigns = await listGrowthCampaigns();
+  const [campaigns, results] = await Promise.all([listGrowthCampaigns(), countCampaignResults()]);
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-6 py-10">
-      <p className="text-sm font-medium text-link">Growth Engine</p>
-      <h1 className="mt-2 text-3xl font-semibold tracking-tight">Campaigns</h1>
-      <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-        Create organisation-scoped campaign records. Creating a campaign does not launch ads,
-        publish content or send outbound messages.
-      </p>
+    <Page>
+      <PageHeader
+        title="Campaigns"
+        description="Plan a campaign, share its tracked links and follow its status. Changing a status here does not start ads, publish content or send messages."
+      />
 
-      <section className="mt-8 rounded-xl border border-border bg-card p-6">
-        <h2 className="font-semibold">New campaign</h2>
-        <form action={createGrowthCampaignFromForm} className="mt-4 grid gap-4 md:grid-cols-2">
-          <label className="grid gap-1.5 text-sm">
-            <span className="font-medium">Name</span>
-            <input
-              name="name"
-              required
-              maxLength={160}
-              className="rounded-lg border border-border bg-background px-3 py-2"
-              placeholder="Q1 product launch"
-            />
-          </label>
-          <label className="grid gap-1.5 text-sm">
-            <span className="font-medium">Objective</span>
-            <input
-              name="objective"
-              required
-              maxLength={2000}
-              className="rounded-lg border border-border bg-background px-3 py-2"
-              placeholder="Increase qualified product sign-ups"
-            />
-          </label>
-          <label className="grid gap-1.5 text-sm">
-            <span className="font-medium">Start date</span>
-            <input
-              name="startsAt"
-              type="date"
-              className="rounded-lg border border-border bg-background px-3 py-2"
-            />
-          </label>
-          <label className="grid gap-1.5 text-sm">
-            <span className="font-medium">End date</span>
-            <input
-              name="endsAt"
-              type="date"
-              className="rounded-lg border border-border bg-background px-3 py-2"
-            />
-          </label>
-          <label className="grid gap-1.5 text-sm">
-            <span className="font-medium">Budget (minor currency units)</span>
-            <input
-              name="budgetCents"
-              type="number"
-              min="0"
-              step="1"
-              className="rounded-lg border border-border bg-background px-3 py-2"
-              placeholder="Optional"
-            />
-          </label>
-          <label className="grid gap-1.5 text-sm">
-            <span className="font-medium">Currency</span>
-            <input
-              name="currency"
-              defaultValue="USD"
-              minLength={3}
-              maxLength={3}
-              className="rounded-lg border border-border bg-background px-3 py-2 uppercase"
-            />
-          </label>
-          <div className="md:col-span-2">
-            <button
-              type="submit"
-              className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
-            >
-              Create draft campaign
-            </button>
-          </div>
-        </form>
-      </section>
-
-      <section className="mt-10">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold">Campaign portfolio</h2>
-          <span className="text-xs text-muted-foreground">{campaigns.length} total</span>
+      <Section title="New campaign">
+        <div className="rounded-xl border border-border bg-card p-6">
+          <CampaignForm />
         </div>
+      </Section>
+
+      <Section
+        title="Your campaigns"
+        action={<span className="text-xs text-muted-foreground">{campaigns.length} total</span>}
+      >
         {campaigns.length === 0 ? (
-          <div className="mt-4 rounded-xl border border-dashed border-border p-8 text-center">
+          <div className="rounded-xl border border-dashed border-border p-8 text-center">
             <p className="font-medium">No campaigns yet</p>
             <p className="mt-1 text-sm text-muted-foreground">
               Create the first campaign using the form above.
             </p>
           </div>
         ) : (
-          <div className="mt-4 grid gap-3">
+          <div className="grid gap-3">
             {campaigns.map((campaign) => (
-              <article key={campaign.id} className="rounded-xl border border-border bg-card p-5">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <h3 className="font-semibold">{campaign.name}</h3>
-                    <p className="mt-1 text-sm text-muted-foreground">{campaign.objective}</p>
-                  </div>
-                  <span className="rounded-full bg-muted px-2.5 py-1 text-xs capitalize">
-                    {campaign.status}
-                  </span>
-                </div>
-                <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-xs text-muted-foreground">
-                  <span>
-                    {date(campaign.startsAt)} – {date(campaign.endsAt)}
-                  </span>
-                  <span>
-                    {campaign.budgetCents === null
-                      ? "No budget set"
-                      : `${(campaign.budgetCents / 100).toFixed(2)} ${campaign.currency}`}
-                  </span>
-                  <span>Updated {date(campaign.updatedAt)}</span>
-                </div>
-              </article>
+              <CampaignCard
+                key={campaign.id}
+                campaign={campaign}
+                leads={results.leads.get(campaign.id) ?? 0}
+                content={results.content.get(campaign.id) ?? 0}
+              />
             ))}
           </div>
         )}
-      </section>
-    </div>
+      </Section>
+    </Page>
   );
 }

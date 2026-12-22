@@ -224,7 +224,7 @@ Database migration: \`0010_growth_engine_p0.sql\`. The schema intentionally keep
 
 ### G2 acceptance boundary
 
-This slice is a functional persistence and review foundation, not the complete Marketing Engine. It does not yet include campaign editing/archiving, content revision UI, source citation ingestion, AI Gateway generation, n8n execution, channel publishing, analytics attribution or report generation. The migration must be applied to the target PostgreSQL database before the new screens can perform reads and writes. Runtime database availability and migration execution are environment-dependent and are not implied by CI.
+This slice is a functional persistence and review foundation, not the complete Marketing Engine. Campaign editing, status changes and tracked links were added later (`revenue.md`). It does not yet include content revision UI, source citation ingestion, AI Gateway generation, n8n execution, channel publishing, analytics attribution or report generation. The migration must be applied to the target PostgreSQL database before the new screens can perform reads and writes. Runtime database availability and migration execution are environment-dependent and are not implied by CI.
 
 ## 7.3 G3 implementation checkpoint — AI-assisted content drafts
 
