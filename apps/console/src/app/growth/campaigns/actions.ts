@@ -5,6 +5,7 @@ import { requireOrg } from "@nexora/auth/server";
 import { db, growthCampaigns, growthContentItems, growthLeads } from "@nexora/database";
 import { logEventWithExecutor } from "@nexora/telemetry";
 import { revalidatePath } from "next/cache";
+import { queueGrowthAutomationEvent } from "@/lib/growth/events";
 import {
   CAMPAIGN_FIELDS,
   campaignLabel,
@@ -91,6 +92,13 @@ export async function saveCampaign(
       },
       tx,
     );
+    await queueGrowthAutomationEvent(tx, {
+      orgId,
+      event: campaignId ? "campaign.updated" : "campaign.created",
+      resourceId: savedId,
+      actorId: userId,
+      trigger: "manual",
+    });
     return true;
   });
   if (!found) {
@@ -135,6 +143,13 @@ export async function changeCampaignStatus(formData: FormData): Promise<void> {
       },
       tx,
     );
+    await queueGrowthAutomationEvent(tx, {
+      orgId,
+      event: "campaign.status_changed",
+      resourceId: changed.id,
+      actorId: userId,
+      trigger: "manual",
+    });
   });
   refresh();
 }
