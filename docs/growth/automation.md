@@ -55,8 +55,9 @@ use **Growth → Integrations → Send test event** and check that it says Deliv
 }
 ```
 
-Events are `lead.created`, `lead.updated` (the stage changed), `report.created` and `test`. `data` is
-the record as it is when sent. The same `id` can arrive twice if an answer was lost, so match on it or
+Events are `lead.created`, `lead.updated` (stage, details or consent), `lead.deleted`, `report.created`
+and `test`. `data` is the record as it is when sent. A deleted lead has only its `id` left, so store that
+id with the contact in the CRM and delete the contact when the event comes. The same `id` can arrive twice if an answer was lost, so match on it or
 on the email. An event is tried five times over about two and a half hours, then waits for **Send
 again**. `growth_workflow_runs` has each event's status, without contact details.
 

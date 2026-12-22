@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { requireOrg } from "@nexora/auth/server";
+import { LEAD_STAGES } from "@/lib/growth/leads";
 import {
   getGrowthAcquisitionQualityReport,
   getGrowthAnalytics,
@@ -181,10 +182,10 @@ export default async function GrowthAnalyticsPage() {
         {lifecycle.total === 0 ? (
           <p className="mt-4 text-sm text-muted-foreground">No lead records yet.</p>
         ) : (
-          <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
             {lifecycle.stages.map((stage) => (
               <div key={stage.stage} className="rounded-lg border border-border p-4">
-                <p className="text-sm capitalize text-muted-foreground">{stage.stage}</p>
+                <p className="text-sm text-muted-foreground">{LEAD_STAGES[stage.stage]}</p>
                 <p className="mt-2 text-2xl font-semibold tabular-nums">{stage.leads}</p>
                 <p className="mt-1 text-xs text-muted-foreground">{stage.sharePercent}% of leads</p>
               </div>

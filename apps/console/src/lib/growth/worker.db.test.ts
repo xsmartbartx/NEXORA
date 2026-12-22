@@ -176,6 +176,30 @@ describe.skipIf(!process.env.GROWTH_TEST_DATABASE)("Growth worker on Postgres", 
     expect(run).toMatchObject({ status: "succeeded", attemptCount: 1 });
   });
 
+  it("tells the receiver which lead was deleted, and nothing else about it", async () => {
+    const lead = await addLead(ORG, NOW);
+    const event = {
+      orgId: ORG,
+      resourceId: lead.id,
+      actorId: "user_a",
+      trigger: "manual",
+    } as const;
+    await queueGrowthEvent(db, { ...event, event: "lead.updated" });
+    await db.delete(growthLeads).where(eq(growthLeads.id, lead.id));
+    await queueGrowthEvent(db, { ...event, event: "lead.deleted" });
+
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response("{}"));
+    // Postgres keeps microseconds, so an event queued this very millisecond is not due yet.
+    await sendDueEvents(new Date(Date.now() + 1000), fetchImpl);
+
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(fetchImpl.mock.calls[0]![1]!.body as string)).toMatchObject({
+      event: "lead.deleted",
+      data: { id: lead.id },
+    });
+    expect((await runs()).map((run) => run.status).sort()).toEqual(["cancelled", "succeeded"]);
+  });
+
   it("stops after five failed attempts and keeps the event for a manual retry", async () => {
     await queueGrowthEvent(db, {
       orgId: ORG,
