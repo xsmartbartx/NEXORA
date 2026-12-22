@@ -1,0 +1,487 @@
+{
+  "name": "NEXORA Growth leads to HubSpot",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "nexora-growth",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "responseData": "noData",
+        "options": {}
+      },
+      "id": "nexora-01",
+      "name": "Event from NEXORA",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "nexora-growth"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.body.event }}",
+              "rightValue": "lead.",
+              "operator": {
+                "type": "string",
+                "operation": "startsWith"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "nexora-02",
+      "name": "Is it about a lead?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [220, 0]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.hubapi.com/crm/objects/2026-09/contacts/{{ $json.body.data.id }}?idProperty=nexora_lead_id&properties=nexora_created",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "options": {
+          "timeout": 10000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "nexora-03",
+      "name": "Find by NEXORA id",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [440, -100]
+    },
+    {
+      "parameters": {
+        "jsCode": "const { event, data } = $('Event from NEXORA').first().json.body;\nconst answer = $input.first().json;\n\n// Anything else (a wrong key, a limit, an outage) must fail, so NEXORA tries again later.\nif (![200, 404].includes(answer.statusCode)) {\n  throw new Error(`HubSpot answered ${answer.statusCode} to the search by NEXORA id`);\n}\nconst contact = answer.statusCode === 200 ? answer.body : null;\n\nif (event === 'lead.deleted') {\n  if (!contact) return [{ json: { action: 'nothing' } }];\n  if (contact.properties.nexora_created === 'yes') {\n    return [{ json: { action: 'delete', contactId: contact.id } }];\n  }\n  // The contact was in HubSpot before NEXORA knew this person: keep it, without NEXORA's fields.\n  const properties = { nexora_lead_id: '', nexora_stage: '', nexora_consent: '', nexora_source: '' };\n  return [{ json: { action: 'update', contactId: contact.id, properties } }];\n}\n\nconst [firstname, ...rest] = (data.name ?? '').trim().split(/\\s+/);\nconst properties = {\n  email: data.email,\n  firstname,\n  lastname: rest.join(' '),\n  company: data.company,\n  nexora_lead_id: data.id,\n  nexora_stage: data.stage,\n  nexora_consent: data.consentStatus,\n  nexora_source: data.source ?? data.utmSource,\n};\n// An empty value would erase what HubSpot already has.\nfor (const key of Object.keys(properties)) if (!properties[key]) delete properties[key];\n\nreturn [{ json: { action: contact ? 'update' : 'new', contactId: contact?.id, properties } }];"
+      },
+      "id": "nexora-04",
+      "name": "Decide",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [660, -100]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "c1",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "update",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "update"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "c1",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "new",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "new"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "c1",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "delete",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "delete"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "c1",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "nothing",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "nothing"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "nexora-05",
+      "name": "What to do?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [880, -100]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.hubapi.com/crm/objects/2026-09/contacts/{{ encodeURIComponent($json.properties.email) }}?idProperty=email",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "options": {
+          "timeout": 10000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "nexora-06",
+      "name": "Find by email",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1100, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "const answer = $input.first().json;\nif (![200, 404].includes(answer.statusCode)) {\n  throw new Error(`HubSpot answered ${answer.statusCode} to the search by email`);\n}\nconst { properties } = $('Decide').first().json;\nreturn [\n  {\n    json:\n      answer.statusCode === 200\n        ? { contactId: answer.body.id, properties }\n        : { contactId: '', properties: { ...properties, nexora_created: 'yes' } },\n  },\n];"
+      },
+      "id": "nexora-07",
+      "name": "Known by email?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1320, 0]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.contactId }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "nexora-08",
+      "name": "Is it in HubSpot?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1540, 0]
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://api.hubapi.com/crm/objects/2026-09/contacts/{{ $json.contactId }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ properties: $json.properties }) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "nexora-09",
+      "name": "Update the contact",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1760, -200]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/objects/2026-09/contacts",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ properties: $json.properties, associations: [] }) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "nexora-10",
+      "name": "Add the contact",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1760, 100]
+    },
+    {
+      "parameters": {
+        "method": "DELETE",
+        "url": "=https://api.hubapi.com/crm/objects/2026-09/contacts/{{ $json.contactId }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "nexora-11",
+      "name": "Delete the contact",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1100, 250]
+    },
+    {
+      "parameters": {},
+      "id": "nexora-12",
+      "name": "Nothing to do",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [1100, 450]
+    },
+    {
+      "parameters": {},
+      "id": "nexora-13",
+      "name": "Run once, before the first lead",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 650]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/properties/2026-09/contacts/batch/create",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"inputs\": [\n    {\n      \"name\": \"nexora_lead_id\",\n      \"label\": \"NEXORA lead id\",\n      \"groupName\": \"contactinformation\",\n      \"type\": \"string\",\n      \"fieldType\": \"text\",\n      \"hasUniqueValue\": true\n    },\n    {\n      \"name\": \"nexora_stage\",\n      \"label\": \"NEXORA stage\",\n      \"groupName\": \"contactinformation\",\n      \"type\": \"string\",\n      \"fieldType\": \"text\"\n    },\n    {\n      \"name\": \"nexora_consent\",\n      \"label\": \"NEXORA marketing consent\",\n      \"groupName\": \"contactinformation\",\n      \"type\": \"string\",\n      \"fieldType\": \"text\"\n    },\n    {\n      \"name\": \"nexora_source\",\n      \"label\": \"NEXORA lead source\",\n      \"groupName\": \"contactinformation\",\n      \"type\": \"string\",\n      \"fieldType\": \"text\"\n    },\n    {\n      \"name\": \"nexora_created\",\n      \"label\": \"Added by NEXORA\",\n      \"groupName\": \"contactinformation\",\n      \"type\": \"string\",\n      \"fieldType\": \"text\"\n    }\n  ]\n}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "nexora-14",
+      "name": "Add NEXORA fields to HubSpot",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [220, 650]
+    }
+  ],
+  "connections": {
+    "Event from NEXORA": {
+      "main": [
+        [
+          {
+            "node": "Is it about a lead?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is it about a lead?": {
+      "main": [
+        [
+          {
+            "node": "Find by NEXORA id",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Nothing to do",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find by NEXORA id": {
+      "main": [
+        [
+          {
+            "node": "Decide",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decide": {
+      "main": [
+        [
+          {
+            "node": "What to do?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "What to do?": {
+      "main": [
+        [
+          {
+            "node": "Update the contact",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Find by email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Delete the contact",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Nothing to do",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find by email": {
+      "main": [
+        [
+          {
+            "node": "Known by email?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Known by email?": {
+      "main": [
+        [
+          {
+            "node": "Is it in HubSpot?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is it in HubSpot?": {
+      "main": [
+        [
+          {
+            "node": "Update the contact",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Add the contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run once, before the first lead": {
+      "main": [
+        [
+          {
+            "node": "Add NEXORA fields to HubSpot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false
+  },
+  "pinData": {}
+}

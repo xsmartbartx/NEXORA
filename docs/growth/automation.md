@@ -40,10 +40,11 @@ One organisation's leads and reports can go to one webhook. Set all three values
 | `GROWTH_WEBHOOK_TOKEN`  | A random value: `openssl rand -hex 32`                                                                      |
 | `GROWTH_WEBHOOK_ORG_ID` | The Clerk organisation (`org_…`) whose events are sent. Other organisations' data never goes to the webhook |
 
-In n8n: add a **Webhook** node (POST), set _Authentication_ to _Header Auth_ with the name
-`Authorization` and the value `Bearer <GROWTH_WEBHOOK_TOKEN>`, and after it the CRM's node (HubSpot,
-Pipedrive, Salesforce…) with "create or update contact", matched by email. Activate the workflow, then
-use **Growth → Integrations → Send test event** and check that it says Delivered.
+For HubSpot there is a ready workflow, see below. For another CRM, in n8n: add a **Webhook** node
+(POST), set _Authentication_ to _Header Auth_ with the name `Authorization` and the value
+`Bearer <GROWTH_WEBHOOK_TOKEN>`, and after it the CRM's node (Pipedrive, Salesforce…) with "create or
+update contact", matched by email. Publish the workflow, then use **Growth → Integrations → Send test
+event** and check that it says Delivered.
 
 ```json
 {
@@ -55,10 +56,37 @@ use **Growth → Integrations → Send test event** and check that it says Deliv
 }
 ```
 
-Events are `lead.created`, `lead.updated` (stage, details or consent), `lead.deleted`, `report.created`
-and `test`. `data` is the record as it is when sent. A deleted lead has only its `id` left, so store that
-id with the contact in the CRM and delete the contact when the event comes. The same `id` can arrive twice if an answer was lost, so match on it or
-on the email. An event is tried five times over about two and a half hours, then waits for **Send
-again**. `growth_workflow_runs` has each event's status, without contact details.
+Events are `lead.created`, `lead.updated` (stage, details or consent), `lead.deleted`,
+`report.created` and `test`. `data` is the record as it is when sent. A deleted lead has only its
+`id` left, so store that id with the contact in the CRM and delete the contact when the event comes.
+The same `id` can arrive twice if an answer was lost, so match on it or on the email. An event is
+tried five times over about two and a half hours, then waits for **Send again**.
+`growth_workflow_runs` has each event's status, without contact details.
 
 A workflow must not email a lead unless `consentStatus` is `granted` or `not_required`.
+
+### HubSpot
+
+`infrastructure/n8n/growth-leads-to-hubspot.json` keeps HubSpot contacts in step with Growth leads.
+
+1. In HubSpot, open **Development → Keys → Service keys** and create a key with the scopes
+   `crm.objects.contacts.read`, `crm.objects.contacts.write` and `crm.schemas.contacts.write`.
+2. In n8n, import the file. Give the first node a **Header Auth** credential as described above, and
+   the HubSpot nodes one **Bearer Auth** credential with the service key.
+3. Run **Run once, before the first lead**. It adds five NEXORA fields to HubSpot contacts.
+4. Publish the workflow and put its Production URL in `GROWTH_WEBHOOK_URL`.
+
+What it does:
+
+- **Lead added or changed:** finds the contact by the NEXORA lead id, then by email, and updates it. If
+  there is none, adds one. A value that is empty in NEXORA never erases one in HubSpot.
+- **Lead deleted:** a contact the workflow added goes to HubSpot's recycle bin, from where it can be
+  restored for a while. If the person asked for their data to be erased, also delete it permanently in
+  HubSpot. A contact that was in HubSpot before stays, without its NEXORA fields.
+- **HubSpot refuses or does not answer:** the workflow fails, so Console shows the event as not
+  delivered and tries again.
+
+n8n keeps a run's data, lead details included, only when the run fails. The workflow emails no one.
+`NEXORA marketing consent` on the contact says whether HubSpot may.
+
+Tested in n8n 2.50.17 against a stand-in for HubSpot's 2026-09 API, not against a real HubSpot account.
