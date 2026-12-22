@@ -314,6 +314,26 @@ describe.skipIf(!process.env.GROWTH_TEST_DATABASE)("Growth worker on Postgres", 
     });
   });
 
+  it("delivers an approval request even when a reviewer approves it before the worker runs", async () => {
+    const { approval } = await addApprovedContent("Fast-reviewed announcement");
+    await queueGrowthAutomationEvent(db, {
+      orgId: ORG,
+      event: "content.approval_requested",
+      resourceId: approval.id,
+      actorId: "user_a",
+      trigger: "approval",
+    });
+
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response("{}"));
+    await sendDueGrowthAutomationEvents(new Date(Date.now() + 1000), fetchImpl);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    const payload = JSON.parse(fetchImpl.mock.calls[0]![1]!.body as string);
+    expect(payload.event).toBe("content.approval_requested");
+    expect(payload.data.approvalStatus).toBe("approved");
+    expect(payload.data.approvedBy).toBe("user_reviewer");
+    expect(payload.data).not.toHaveProperty("body");
+  });
+
   it("sends only the newest approval cycle for an approved content version", async () => {
     const { version, approval: firstApproval } = await addApprovedContent("Approved announcement");
     const [secondApproval] = await db
