@@ -572,7 +572,6 @@ export const growthWorkflowRuns = pgTable(
   ],
 );
 
-
 /**
  * Version-isolated automation outbox. Kept separate from legacy workflow runs so an
  * older Console worker cannot claim and discard event types it does not understand.
@@ -599,7 +598,10 @@ export const growthAutomationOutbox = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    uniqueIndex("growth_automation_outbox_org_idempotency_idx").on(table.orgId, table.idempotencyKey),
+    uniqueIndex("growth_automation_outbox_org_idempotency_idx").on(
+      table.orgId,
+      table.idempotencyKey,
+    ),
     index("growth_automation_outbox_org_status_available_idx").on(
       table.orgId,
       table.status,
