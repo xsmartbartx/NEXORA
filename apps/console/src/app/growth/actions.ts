@@ -1,6 +1,6 @@
 "use server";
 
-import { and, count, desc, eq, gte, sql } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import { checkRateLimit } from "@nexora/api-kit";
 import { checkEntitlement } from "@nexora/entitlements";
 import { relayChatRequest, resolveModel } from "@nexora/ai-relay";
@@ -20,7 +20,16 @@ import {
 import { logEvent, logEventWithExecutor } from "@nexora/telemetry";
 import { getProductBySlug } from "@nexora/registry";
 import { isEmailAddress } from "@/lib/email";
+import {
+  type ContentSourceRef,
+  isTruncated,
+  parseSources,
+  readSourceRefs,
+  revisedSourceRefs,
+} from "@/lib/growth/content-sources";
 import { queueGrowthEvent } from "@/lib/growth/events";
+
+const REVIEW_DECISIONS = ["approved", "rejected"];
 
 function isUuid(value: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
@@ -101,7 +110,7 @@ export async function createGrowthContentDraft(formData: FormData) {
         contentItemId: item.id,
         version: 1,
         body,
-        sourceRefs: [],
+        sourceRefs: parseSources(String(formData.get("sources") ?? "")),
         createdBy: userId,
       })
       .returning({ id: growthContentVersions.id });
@@ -328,7 +337,7 @@ export async function reviewGrowthApproval(
 
 export async function listGrowthContentItems() {
   const { orgId } = await requireOrg();
-  const [items, versionRows] = await Promise.all([
+  const [items, versionRows, reviewRows] = await Promise.all([
     db
       .select({
         id: growthContentItems.id,
@@ -347,15 +356,29 @@ export async function listGrowthContentItems() {
         contentItemId: growthContentVersions.contentItemId,
         version: growthContentVersions.version,
         body: growthContentVersions.body,
+        sourceRefs: growthContentVersions.sourceRefs,
         createdAt: growthContentVersions.createdAt,
       })
       .from(growthContentVersions)
       .where(eq(growthContentVersions.orgId, orgId))
       .orderBy(desc(growthContentVersions.version)),
+    // The last decision on each version: a rejection's note tells the author what to change.
+    db
+      .selectDistinctOn([growthApprovals.contentVersionId], {
+        contentVersionId: growthApprovals.contentVersionId,
+        status: growthApprovals.status,
+        reviewNote: growthApprovals.reviewNote,
+      })
+      .from(growthApprovals)
+      .where(
+        and(eq(growthApprovals.orgId, orgId), inArray(growthApprovals.status, REVIEW_DECISIONS)),
+      )
+      .orderBy(growthApprovals.contentVersionId, desc(growthApprovals.reviewedAt)),
   ]);
+  const reviews = new Map(reviewRows.map((row) => [row.contentVersionId, row]));
 
   const versionsByItem = new Map<string, { id: string; version: number; createdAt: string }[]>();
-  const latestBodyByItem = new Map<string, string>();
+  const latestByItem = new Map<string, { body: string; sourceRefs: unknown }>();
   const previousBodyByItem = new Map<string, { version: number; body: string }>();
 
   for (const row of versionRows) {
@@ -366,8 +389,8 @@ export async function listGrowthContentItems() {
       createdAt: row.createdAt.toISOString(),
     });
     versionsByItem.set(row.contentItemId, versions);
-    if (!latestBodyByItem.has(row.contentItemId)) {
-      latestBodyByItem.set(row.contentItemId, row.body);
+    if (!latestByItem.has(row.contentItemId)) {
+      latestByItem.set(row.contentItemId, { body: row.body, sourceRefs: row.sourceRefs });
     } else if (!previousBodyByItem.has(row.contentItemId)) {
       previousBodyByItem.set(row.contentItemId, {
         version: row.version,
@@ -383,7 +406,9 @@ export async function listGrowthContentItems() {
       updatedAt: item.updatedAt.toISOString(),
       version: versions[0]?.version ?? null,
       versionId: versions[0]?.id ?? null,
-      latestBody: latestBodyByItem.get(item.id) ?? "",
+      latestBody: latestByItem.get(item.id)?.body ?? "",
+      ...readSourceRefs(latestByItem.get(item.id)?.sourceRefs),
+      review: reviews.get(versions[0]?.id ?? "") ?? null,
       previousVersion: previousBodyByItem.get(item.id)?.version ?? null,
       previousBody: previousBodyByItem.get(item.id)?.body ?? null,
       versions,
@@ -391,10 +416,16 @@ export async function listGrowthContentItems() {
   });
 }
 
-export async function createGrowthContentRevision(contentItemId: string, body: string) {
+export async function createGrowthContentRevision(
+  contentItemId: string,
+  body: string,
+  sources = "",
+) {
   const { orgId, userId } = await requireOrg();
   if (!isUuid(contentItemId)) throw new Error("Content item id is invalid");
-  if (typeof body !== "string") throw new Error("Content body must be text");
+  if (typeof body !== "string" || typeof sources !== "string") {
+    throw new Error("Content body and sources must be text");
+  }
   const nextBody = body.trim();
   if (!nextBody) throw new Error("Content body is required");
   if (nextBody.length > 50_000) throw new Error("Content body is too long");
@@ -419,6 +450,7 @@ export async function createGrowthContentRevision(contentItemId: string, body: s
       .select({
         id: growthContentVersions.id,
         version: growthContentVersions.version,
+        sourceRefs: growthContentVersions.sourceRefs,
       })
       .from(growthContentVersions)
       .where(
@@ -439,7 +471,7 @@ export async function createGrowthContentRevision(contentItemId: string, body: s
         contentItemId,
         version: latest.version + 1,
         body: nextBody,
-        sourceRefs: [],
+        sourceRefs: revisedSourceRefs(latest.sourceRefs, sources),
         createdBy: userId,
       })
       .returning({
@@ -498,11 +530,11 @@ export async function createGrowthContentRevision(contentItemId: string, body: s
 export async function createGrowthContentRevisionFromForm(formData: FormData): Promise<void> {
   const contentItemId = requiredText(formData.get("contentItemId"), "Content item id", 64);
   const body = requiredText(formData.get("body"), "Content body", 50_000);
-  await createGrowthContentRevision(contentItemId, body);
+  await createGrowthContentRevision(contentItemId, body, String(formData.get("sources") ?? ""));
 }
 
 export async function listPendingGrowthApprovals() {
-  const { orgId } = await requireOrg();
+  const { orgId, userId } = await requireOrg();
   const rows = await db
     .select({
       id: growthApprovals.id,
@@ -511,8 +543,10 @@ export async function listPendingGrowthApprovals() {
       requestedBy: growthApprovals.requestedBy,
       title: growthContentItems.title,
       channel: growthContentItems.channel,
+      contentType: growthContentItems.contentType,
       version: growthContentVersions.version,
       body: growthContentVersions.body,
+      sourceRefs: growthContentVersions.sourceRefs,
     })
     .from(growthApprovals)
     .innerJoin(
@@ -532,10 +566,35 @@ export async function listPendingGrowthApprovals() {
     .where(and(eq(growthApprovals.orgId, orgId), eq(growthApprovals.status, "pending")))
     .orderBy(desc(growthApprovals.requestedAt));
 
-  return rows.map((row) => ({
+  return rows.map(({ requestedBy, sourceRefs, ...row }) => ({
     ...row,
+    ...readSourceRefs(sourceRefs),
+    requestedByMe: requestedBy === userId,
     requestedAt: row.requestedAt.toISOString(),
   }));
+}
+
+/** The latest decisions, newest first. */
+export async function listGrowthReviews() {
+  const { orgId } = await requireOrg();
+  return db
+    .select({
+      id: growthApprovals.id,
+      status: growthApprovals.status,
+      reviewNote: growthApprovals.reviewNote,
+      reviewedAt: growthApprovals.reviewedAt,
+      title: growthContentItems.title,
+      version: growthContentVersions.version,
+    })
+    .from(growthApprovals)
+    .innerJoin(
+      growthContentVersions,
+      eq(growthContentVersions.id, growthApprovals.contentVersionId),
+    )
+    .innerJoin(growthContentItems, eq(growthContentItems.id, growthContentVersions.contentItemId))
+    .where(and(eq(growthApprovals.orgId, orgId), inArray(growthApprovals.status, REVIEW_DECISIONS)))
+    .orderBy(desc(growthApprovals.reviewedAt))
+    .limit(20);
 }
 
 export async function approveGrowthApproval(formData: FormData) {
@@ -557,14 +616,8 @@ export async function createGrowthContentDraftFromForm(formData: FormData): Prom
   await createGrowthContentDraft(formData);
 }
 
-function relayErrorMessage(raw: unknown): string {
-  if (typeof raw === "object" && raw !== null && "error" in raw) {
-    return String((raw as { error: unknown }).error);
-  }
-  return "The AI Gateway request failed.";
-}
-
-export async function generateGrowthContentDraft(formData: FormData): Promise<void> {
+/** Saves an AI draft as version 1, or returns why there is none, in words for the person. */
+export async function generateGrowthContentDraft(formData: FormData): Promise<string | null> {
   const { orgId, userId } = await requireOrg();
   const title = requiredText(formData.get("title"), "Content title", 200);
   const brief = requiredText(formData.get("brief"), "Content brief", 8_000);
@@ -634,7 +687,7 @@ export async function generateGrowthContentDraft(formData: FormData): Promise<vo
 
   const entitlement = await checkEntitlement(orgId, "gateway.proxy");
   if (!entitlement.allowed) {
-    throw new Error(entitlement.reason ?? "Your organisation is not entitled to use AI Gateway.");
+    return entitlement.reason ?? "Your organisation's plan does not include AI drafts.";
   }
 
   // The browser-session path does not pass through withApiKey, so apply the
@@ -649,7 +702,7 @@ export async function generateGrowthContentDraft(formData: FormData): Promise<vo
       outcome: "failure",
       metadata: { resetAt: rate.resetAt },
     });
-    throw new Error("AI draft generation rate limit reached. Try again shortly.");
+    return "Your organisation made many AI requests in a short time. Try again in a minute.";
   }
 
   const productContext = product
@@ -657,7 +710,9 @@ export async function generateGrowthContentDraft(formData: FormData): Promise<vo
     : "No specific product is associated with this draft.";
 
   const prompt = [
-    "Create a marketing content draft for NEXORA.",
+    product
+      ? `Create a marketing content draft about ${product.short_name}, a NEXORA product.`
+      : "Create a marketing content draft for the organisation described in the brief.",
     `Content type: ${contentType}`,
     `Target channel: ${channel}`,
     productContext,
@@ -671,6 +726,7 @@ export async function generateGrowthContentDraft(formData: FormData): Promise<vo
     "- Do not invent features, integrations, pricing, customer names, testimonials, metrics or guarantees.",
     "- If a required fact is missing, use a concise [VERIFY] placeholder instead of guessing.",
     "- Match the conventions and length of the selected channel.",
+    "- Finish the draft within about 500 words, also when the content type is usually longer.",
     "- Return only the draft body, without commentary or a preamble.",
     `Brief:\n${brief}`,
   ].join("\n\n");
@@ -694,10 +750,11 @@ export async function generateGrowthContentDraft(formData: FormData): Promise<vo
     },
   });
 
-  if (!result.ok) throw new Error(relayErrorMessage(result.raw));
-  const body = result.text?.trim();
-  if (!body) throw new Error("AI Gateway returned an empty content draft");
-  if (body.length > 50_000) throw new Error("Generated content exceeds the draft size limit");
+  const body = result.ok ? result.text?.trim() : null;
+  if (!body || body.length > 50_000) {
+    console.error(`[growth] AI draft failed: status ${result.status}`);
+    return "The AI service did not return a draft. Your brief is still here, so you can try again.";
+  }
 
   const created = await db.transaction(async (tx) => {
     const [item] = await tx
@@ -728,8 +785,9 @@ export async function generateGrowthContentDraft(formData: FormData): Promise<vo
             provider: "nexora_gateway",
             model: resolveModel(),
             generatedAt: new Date().toISOString(),
+            ...(isTruncated(result.raw) ? { truncated: true } : {}),
           },
-        ],
+        ] satisfies ContentSourceRef[],
         createdBy: userId,
       })
       .returning({ id: growthContentVersions.id });
@@ -753,10 +811,7 @@ export async function generateGrowthContentDraft(formData: FormData): Promise<vo
 
   revalidatePath("/growth");
   revalidatePath("/growth/content");
-}
-
-export async function generateGrowthContentDraftFromForm(formData: FormData): Promise<void> {
-  await generateGrowthContentDraft(formData);
+  return null;
 }
 
 /**
