@@ -385,7 +385,8 @@ successful run advances the heartbeat that `status.onenexora.com/api/backup`
 serves to the uptime workflow. A stopped Prism stack does not cost the other
 products their backup: the archive is written without it and the run then
 fails without advancing the heartbeat.
-The standalone Gateway's database is handled the same way. `offsite-copy.sh`
+The standalone Gateway's database and OmniFlow's SQLite snapshot are handled the
+same way. `offsite-copy.sh`
 has its own heartbeat, served by `status.onenexora.com/api/offsite-backup`:
 200 only if the last encrypted copy reached every configured remote recently.
 

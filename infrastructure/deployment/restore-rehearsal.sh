@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Full-data restore rehearsal: restores every Postgres dump of the newest archive into
 # throwaway containers (NeuraWall and CodeReviewer run PostgreSQL 17, the others 16), never touching production,
-# and prints per-database timings (the measured restore time for each). Run it on the host; it
+# checks OmniFlow's SQLite snapshot (needs python3), and prints per-database timings (the measured restore time for each). Run it on the host; it
 # needs about twice the archive size in free disk and, for NeuraWall, around 7 minutes.
 #
 # Exits 1 when any database restored with errors, came back without tables, or is missing from the
@@ -84,6 +84,23 @@ for f in neurawall-data.tar.gz vigilo-minio.tar.gz prism-data.tar.gz; do
     echo "$f: not in this archive"
   fi
 done
+# OmniFlow is SQLite: its snapshot is opened and checked instead of restored into a server.
+if [[ -f "$work/omniflow-data.tar.gz" ]]; then
+  mkdir "$work/omniflow"
+  tar xzf "$work/omniflow-data.tar.gz" -C "$work/omniflow"
+  verdict="$(python3 - "$work/omniflow/omniflow.db" 2>&1 <<'PY' || true
+import sqlite3, sys
+db = sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True)
+tables = db.execute("select count(*) from sqlite_master where type = 'table'").fetchone()[0]
+print(db.execute("pragma integrity_check").fetchone()[0], tables)
+PY
+)"
+  echo "omniflow (SQLite): integrity and tables: ${verdict:0:200}"
+  [[ "$verdict" =~ ^ok\ [1-9] ]] || failed=1
+else
+  echo "omniflow: not in this archive"
+  missing+=" omniflow"
+fi
 echo "TOTAL: $(( $(date +%s) - t0 ))s"
 if [[ -n "$missing" && "${REHEARSAL_ALLOW_MISSING:-}" != "1" ]]; then
   echo "REHEARSAL INCOMPLETE: not in this archive:$missing"

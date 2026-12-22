@@ -87,6 +87,23 @@ describe("backup-all.sh", () => {
     );
   });
 
+  it("snapshots OmniFlow with its own command, cleans up, and fails without a heartbeat on trouble", () => {
+    const block = text.slice(
+      text.indexOf('omniflow_failed=""'),
+      text.indexOf('tar czf "$archive"'),
+    );
+    expect(block).toContain("docker inspect -f '{{.State.Running}}' omniflow-omniflow-1");
+    // Never a plain copy of the live SQLite file.
+    expect(block).toContain('omniflow admin backup "$snapshot"');
+    expect(block).not.toContain("omniflow-data:/data");
+    expect(block).toContain('rm -rf "$snapshot" "$snapshot.artifacts"');
+    const tail = text.slice(text.indexOf("OK off-site"));
+    expect(tail.indexOf('if [[ -n "$omniflow_failed" ]]')).toBeGreaterThan(-1);
+    expect(tail.indexOf('if [[ -n "$omniflow_failed" ]]')).toBeLessThan(
+      tail.indexOf("$HEARTBEAT.tmp"),
+    );
+  });
+
   it("uses instance principal and never refers to stored credentials", () => {
     expect(text).toContain("--auth instance_principal");
     expect(text).not.toMatch(/password|secret|token|api[_-]?key/i);

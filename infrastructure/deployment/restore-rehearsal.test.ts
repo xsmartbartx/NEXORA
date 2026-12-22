@@ -62,7 +62,7 @@ describe("restore-rehearsal.sh", () => {
 });
 
 // Runs the real script on a small archive with a fake docker that finds 5 tables in every database.
-function rehearse(dumps: string[], env: Record<string, string> = {}) {
+function rehearse(dumps: string[], env: Record<string, string> = {}, omniflow = "good") {
   const root = mkdtempSync(path.join(os.tmpdir(), "rehearsal-"));
   const bin = path.join(root, "bin");
   const content = path.join(root, "content");
@@ -76,6 +76,16 @@ case " $* " in *" pg_restore "*) exit "\${FAKE_RESTORE_EXIT:-0}" ;; *" psql "*) 
   );
   chmodSync(path.join(bin, "docker"), 0o755);
   for (const db of dumps) writeFileSync(path.join(content, `${db}-postgres.dump`), "dump");
+  if (omniflow !== "absent") {
+    const db = path.join(root, "omniflow.db");
+    if (omniflow === "good") {
+      const make =
+        "import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); c.execute('create table t(x)')";
+      expect(spawnSync("python3", ["-c", make, db]).status).toBe(0);
+    } else writeFileSync(db, "not a database");
+    const data = path.join(content, "omniflow-data.tar.gz");
+    expect(spawnSync("tar", ["czf", data, "-C", root, "omniflow.db"]).status).toBe(0);
+  }
   const archive = path.join(root, "a.tar.gz");
   expect(spawnSync("tar", ["czf", archive, "-C", content, "."]).status).toBe(0);
   const run = spawnSync("bash", [path.join(dir, "restore-rehearsal.sh"), archive], {
@@ -88,7 +98,7 @@ case " $* " in *" pg_restore "*) exit "\${FAKE_RESTORE_EXIT:-0}" ;; *" psql "*) 
 describe("restore-rehearsal.sh verdict", () => {
   const all = ["nexora", "vigilo", "neurawall", "codereviewer", "prism", "aurex", "gateway"];
 
-  it("passes only when all seven databases are in the archive and restore", () => {
+  it("passes only when all seven databases and OmniFlow are in the archive and restore", () => {
     const r = rehearse(all);
     expect(r.out).toContain("REHEARSAL PASSED");
     expect(r.status).toBe(0);
@@ -100,6 +110,15 @@ describe("restore-rehearsal.sh verdict", () => {
     expect(r.out).toContain("REHEARSAL INCOMPLETE: not in this archive: gateway");
     expect(r.status).toBe(1);
     expect(rehearse(partial, { REHEARSAL_ALLOW_MISSING: "1" }).status).toBe(0);
+  });
+
+  it("fails when OmniFlow's snapshot is missing or damaged", () => {
+    const absent = rehearse(all, {}, "absent");
+    expect(absent.out).toContain("REHEARSAL INCOMPLETE: not in this archive: omniflow");
+    expect(absent.status).toBe(1);
+    const damaged = rehearse(all, {}, "damaged");
+    expect(damaged.out).toContain("REHEARSAL FAILED");
+    expect(damaged.status).toBe(1);
   });
 
   it("fails when pg_restore exits non-zero even if it printed no error", () => {
