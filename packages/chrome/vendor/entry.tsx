@@ -29,7 +29,9 @@ abstract class ChromeElement extends HTMLElement {
 
   connectedCallback() {
     if (this.root) return;
-    this.root = createRoot(this);
+    // The page around the element may be React too. Without a prefix both make the same useId ids
+    // (_r_0_, _r_1_, ...), and a label in the page then points into the bar.
+    this.root = createRoot(this, { identifierPrefix: `${this.localName}-` });
     this.root.render(this.content());
   }
 
