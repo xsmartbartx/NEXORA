@@ -169,6 +169,13 @@
       "when": 1797911400000,
       "tag": "0023_growth_lead_customer_stage",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797964800000,
+      "tag": "0024_growth_automation_outbox",
+      "breakpoints": true
     }
   ]
 }
