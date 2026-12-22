@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { requireOrg } from "@nexora/auth/server";
+import { Page, PageHeader } from "@nexora/ui";
 import { LEAD_STAGES } from "@/lib/growth/leads";
 import {
   getGrowthAcquisitionQualityReport,
@@ -39,14 +40,11 @@ export default async function GrowthAnalyticsPage() {
   const maxDaily = Math.max(1, ...data.aiDraftsByDay.map((point) => point.count));
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-6 py-10">
-      <p className="text-sm font-medium text-link">Growth Engine</p>
-      <h1 className="mt-2 text-3xl font-semibold tracking-tight">Operational analytics</h1>
-      <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-        Organisation-scoped operational activity from NEXORA records and audit events. This view
-        does not estimate revenue, CAC or conversions. Lead source reporting below is based only on
-        recorded touchpoints.
-      </p>
+    <Page>
+      <PageHeader
+        title="Analytics"
+        description="What is in Growth today, and where your leads come from."
+      />
 
       <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Metric
@@ -235,14 +233,10 @@ export default async function GrowthAnalyticsPage() {
           })}
         </div>
       </section>
-      <section className="mt-8 rounded-xl border border-dashed border-border p-6">
-        <h2 className="font-semibold">Business outcome metrics unavailable</h2>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">
-          Revenue attribution, CAC, conversion rate, activation and retention are intentionally
-          omitted until billing, CRM and product analytics sources are mapped to campaign
-          identifiers. Operational record counts must not be interpreted as marketing performance.
-        </p>
-      </section>
-    </div>
+      <p className="mt-8 text-sm text-muted-foreground">
+        Revenue, cost per customer and conversion are not shown: Growth does not know what your
+        campaigns cost or what your customers paid.
+      </p>
+    </Page>
   );
 }

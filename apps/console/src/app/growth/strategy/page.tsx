@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { getAllProducts } from "@nexora/registry";
+import { Page, PageHeader } from "@nexora/ui";
 import {
   decideGrowthStrategyRecommendation,
   generateGrowthStrategyRecommendations,
@@ -8,7 +8,7 @@ import {
 } from "./actions";
 
 export const metadata: Metadata = {
-  title: "Growth Strategy Intelligence",
+  title: "Growth strategy",
 };
 
 const categoryLabels: Record<string, string> = {
@@ -53,31 +53,14 @@ export default async function GrowthStrategyPage() {
   const pendingCount = recommendations.filter((item) => item.status === "draft").length;
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-6 py-10">
-      <Link href="/growth" className="text-sm font-medium text-link hover:underline">
-        Growth Engine
-      </Link>
-      <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight">Growth Strategy Intelligence</h1>
-          <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-            Turn product–segment fit assessments into explainable strategy candidates. Every
-            recommendation remains a draft until a person reviews and records a decision.
-          </p>
-        </div>
-        <span className="rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground">
-          {pendingCount} awaiting review
-        </span>
-      </div>
-
-      <div className="mt-6 rounded-xl border border-border bg-muted/30 p-4 text-sm">
-        <p className="font-medium">Decision boundary</p>
-        <p className="mt-1 text-muted-foreground">
-          The engine uses deterministic rules over saved fit assessments. It does not infer market
-          size, demand, revenue or conversion probability. Generated recommendations are hypotheses;
-          they do not launch campaigns, change product roadmaps or contact customers.
-        </p>
-      </div>
+    <Page>
+      <PageHeader
+        title="Strategy"
+        description="Suggestions for which product to offer to which segment, calculated from your product fit scores. A person accepts or rejects each one; nothing starts by itself."
+        actions={
+          <span className="text-sm text-muted-foreground">{pendingCount} awaiting review</span>
+        }
+      />
 
       <section className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card p-5">
         <div>
@@ -196,6 +179,6 @@ export default async function GrowthStrategyPage() {
           </p>
         )}
       </section>
-    </div>
+    </Page>
   );
 }

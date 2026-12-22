@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { requireOrg } from "@nexora/auth/server";
 import { getAllProducts } from "@nexora/registry";
+import { Page, PageHeader } from "@nexora/ui";
 import {
   listGrowthCustomerIntelligence,
   saveGrowthCustomerPersona,
@@ -9,7 +9,7 @@ import {
 } from "./actions";
 
 export const metadata: Metadata = {
-  title: "Customer Intelligence",
+  title: "Growth customers",
 };
 
 function lines(values: string[]): string {
@@ -50,24 +50,17 @@ export default async function GrowthCustomerIntelligencePage() {
   ]);
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-6 py-10">
-      <Link href="/growth" className="text-sm font-medium text-link hover:underline">
-        Growth Engine
-      </Link>
-      <div className="mt-2">
-        <h1 className="text-3xl font-semibold tracking-tight">Customer Intelligence</h1>
-        <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-          Build reusable market segments and buyer personas. Keep assumptions distinct from evidence
-          and use confidence as a qualitative assessment, not a purchase probability.
-        </p>
-      </div>
+    <Page>
+      <PageHeader
+        title="Customers"
+        description="Describe the segments you sell to and the typical buyer in each."
+      />
 
       <div className="mt-6 rounded-xl border border-border bg-muted/30 p-4 text-sm">
-        <p className="font-medium">Data handling boundary</p>
+        <p className="font-medium">No personal data here</p>
         <p className="mt-1 text-muted-foreground">
-          Store aggregate market insights and fictionalised role-based personas only. Do not enter
-          identifiable personal data, private contact details, sensitive attributes or inferred
-          traits about individual people. Buying signals are hypotheses until supported by evidence.
+          Describe groups and invented, role-based buyers. Real people and their contact details
+          belong in Leads, where consent is recorded and a person can be deleted.
         </p>
       </div>
 
@@ -398,6 +391,6 @@ export default async function GrowthCustomerIntelligencePage() {
           </div>
         )}
       </section>
-    </div>
+    </Page>
   );
 }
