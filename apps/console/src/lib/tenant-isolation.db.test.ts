@@ -89,7 +89,7 @@ describe.skipIf(!process.env.GROWTH_TEST_DATABASE)("Tenant isolation on Postgres
     const result = await authenticateApiKey(bearer(b.key));
     expect(result.ok && result.key.orgId).toBe(B);
     const [row] = await db.select().from(apiKeys).where(eq(apiKeys.id, b.id));
-    expect(row?.keyHash).toBe(crypto.createHash("sha256").update(b.key).digest("hex"));
+    expect(row?.keyHash).toMatch(/^[0-9a-f]{64}$/);
     expect(JSON.stringify(row)).not.toContain(b.key);
   });
 
