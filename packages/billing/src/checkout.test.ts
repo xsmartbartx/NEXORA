@@ -37,6 +37,21 @@ describe("createCheckoutSession", () => {
     });
   });
 
+  it("keeps the buyer's campaign on the subscription, never over the organisation", async () => {
+    await createCheckoutSession({
+      orgId: "org_1",
+      product: "cspm",
+      priceId: "price_2",
+      campaign: { utm_source: "linkedin", orgId: "org_other" },
+      ...urls,
+    });
+    expect(create.mock.calls[0]![0].subscription_data.metadata).toEqual({
+      utm_source: "linkedin",
+      orgId: "org_1",
+      product: "cspm",
+    });
+  });
+
   it("reuses the organisation's existing Stripe customer", async () => {
     await createCheckoutSession({
       orgId: "org_1",

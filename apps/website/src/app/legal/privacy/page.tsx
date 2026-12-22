@@ -40,6 +40,12 @@ export default function PrivacyPage() {
         We never store a copy of your password.
       </p>
       <p className={p}>
+        <strong>The campaign that brought you.</strong> If you reach us through a link that names a
+        campaign (the <code>utm_</code> part of its address), that name is saved with your account
+        when you sign up and with a subscription you buy, so we know which campaigns bring
+        customers. It is passed on in the address of the pages you open, not in a cookie.
+      </p>
+      <p className={p}>
         <strong>Payment information.</strong> Subscription payments are processed by Stripe. We do
         not collect or store your card number, expiry date, or CVC — Stripe handles and stores that
         directly. We store only the subscription status, plan, and Stripe&rsquo;s own

@@ -9,6 +9,8 @@ export interface CreateCheckoutSessionInput {
   cancelUrl: string;
   /** An existing Stripe Customer id for this org, if it already has one from another product's subscription — keeps every product on one Customer instead of Stripe creating a new one per checkout. */
   existingStripeCustomerId?: string | null;
+  /** The campaign the buyer's account came from (`utm_*`), kept on the subscription for revenue reporting. */
+  campaign?: Record<string, string> | null;
 }
 
 /**
@@ -28,7 +30,9 @@ export async function createCheckoutSession(input: CreateCheckoutSessionInput): 
   const session = await stripe.checkout.sessions.create({
     mode: "subscription",
     line_items: [{ price: input.priceId, quantity: 1 }],
-    subscription_data: { metadata: { orgId: input.orgId, product: input.product } },
+    subscription_data: {
+      metadata: { ...input.campaign, orgId: input.orgId, product: input.product },
+    },
     success_url: input.successUrl,
     cancel_url: input.cancelUrl,
     ...(input.existingStripeCustomerId ? { customer: input.existingStripeCustomerId } : {}),
@@ -53,6 +57,8 @@ export interface CreateBundleCheckoutSessionInput {
   successUrl: string;
   cancelUrl: string;
   existingStripeCustomerId?: string | null;
+  /** As in `CreateCheckoutSessionInput`. */
+  campaign?: Record<string, string> | null;
 }
 
 /**
@@ -74,7 +80,7 @@ export async function createBundleCheckoutSession(
   const session = await stripe.checkout.sessions.create({
     mode: "subscription",
     line_items: input.items.map((item) => ({ price: item.priceId, quantity: 1 })),
-    subscription_data: { metadata: { orgId: input.orgId } },
+    subscription_data: { metadata: { ...input.campaign, orgId: input.orgId } },
     success_url: input.successUrl,
     cancel_url: input.cancelUrl,
     ...(input.couponId ? { discounts: [{ coupon: input.couponId }] } : {}),

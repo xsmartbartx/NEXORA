@@ -8,7 +8,8 @@
     "./client": "./src/client.tsx",
     "./server": "./src/server.ts",
     "./appearance": "./src/appearance.ts",
-    "./config": "./src/config.ts"
+    "./config": "./src/config.ts",
+    "./campaign-source": "./src/campaign-source.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

@@ -15,6 +15,7 @@ export * from "./application";
 export * from "./security";
 export * from "./analytics";
 export * from "./business";
+export * from "./revenue";
 export * from "./costs";
 export * from "./checklist";
 export * from "./logs";
