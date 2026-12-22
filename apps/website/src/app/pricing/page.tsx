@@ -103,8 +103,7 @@ function productTiers(product: NativeProductId): ProductPricing {
       yearlyCents: plan.priceCents.year,
       features: [
         formatLimit(plan.limits[feature], `${nameOf(product)} ${productFeatureUnit[product]}`),
-        ...(plan.id === "business" ? ["Priority support"] : []),
-        ...(plan.id === "scale" ? ["Priority support", "SLA available"] : []),
+        ...(plan.id === "business" || plan.id === "scale" ? ["Priority support"] : []),
       ],
       cta:
         plan.id === "free"
@@ -211,7 +210,7 @@ const products: ProductPricing[] = [
           "100 enforcement nodes",
           "90-day flow retention",
           "Claude AI included, up to a monthly call budget",
-          "SLA and priority support",
+          "Priority support",
           "Managed or self-hosted",
         ],
         cta: { label: "Upgrade in NeuraWall", href: appPage(neurawall, "billing") },
@@ -226,7 +225,7 @@ const products: ProductPricing[] = [
           "Custom node count and retention",
           "Dedicated deployment",
           "Custom AI configuration",
-          "SLA and guided onboarding",
+          "Guided onboarding",
         ],
         cta: neurawallSales("Enterprise Dedicated"),
       },
