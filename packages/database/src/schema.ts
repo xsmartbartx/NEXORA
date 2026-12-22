@@ -628,6 +628,8 @@ export const growthAutomationOutbox = pgTable(
   ],
 );
 
+export type GrowthAutomationOutbox = typeof growthAutomationOutbox.$inferSelect;
+export type NewGrowthAutomationOutbox = typeof growthAutomationOutbox.$inferInsert;
 export type GrowthIntegration = typeof growthIntegrations.$inferSelect;
 export type NewGrowthIntegration = typeof growthIntegrations.$inferInsert;
 export type GrowthWorkflowRun = typeof growthWorkflowRuns.$inferSelect;
