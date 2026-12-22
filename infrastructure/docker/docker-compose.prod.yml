@@ -137,6 +137,11 @@ services:
     image: quay.io/prometheuscommunity/postgres-exporter:latest
     environment:
       DATA_SOURCE_NAME: postgresql://postgres:${POSTGRES_PASSWORD}@postgres:5432/nexora?sslmode=disable
+    # Growth report counts and timings for the growth-report alerts (README.md, "Growth reports").
+    command:
+      - "--extend.query-path=/etc/postgres-exporter/queries.yaml"
+    volumes:
+      - ./monitoring/postgres-exporter-queries.yaml:/etc/postgres-exporter/queries.yaml:ro
     depends_on:
       postgres:
         condition: service_healthy
