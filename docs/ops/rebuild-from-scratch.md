@@ -6,15 +6,15 @@ times in the table at the bottom and correct anything that turned out wrong.
 
 ## What survives, and where
 
-| thing                                                              | where it lives                                                                                    | survives losing the VM? | survives losing the OCI account? |
-| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- | ----------------------- | -------------------------------- |
-| code                                                               | GitHub (`NEXORA`, Vigilo, NeuraWall, CodeReviewer, Prism repos)                                   | yes                     | yes                              |
-| nightly backup (7 Postgres dumps, NeuraWall and Prism data, MinIO) | host `/opt/backups/archives` (14 days)                                                            | no                      | no                               |
-| off-site copy 1                                                    | OCI bucket `nexora-backups` (expires after `backup_retention_days`)                               | yes                     | **no**                           |
-| off-site copy 2                                                    | OCI bucket `nexora-offsite-gpg`, encrypted (`offsite-copy.sh`); same account and region as copy 1 | yes                     | **no**                           |
-| off-site copy 3 (**not set up yet**)                               | another provider and region, encrypted (`OFFSITE_REMOTE_2`)                                       | yes                     | yes, needs the private GPG key   |
-| secrets (`.env.prod`, Vigilo, NeuraWall, CodeReviewer, Prism)      | the host only                                                                                     | no                      | no                               |
-| infrastructure definition                                          | `infrastructure/terraform`                                                                        | yes                     | yes                              |
+| thing                                                                        | where it lives                                                                                    | survives losing the VM? | survives losing the OCI account? |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ----------------------- | -------------------------------- |
+| code                                                                         | GitHub (`NEXORA`, Vigilo, NeuraWall, CodeReviewer, Prism repos)                                   | yes                     | yes                              |
+| nightly backup (7 Postgres dumps, OmniFlow, NeuraWall and Prism data, MinIO) | host `/opt/backups/archives` (14 days)                                                            | no                      | no                               |
+| off-site copy 1                                                              | OCI bucket `nexora-backups` (expires after `backup_retention_days`)                               | yes                     | **no**                           |
+| off-site copy 2                                                              | OCI bucket `nexora-offsite-gpg`, encrypted (`offsite-copy.sh`); same account and region as copy 1 | yes                     | **no**                           |
+| off-site copy 3 (**not set up yet**)                                         | another provider and region, encrypted (`OFFSITE_REMOTE_2`)                                       | yes                     | yes, needs the private GPG key   |
+| secrets (`.env.prod`, Vigilo, NeuraWall, CodeReviewer, Prism)                | the host only                                                                                     | no                      | no                               |
+| infrastructure definition                                                    | `infrastructure/terraform`                                                                        | yes                     | yes                              |
 
 **Secrets are the gap.** The environment files exist only on the host. Keep a copy of each in your
 password manager; without them a restored database still cannot run the platform (Stripe, Clerk, webhook
@@ -29,8 +29,7 @@ losing the account or the region loses both. `offsite-copy.sh` can write the sam
 second rclone remote; the steps are under "Adding the second region" below.
 
 Two keys must be kept with the secrets, because their databases hold values encrypted with them: the
-standalone Gateway's `CREDENTIAL_ENCRYPTION_KEY` and OmniFlow's master key. OmniFlow's own backup is not
-part of the nightly archive.
+standalone Gateway's `CREDENTIAL_ENCRYPTION_KEY` and OmniFlow's master key.
 
 ## Steps
 
@@ -56,11 +55,12 @@ part of the nightly archive.
      with the private key (the host never had it), and copy the archive over.
 
    `infrastructure/deployment/restore-drill.sh` shows the exact restore of the NEXORA and CodeReviewer
-   databases into throwaway containers and `restore-rehearsal.sh [archive]` does all seven with timings, on
+   databases into throwaway containers and `restore-rehearsal.sh [archive]` does all seven with timings, checks OmniFlow's snapshot, on
    any machine with Docker, and exits 1 if one fails (NeuraWall, CodeReviewer and AUREX need a PostgreSQL 17 server, the others 16: a dump cannot be restored by an older major version); for production, start the stack's Postgres, then `pg_restore` each dump into
    its database (`nexora`, `vigilo`, `neurawall`, `codereviewer`, `prism`, `aurex`, `gateway`), and untar the NeuraWall data, Prism data and Vigilo MinIO
-   volumes into their Docker volumes. Archives made before a product joined the nightly backup have no
-   dump for it (CodeReviewer, Prism, AUREX, Gateway): restore the others, then start that product empty and restore it
+   volumes into their Docker volumes. OmniFlow is in `omniflow-data.tar.gz`: with its server stopped, restore it
+   with `omniflow admin restore omniflow.db --yes`, keeping `omniflow.db.artifacts` beside the file: it is restored too. Archives made before a product joined the nightly backup have no
+   dump for it (CodeReviewer, Prism, AUREX, Gateway, OmniFlow): restore the others, then start that product empty and restore it
    from its own backup if it has one (`prism restore <archive>` for a Prism backup).
 
 5. **Start.** `infrastructure/deployment/deploy.sh nexora website account console api gateway docs developers status sentinel cspm`
@@ -117,3 +117,4 @@ which uses OCI instance principals: on another provider use `offsite-copy.sh` (r
 | ---------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 2026-10-28 | newest nightly archive (380 MB)          | throwaway containers on the same host (data only, `restore-rehearsal.sh`)                                                                    | databases: NEXORA 7 s, Vigilo 4 s, NeuraWall 432 s (4.6 M rows); whole run 446 s  | my first attempt used Postgres 16 for NeuraWall and failed: its dump is from PostgreSQL 17, so each database needs its own major version. Not measured: server provisioning, packages, DNS. |
 | 2026-12-22 | synthetic data, not a production archive | throwaway containers on a separate Linux machine (`offsite-copy.sh` to two local remotes, `gpg --decrypt`, `restore-rehearsal.sh <archive>`) | all seven databases in 17 to 20 s; this proves the scripts, not the recovery time | the readiness check could pass against the image's temporary init server; both restore scripts now wait on TCP                                                                              |
+| 2026-12-22 | test data                                | OmniFlow server in a container with production limits, then `omniflow admin restore`                                                         | not timed                                                                         | nothing; a damaged snapshot and a stopped server were both reported                                                                                                                         |
