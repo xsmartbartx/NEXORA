@@ -84,6 +84,8 @@ describe.skipIf(!process.env.GROWTH_TEST_DATABASE)("Growth worker on Postgres", 
     });
     const audit = await db.select().from(auditEvents).where(eq(auditEvents.orgId, ORG));
     expect(audit.map((e) => e.action)).toEqual(["console.growth.report.snapshot_created"]);
+    // Monitoring's slow-report alert reads this (infrastructure/docker/monitoring).
+    expect(audit[0]?.metadata).toMatchObject({ durationMs: expect.any(Number) });
 
     await runDueSchedules(later(7 * 24 * 60));
     expect(await reports(ORG)).toHaveLength(2);

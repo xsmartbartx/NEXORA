@@ -1,0 +1,50 @@
+# Custom metrics for postgres-exporter (`--extend.query-path`, see the postgres-exporter service in
+# docker-compose.prod.yml). Each top-level key becomes a metric prefix: the columns below are
+# exported as e.g. `nexora_growth_reports_failed_1h`. The growth-report alerts in
+# grafana-provisioning/alerting/rules.yaml read them.
+#
+# Source: audit_events. Console writes the snapshot_created event in the same transaction as the
+# report, and one event per export, with durationMs in metadata. Only counts and timings leave the
+# database, never report content. The action names must match Console's
+# (apps/console/src/app/growth/reports); monitoring.test.ts checks both sides and the alert rules.
+#
+# Every column always has a value (count(*) and coalesce), so a quiet hour reads 0, not "no data":
+# the rules treat a missing series as broken monitoring and alert on it.
+nexora_growth_reports:
+  query: |
+    SELECT
+      count(*) FILTER (WHERE action = 'console.growth.report.snapshot_created') AS created_1h,
+      count(*) FILTER (WHERE action = 'console.growth.report.snapshot_failed') AS failed_1h,
+      count(*) FILTER (WHERE action = 'console.growth.report.exported') AS exported_1h,
+      count(*) FILTER (WHERE action = 'console.growth.report.export_failed') AS export_failed_1h,
+      coalesce(max((metadata->>'durationMs')::double precision) FILTER (
+        WHERE action = 'console.growth.report.snapshot_created'
+          AND jsonb_typeof(metadata->'durationMs') = 'number'
+      ), 0) AS generation_max_ms_1h,
+      coalesce(max((metadata->>'durationMs')::double precision) FILTER (
+        WHERE action = 'console.growth.report.exported'
+          AND jsonb_typeof(metadata->'durationMs') = 'number'
+      ), 0) AS export_max_ms_1h
+    FROM audit_events
+    WHERE action LIKE 'console.growth.report.%'
+      AND created_at > now() - interval '1 hour'
+  cache_seconds: 60
+  metrics:
+    - created_1h:
+        usage: "GAUGE"
+        description: "Growth report snapshots created in the last hour"
+    - failed_1h:
+        usage: "GAUGE"
+        description: "Growth report snapshots that failed in the last hour"
+    - exported_1h:
+        usage: "GAUGE"
+        description: "Growth report exports (JSON and CSV) in the last hour"
+    - export_failed_1h:
+        usage: "GAUGE"
+        description: "Growth report exports that failed in the last hour"
+    - generation_max_ms_1h:
+        usage: "GAUGE"
+        description: "Slowest growth report generation in the last hour, in milliseconds (0 when none)"
+    - export_max_ms_1h:
+        usage: "GAUGE"
+        description: "Slowest growth report export in the last hour, in milliseconds (0 when none)"

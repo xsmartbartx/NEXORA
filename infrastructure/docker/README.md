@@ -198,6 +198,23 @@ CPU/IOPS/storage metrics here (`node-exporter`'s host-level metrics are
 the closest substitute, since this VM runs the database directly, not
 behind a managed service).
 
+**Growth reports** (Console → Growth → Reports): postgres-exporter also runs the custom query in
+`monitoring/postgres-exporter-queries.yaml` (mounted with `--extend.query-path`) and exports, per
+the last hour, `nexora_growth_reports_created_1h`, `_failed_1h`, `_exported_1h`,
+`_export_failed_1h`, `_generation_max_ms_1h` and `_export_max_ms_1h`. They are counted from
+`audit_events`: Console writes one event per report (in the same transaction as the snapshot) and
+one per JSON/CSV export, with `durationMs` in the event metadata (for an export: the lookup and
+serialising), and a `…_failed` event with the error class when either fails. Only counts and
+timings leave the database. The two "Growth reports" alert rules below read these metrics; a
+change to the audit action names has to be made in the query file too
+(`monitoring/monitoring.test.ts` checks that they agree). To deploy a change to them, run
+`deploy.sh nexora console postgres-exporter` and then restart Grafana
+(`sudo docker compose --env-file .env.prod -f docker-compose.prod.yml restart grafana`):
+`deploy.sh nexora grafana` leaves the running container, and its old rules, alone when only the
+mounted files changed. Grafana also keeps provisioned rules that are later removed from
+`rules.yaml`, so taking these two out again needs a `deleteRules` entry for their uids
+(`growth-report-failures`, `growth-report-slow`) in that file before the restart.
+
 **Most important Redis metric**: cache hit ratio
 (`redis_keyspace_hits_total` / `(redis_keyspace_hits_total +
 redis_keyspace_misses_total)`) — not provided as a single number by the
@@ -211,20 +228,22 @@ content caching effectiveness.
 
 ## Alerting
 
-Seven rules (`monitoring/grafana-provisioning/alerting/rules.yaml`), all
+Nine rules (`monitoring/grafana-provisioning/alerting/rules.yaml`), all
 routed to one email contact point
 (`monitoring/grafana-provisioning/alerting/contact-points.yaml`) — both
 auto-provisioned, no manual rule-building in the UI:
 
-| Rule                    | Fires when                 | `for` |
-| ----------------------- | -------------------------- | ----- |
-| Postgres is down        | `pg_up == 0`               | 2m    |
-| Redis is down           | `redis_up == 0`            | 2m    |
-| Redis memory usage high | used/max maxmemory > 90%   | 5m    |
-| Root disk space low     | root filesystem < 10% free | 10m   |
-| Available memory low    | MemAvailable < 10% of RAM  | 10m   |
-| Swap usage high         | swap > 70% used            | 15m   |
-| OOM killer ran          | any OOM kill in last 10m   | 0s    |
+| Rule                    | Fires when                                                           | `for` |
+| ----------------------- | -------------------------------------------------------------------- | ----- |
+| Postgres is down        | `pg_up == 0`                                                         | 2m    |
+| Redis is down           | `redis_up == 0`                                                      | 2m    |
+| Redis memory usage high | used/max maxmemory > 90%                                             | 5m    |
+| Root disk space low     | root filesystem < 10% free                                           | 10m   |
+| Available memory low    | MemAvailable < 10% of RAM                                            | 10m   |
+| Swap usage high         | swap > 70% used                                                      | 15m   |
+| OOM killer ran          | any OOM kill in last 10m                                             | 0s    |
+| Growth reports failing  | a report generation or export failed in the last hour                | 0s    |
+| Growth reports slow     | a report took > 10 s to generate or > 5 s to export in the last hour | 0s    |
 
 Every rule sets `noDataState`/`execErrState` to `Alerting`, not Grafana's
 default `NoData`/`Error` — an exporter that stops reporting entirely

@@ -2,6 +2,7 @@ import { auth, clerkClient, currentUser } from "@clerk/nextjs/server";
 import { notFound, redirect } from "next/navigation";
 import { parseAdminAllowlist, parseOwnerPin, staffEmailFor } from "./admin";
 import { isClerkConfigured } from "./config";
+import { isMissingClerkMiddlewareError } from "./middleware-error";
 
 /**
  * The only door into Clerk from server code (C-AUTH). Apps import from
@@ -81,7 +82,16 @@ export async function requireAdmin(signInUrl = "/sign-in"): Promise<RequiredAdmi
 /** Non-throwing check for conditional UI (e.g. whether to show the Admin nav link) — `requireAdmin` is for the page itself. */
 export async function isAdmin(): Promise<boolean> {
   if (!isClerkConfigured()) return false;
-  const session = await auth();
+  let session: Awaited<ReturnType<typeof auth>>;
+  try {
+    session = await auth();
+  } catch (error) {
+    // A missing static-looking file (e.g. /apple-touch-icon.png) skips proxy.ts's matcher, and
+    // Next.js renders its 404 inside the root layout that calls this. Without middleware Clerk's
+    // auth() throws, which turned those 404s into 500s; such a visitor is simply not staff.
+    if (isMissingClerkMiddlewareError(error)) return false;
+    throw error;
+  }
   if (!session.isAuthenticated) return false;
 
   const allowlist = adminAllowlist();

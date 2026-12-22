@@ -21,6 +21,12 @@
 # default meminfo and vmstat collectors (oom_kill is in the default vmstat
 # fields); they were not live-fired. oom_kill counts cgroup OOM kills too, so a
 # container hitting its own mem_limit fires it as well as the host running out.
+#
+# growth-report-failures and growth-report-slow read the custom postgres-exporter metrics in
+# ../../postgres-exporter-queries.yaml (counts and timings from audit_events, last hour). Those
+# series always exist (0 in a quiet hour), so a missing series means the query or the exporter is
+# broken, and the noData=Alerting below reports that too. Validated against a migrated Postgres 16
+# with sample audit rows; not live-fired in Grafana.
 apiVersion: 1
 groups:
   - orgId: 1
@@ -298,6 +304,84 @@ groups:
         for: 0s
         annotations:
           summary: The kernel OOM killer stopped a process (a container hit its memory limit or the host ran out of RAM) in the last 10 minutes.
+        labels:
+          severity: warning
+        isPaused: false
+      - uid: growth-report-failures
+        title: Growth reports failing
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: prometheus
+            model:
+              expr: sum(nexora_growth_reports_failed_1h) + sum(nexora_growth_reports_export_failed_1h)
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 0s
+        annotations:
+          summary: A Growth report failed to generate or export in the last hour (audit actions console.growth.report.snapshot_failed / export_failed; Console logs the error class).
+        labels:
+          severity: warning
+        isPaused: false
+      - uid: growth-report-slow
+        title: Growth reports slow
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: prometheus
+            model:
+              expr: clamp_min(max(nexora_growth_reports_generation_max_ms_1h) - 10000, 0) + clamp_min(max(nexora_growth_reports_export_max_ms_1h) - 5000, 0)
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 0s
+        annotations:
+          summary: A Growth report took over 10 s to generate or over 5 s to export in the last hour (value = milliseconds over those limits).
         labels:
           severity: warning
         isPaused: false
