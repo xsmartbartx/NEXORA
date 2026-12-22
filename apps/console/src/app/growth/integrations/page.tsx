@@ -12,6 +12,11 @@ const EVENT_NAMES: Record<string, string> = {
   "growth.lead.created": "Lead added",
   "growth.lead.updated": "Lead changed",
   "growth.lead.deleted": "Lead deleted",
+  "growth.campaign.created": "Campaign created",
+  "growth.campaign.updated": "Campaign updated",
+  "growth.campaign.status_changed": "Campaign status changed",
+  "growth.content.approval_requested": "Content submitted for approval",
+  "growth.content.approved": "Content approved",
   "growth.report.created": "Report created",
   "growth.test": "Test event",
 };
@@ -21,7 +26,7 @@ const STATUS_NAMES: Record<string, string> = {
   running: "Sending",
   succeeded: "Delivered",
   failed: "Will retry",
-  cancelled: "Not sent, record deleted",
+  cancelled: "Not sent, record no longer eligible",
   dead_letter: "Not delivered",
 };
 
@@ -69,8 +74,8 @@ export default async function GrowthIntegrationsPage() {
           connected={webhookHost !== null}
           text={
             webhookHost
-              ? `New, changed and deleted leads and reports are sent to ${webhookHost}, with the lead's name, email, company and consent status.`
-              : "Leads and reports stay in Console and are not sent to any other system."
+              ? `Campaign lifecycle and content approval metadata, plus lead and report events, are sent to ${webhookHost}. Approval events omit the content body.`
+              : "Campaigns, leads and reports stay in Console and are not sent to any other system."
           }
         />
       </div>
