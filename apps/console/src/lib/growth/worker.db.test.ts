@@ -3,6 +3,11 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   auditEvents,
   db,
+  growthApprovals,
+  growthAutomationOutbox,
+  growthCampaigns,
+  growthContentItems,
+  growthContentVersions,
   growthLeads,
   growthReportDeliveries,
   growthReportSchedules,
@@ -13,7 +18,7 @@ import {
 } from "@nexora/database";
 import { purgeOrganizationData } from "@nexora/billing";
 import { sendDueDeliveries } from "./deliveries";
-import { queueGrowthEvent, sendDueEvents } from "./events";
+import { queueGrowthAutomationEvent, queueGrowthEvent, sendDueEvents, sendDueGrowthAutomationEvents } from "./events";
 import { EmailError, type sendEmail } from "./mailer";
 import { applyReportRetention, runDueSchedules } from "./schedule";
 
@@ -57,6 +62,57 @@ describe.skipIf(!process.env.GROWTH_TEST_DATABASE)("Growth worker on Postgres", 
       .values({ orgId, email: "jane@acme.com", createdBy: "user_a", createdAt })
       .returning();
     return lead!;
+  };
+
+  const addCampaign = async () => {
+    const [campaign] = await db
+      .insert(growthCampaigns)
+      .values({
+        orgId: ORG,
+        name: "Winter launch",
+        objective: "Qualified product demos",
+        status: "planned",
+        ownerId: "user_a",
+        currency: "EUR",
+      })
+      .returning();
+    return campaign!;
+  };
+  const addApprovedContent = async (title: string) => {
+    const [item] = await db
+      .insert(growthContentItems)
+      .values({
+        orgId: ORG,
+        title,
+        contentType: "social_post",
+        channel: "linkedin",
+        status: "approved",
+        createdBy: "user_a",
+      })
+      .returning();
+    const [version] = await db
+      .insert(growthContentVersions)
+      .values({
+        orgId: ORG,
+        contentItemId: item!.id,
+        version: 1,
+        body: "This private draft body must never be sent.",
+        createdBy: "user_a",
+      })
+      .returning();
+    const [approval] = await db
+      .insert(growthApprovals)
+      .values({
+        orgId: ORG,
+        contentVersionId: version!.id,
+        status: "approved",
+        requestedBy: "user_a",
+        reviewedBy: "user_reviewer",
+        reviewedAt: NOW,
+        requestedAt: new Date(NOW.getTime() - 60_000),
+      })
+      .returning();
+    return { item: item!, version: version!, approval: approval! };
   };
 
   it("creates one report per organisation and period, even when two runs overlap", async () => {
@@ -218,6 +274,104 @@ describe.skipIf(!process.env.GROWTH_TEST_DATABASE)("Growth worker on Postgres", 
     expect(await runs()).toMatchObject([
       { status: "dead_letter", attemptCount: 5, errorCode: "http_503" },
     ]);
+  });
+
+  it("keeps campaign outbox rows isolated from legacy workers and delivers them through the new worker", async () => {
+    const campaign = await addCampaign();
+    await queueGrowthAutomationEvent(db, {
+      orgId: ORG,
+      event: "campaign.created",
+      resourceId: campaign.id,
+      actorId: "user_a",
+      trigger: "manual",
+    });
+
+    const legacyFetch = vi.fn<typeof fetch>(async () => new Response("{}"));
+    await sendDueEvents(new Date(Date.now() + 1000), legacyFetch);
+    expect(legacyFetch).not.toHaveBeenCalled();
+    expect(await db.select().from(growthAutomationOutbox)).toMatchObject([
+      { status: "queued", event: "campaign.created" },
+    ]);
+
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response("{}"));
+    await sendDueGrowthAutomationEvents(new Date(Date.now() + 1000), fetchImpl);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(fetchImpl.mock.calls[0]![1]!.body as string)).toMatchObject({
+      event: "campaign.created",
+      organizationId: ORG,
+      data: { id: campaign.id, name: "Winter launch", status: "planned" },
+    });
+    expect((await db.select().from(growthAutomationOutbox))[0]).toMatchObject({
+      status: "succeeded",
+      attemptCount: 1,
+    });
+  });
+
+  it("sends only the newest approval cycle for an approved content version", async () => {
+    const { version, approval: firstApproval } = await addApprovedContent("Approved announcement");
+    const [secondApproval] = await db
+      .insert(growthApprovals)
+      .values({
+        orgId: ORG,
+        contentVersionId: version.id,
+        status: "approved",
+        requestedBy: "user_a",
+        reviewedBy: "user_second_reviewer",
+        reviewedAt: new Date(NOW.getTime() + 1000),
+        requestedAt: new Date(NOW.getTime() + 500),
+      })
+      .returning();
+    await queueGrowthAutomationEvent(db, {
+      orgId: ORG,
+      event: "content.approved",
+      resourceId: firstApproval.id,
+      actorId: "user_reviewer",
+      trigger: "approval",
+    });
+    await queueGrowthAutomationEvent(db, {
+      orgId: ORG,
+      event: "content.approved",
+      resourceId: secondApproval!.id,
+      actorId: "user_second_reviewer",
+      trigger: "approval",
+    });
+
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response("{}"));
+    await sendDueGrowthAutomationEvents(new Date(Date.now() + 2000), fetchImpl);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    const payload = JSON.parse(fetchImpl.mock.calls[0]![1]!.body as string);
+    expect(payload.data.approvalId).toBe(secondApproval!.id);
+    expect(payload.data.approvedBy).toBe("user_second_reviewer");
+    expect(payload.data).not.toHaveProperty("body");
+    expect((await db.select().from(growthAutomationOutbox)).map((row) => row.status).sort()).toEqual([
+      "cancelled",
+      "succeeded",
+    ]);
+  });
+
+  it("moves an expired final worker claim to a retryable dead letter", async () => {
+    const campaign = await addCampaign();
+    await db.insert(growthAutomationOutbox).values({
+      orgId: ORG,
+      event: "campaign.created",
+      resourceType: "growth_campaign",
+      resourceId: campaign.id,
+      actorId: "user_a",
+      triggerType: "manual",
+      status: "running",
+      idempotencyKey: "crashed-final-attempt",
+      attemptCount: 5,
+      maxAttempts: 5,
+      availableAt: new Date(Date.now() - 60_000),
+    });
+
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response("{}"));
+    await sendDueGrowthAutomationEvents(new Date(), fetchImpl);
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect((await db.select().from(growthAutomationOutbox))[0]).toMatchObject({
+      status: "dead_letter",
+      errorCode: "worker_lost_after_final_attempt",
+    });
   });
 
   it("keeps snapshots immutable except for the retention an organisation chose", async () => {
