@@ -59,6 +59,12 @@ export default async function GrowthApprovalsPage() {
                   {dateFormat.format(new Date(approval.requestedAt))} UTC
                 </p>
                 <ContentEvidence content={approval} ai={approval.ai} sources={approval.sources} />
+                {approval.searchDescription ? (
+                  <p className="mt-4 text-sm break-words">
+                    <span className="font-medium">Search description:</span>{" "}
+                    {approval.searchDescription}
+                  </p>
+                ) : null}
                 <pre className="mt-4 max-h-96 overflow-auto rounded-lg bg-muted/50 p-4 text-sm break-words whitespace-pre-wrap">
                   {approval.body}
                 </pre>

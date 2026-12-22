@@ -1,6 +1,7 @@
 import {
   boolean,
   check,
+  date,
   foreignKey,
   index,
   integer,
@@ -277,6 +278,11 @@ export const growthContentItems = pgTable(
     contentType: text("content_type").notNull(),
     channel: text("channel").notNull(),
     status: text("status").notNull().default("draft"),
+    plannedFor: date("planned_for"),
+    /** A person's record of the last publication. Nothing is published from Console. */
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    publishedVersion: integer("published_version"),
+    publishedUrl: text("published_url"),
     createdBy: text("created_by").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -304,6 +310,8 @@ export const growthContentVersions = pgTable(
     contentItemId: uuid("content_item_id").notNull(),
     version: integer("version").notNull(),
     body: text("body").notNull(),
+    /** Shown under the title in search results; part of the version, so an approval covers it. */
+    searchDescription: text("search_description"),
     sourceRefs: jsonb("source_refs").notNull().default([]),
     createdBy: text("created_by").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
