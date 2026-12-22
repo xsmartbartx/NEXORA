@@ -5,7 +5,7 @@ import { and, desc, eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { requireOrg } from "@nexora/auth/server";
 import { apiKeys, db, NEURAWALL_LINK_SCOPE, PRISM_LINK_SCOPE } from "@nexora/database";
-import { logEvent } from "@nexora/telemetry";
+import { logEventWithExecutor } from "@nexora/telemetry";
 
 /**
  * §6.4: hashed at rest, plaintext shown exactly once. SHA-256 (unsalted) is
@@ -79,19 +79,25 @@ export async function createApiKey(
   ];
   const { key, keyPrefix, keyHash } = generateApiKey();
 
-  const [inserted] = await db
-    .insert(apiKeys)
-    .values({ orgId, name, keyPrefix, keyHash, scopes, createdBy: userId })
-    .returning({ id: apiKeys.id });
-  if (!inserted) throw new Error("Failed to create key");
-
-  await logEvent({
-    orgId,
-    actorId: userId,
-    action: "console.api_key.created",
-    resourceType: "api_key",
-    resourceId: inserted.id,
-    metadata: { scopes },
+  // One transaction with the audit event: a key never exists, or stops working, without its record.
+  const inserted = await db.transaction(async (tx) => {
+    const [row] = await tx
+      .insert(apiKeys)
+      .values({ orgId, name, keyPrefix, keyHash, scopes, createdBy: userId })
+      .returning({ id: apiKeys.id });
+    if (!row) throw new Error("Failed to create key");
+    await logEventWithExecutor(
+      {
+        orgId,
+        actorId: userId,
+        action: "console.api_key.created",
+        resourceType: "api_key",
+        resourceId: row.id,
+        metadata: { scopes },
+      },
+      tx,
+    );
+    return row;
   });
 
   revalidatePath("/api-keys");
@@ -102,20 +108,24 @@ export async function revokeApiKey(keyId: string): Promise<void> {
   const { userId, orgId, orgRole } = await requireOrg();
   requireKeyAdmin(orgRole);
 
-  const revoked = await db
-    .update(apiKeys)
-    .set({ revokedAt: new Date() })
-    .where(and(eq(apiKeys.id, keyId), eq(apiKeys.orgId, orgId), isNull(apiKeys.revokedAt)))
-    .returning({ id: apiKeys.id });
-  // Already revoked, or not this organisation's key: nothing changed, so the audit trail says nothing.
-  if (revoked.length === 0) return;
-
-  await logEvent({
-    orgId,
-    actorId: userId,
-    action: "console.api_key.revoked",
-    resourceType: "api_key",
-    resourceId: keyId,
+  await db.transaction(async (tx) => {
+    const revoked = await tx
+      .update(apiKeys)
+      .set({ revokedAt: new Date() })
+      .where(and(eq(apiKeys.id, keyId), eq(apiKeys.orgId, orgId), isNull(apiKeys.revokedAt)))
+      .returning({ id: apiKeys.id });
+    // Already revoked, or not this organisation's key: nothing changed, so the audit trail says nothing.
+    if (revoked.length === 0) return;
+    await logEventWithExecutor(
+      {
+        orgId,
+        actorId: userId,
+        action: "console.api_key.revoked",
+        resourceType: "api_key",
+        resourceId: keyId,
+      },
+      tx,
+    );
   });
 
   revalidatePath("/api-keys");

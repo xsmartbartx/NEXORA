@@ -81,8 +81,8 @@ part of the nightly archive.
    rule that expires objects after the same period as `backup_retention_days`.
 2. Create a key limited to that bucket that can write and list but not delete, so a compromised host
    cannot erase the copies.
-3. On the host, `rclone config` a remote for it, and add `OFFSITE_REMOTE_2=<remote>:<bucket>` to the
-   `offsite-copy.sh` crontab entry next to the existing settings.
+3. On the host, `rclone config` a remote for it, and add `OFFSITE_REMOTE_2=<remote>:<bucket>/nexora` to
+   `/opt/backups/offsite.env`, which the script reads on every run.
 4. Run the script once by hand. Only when both copies succeed does it write the heartbeat that
    `status.onenexora.com/api/offsite-backup` reports.
 5. Prove it: download one `.gpg` from the new bucket to your own machine, decrypt it there, run

@@ -144,6 +144,12 @@ if [[ -n "${OFFSITE_REMOTE_2:-}" ]]; then
   copy_all "$OFFSITE_REMOTE_2" "$first_state.2"
 fi
 
+# Nothing new to copy is not success: if the nightly backup stopped, the copies are getting old.
+if [[ "$status" == 0 && -z "$(find "$ARCHIVES" -maxdepth 1 -name 'platform-backup-*.tar.gz' -mmin -1560)" ]]; then
+  echo "$(date -u) OFFSITE FAILED: the newest platform archive is more than 26 hours old" >&2
+  status=1
+fi
+
 if [[ "$status" == 0 ]]; then
   mkdir -p "$(dirname "$HEARTBEAT")"
   date -u +%s > "$HEARTBEAT"

@@ -6,6 +6,7 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  utimesSync,
   writeFileSync,
 } from "node:fs";
 import os from "node:os";
@@ -169,6 +170,18 @@ describe("offsite-copy.sh", () => {
     expect(r.status).toBe(0);
     expect(r.stdout).toContain("already copied");
     expect(h.log()).toBe(before);
+  });
+
+  it("does not report success when the nightly backup has stopped producing archives", () => {
+    const h = host();
+    h.run();
+    writeFileSync(h.heartbeat, "1");
+    const old = Date.now() / 1000 - 27 * 3600;
+    for (const f of readdirSync(h.archives)) utimesSync(path.join(h.archives, f), old, old);
+    const r = h.run();
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain("more than 26 hours old");
+    expect(readFileSync(h.heartbeat, "utf8")).toBe("1");
   });
 
   it.each([

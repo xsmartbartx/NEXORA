@@ -12,12 +12,9 @@ vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 vi.mock("@nexora/auth/server", () => ({
   requireOrg: async () => ({ userId: "user_1", orgId: "org_1", orgRole: mocks.orgRole }),
 }));
-vi.mock("@nexora/telemetry", () => ({ logEvent: mocks.logEvent }));
-vi.mock("@nexora/database", () => ({
-  NEURAWALL_LINK_SCOPE: "neurawall:link",
-  PRISM_LINK_SCOPE: "prism:link",
-  apiKeys: {},
-  db: {
+vi.mock("@nexora/telemetry", () => ({ logEventWithExecutor: mocks.logEvent }));
+vi.mock("@nexora/database", () => {
+  const tx = {
     insert: () => ({
       values: (row: unknown) => {
         mocks.insert(row);
@@ -30,8 +27,15 @@ vi.mock("@nexora/database", () => ({
         return { where: () => ({ returning: async () => mocks.updated }) };
       },
     }),
-  },
-}));
+  };
+  return {
+    NEURAWALL_LINK_SCOPE: "neurawall:link",
+    PRISM_LINK_SCOPE: "prism:link",
+    apiKeys: {},
+    // Only transactions are offered: a write outside one would fail here.
+    db: { transaction: (run: (executor: typeof tx) => unknown) => run(tx) },
+  };
+});
 
 import { createApiKey, revokeApiKey } from "./actions";
 
@@ -71,6 +75,11 @@ describe("API key actions", () => {
   it("audits a revocation only when a key was actually revoked", async () => {
     await revokeApiKey("key_1");
     expect(mocks.logEvent).toHaveBeenCalledOnce();
+    // The audit event is written through the transaction, not beside it.
+    expect(mocks.logEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ action: "console.api_key.revoked", orgId: "org_1" }),
+      expect.objectContaining({ update: expect.any(Function) }),
+    );
     mocks.updated = [];
     await revokeApiKey("key_of_another_org");
     expect(mocks.logEvent).toHaveBeenCalledOnce();
