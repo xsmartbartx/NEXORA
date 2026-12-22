@@ -227,7 +227,13 @@ export async function requestGrowthApproval(contentVersionId: string) {
       },
       tx,
     );
-    await queueApprovalAutomationEvent(tx, orgId, userId, approval.id, "content.approval_requested");
+    await queueApprovalAutomationEvent(
+      tx,
+      orgId,
+      userId,
+      approval.id,
+      "content.approval_requested",
+    );
 
     return { approvalId: approval.id, contentVersionId };
   });
