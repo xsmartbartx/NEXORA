@@ -2,6 +2,10 @@
 
 import { useState, useTransition } from "react";
 
+function contents(form: HTMLFormElement): string {
+  return JSON.stringify([...new FormData(form)]);
+}
+
 /**
  * A form that says what to put right and keeps what was typed when `action`
  * returns a problem. With `clearAfterSave` it is empty again once saved.
@@ -21,17 +25,21 @@ export function ActionForm({
   const [saving, startSaving] = useTransition();
 
   return (
-    // Submitted by hand: React empties a form after its own `action`, also when it failed.
     <form
+      // Saves when the form is sent before this script has loaded. After that `onSubmit` takes
+      // over, because React empties a form after its `action`, also when it was refused.
+      action={action as unknown as (formData: FormData) => Promise<void>}
       onSubmit={(event) => {
         event.preventDefault();
         if (saving) return;
         const form = event.currentTarget;
         const formData = new FormData(form, (event.nativeEvent as SubmitEvent).submitter);
+        const sent = contents(form);
         startSaving(async () => {
           const found = await action(formData);
           setProblem(found);
-          if (!found && clearAfterSave) form.reset();
+          // Something typed while saving is the start of the next entry.
+          if (!found && clearAfterSave && contents(form) === sent) form.reset();
         });
       }}
       aria-busy={saving}

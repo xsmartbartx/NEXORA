@@ -290,9 +290,9 @@ async function decideStrategyRecommendation(formData: FormData): Promise<void> {
   const status = String(formData.get("status") ?? "").trim();
   const decisionNote = String(formData.get("decisionNote") ?? "").trim();
 
-  if (!UUID_PATTERN.test(id)) throw new FormProblem("Recommendation id is invalid");
+  if (!UUID_PATTERN.test(id)) throw new Error("Recommendation id is invalid");
   if (!["accepted", "rejected", "implemented"].includes(status)) {
-    throw new FormProblem("Unsupported recommendation decision");
+    throw new Error("Unsupported recommendation decision");
   }
   if (decisionNote.length > 2_000) throw new FormProblem("Decision note exceeds 2000 characters");
 
@@ -304,7 +304,7 @@ async function decideStrategyRecommendation(formData: FormData): Promise<void> {
     )
     .returning({ id: growthStrategyRecommendations.id });
 
-  if (!updated) throw new FormProblem("Recommendation not found in this organisation");
+  if (!updated) throw new Error("Recommendation not found in this organisation");
 
   await logEvent({
     orgId,

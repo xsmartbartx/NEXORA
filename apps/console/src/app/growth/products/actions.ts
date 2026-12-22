@@ -57,7 +57,7 @@ async function saveProductProfile(formData: FormData): Promise<void> {
   const { orgId, userId } = await requireOrg();
   const productSlug = String(formData.get("productSlug") ?? "").trim();
   if (!productSlug || productSlug.length > 120 || !getProductBySlug(productSlug)) {
-    throw new FormProblem("Select a product that exists in the Product Registry");
+    throw new Error("Select a product that exists in the Product Registry");
   }
 
   const profile = Object.fromEntries(

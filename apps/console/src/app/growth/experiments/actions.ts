@@ -345,16 +345,16 @@ async function updateExperimentStatus(formData: FormData): Promise<void> {
   const nextStatus = textField(formData, "status", "Status", 20, true);
   const outcomeSummary = textField(formData, "outcomeSummary", "Outcome summary", 4_000);
   const decisionNote = textField(formData, "decisionNote", "Decision note", 2_000);
-  if (!UUID_PATTERN.test(id)) throw new FormProblem("Experiment id is invalid");
+  if (!UUID_PATTERN.test(id)) throw new Error("Experiment id is invalid");
   if (!Object.hasOwn(ALLOWED_TRANSITIONS, nextStatus))
-    throw new FormProblem("Unsupported experiment status");
+    throw new Error("Unsupported experiment status");
 
   const [current] = await db
     .select({ id: growthExperiments.id, status: growthExperiments.status })
     .from(growthExperiments)
     .where(and(eq(growthExperiments.id, id), eq(growthExperiments.orgId, orgId)))
     .limit(1);
-  if (!current) throw new FormProblem("Experiment not found in this organisation");
+  if (!current) throw new Error("Experiment not found in this organisation");
   if (!ALLOWED_TRANSITIONS[current.status]?.includes(nextStatus)) {
     throw new FormProblem(`Cannot move experiment from ${current.status} to ${nextStatus}`);
   }
