@@ -5,6 +5,8 @@
 export interface ContentToCheck {
   title: string;
   body: string;
+  /** What search results show under the title; only articles and landing pages have one. */
+  searchDescription: string | null;
   contentType: string;
   channel: string;
 }
@@ -29,12 +31,26 @@ function postLength({ body, channel, contentType }: ContentToCheck): string[] {
   return [`The post has ${length} characters; ${name} allows ${limit}.`];
 }
 
-function searchBasics({ title, body, contentType }: ContentToCheck): string[] {
-  if (contentType !== "article" && contentType !== "landing_page") return [];
+/** Whether people find this content through a search engine. */
+export function isSearchContent(contentType: string): boolean {
+  return contentType === "article" || contentType === "landing_page";
+}
+
+function searchBasics(content: ContentToCheck): string[] {
+  const { title, body, contentType, searchDescription } = content;
+  if (!isSearchContent(contentType)) return [];
   const found: string[] = [];
   // Search results cut a title at about 60 characters.
   if (title.length > 60) {
     found.push(`The title has ${title.length} characters; search results show about 60.`);
+  }
+
+  if (!searchDescription) {
+    found.push("There is no search description, the text under the title in search results.");
+  } else if (searchDescription.length > 160) {
+    found.push(
+      `The search description has ${searchDescription.length} characters; about 160 are shown.`,
+    );
   }
 
   const headings = [...body.matchAll(/^(#{1,6})[ \t]+\S/gm)].map((match) => match[1]!.length);

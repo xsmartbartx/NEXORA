@@ -345,6 +345,10 @@ export async function listGrowthContentItems() {
         contentType: growthContentItems.contentType,
         channel: growthContentItems.channel,
         status: growthContentItems.status,
+        plannedFor: growthContentItems.plannedFor,
+        publishedAt: growthContentItems.publishedAt,
+        publishedVersion: growthContentItems.publishedVersion,
+        publishedUrl: growthContentItems.publishedUrl,
         updatedAt: growthContentItems.updatedAt,
       })
       .from(growthContentItems)
@@ -356,6 +360,7 @@ export async function listGrowthContentItems() {
         contentItemId: growthContentVersions.contentItemId,
         version: growthContentVersions.version,
         body: growthContentVersions.body,
+        searchDescription: growthContentVersions.searchDescription,
         sourceRefs: growthContentVersions.sourceRefs,
         createdAt: growthContentVersions.createdAt,
       })
@@ -378,7 +383,7 @@ export async function listGrowthContentItems() {
   const reviews = new Map(reviewRows.map((row) => [row.contentVersionId, row]));
 
   const versionsByItem = new Map<string, { id: string; version: number; createdAt: string }[]>();
-  const latestByItem = new Map<string, { body: string; sourceRefs: unknown }>();
+  const latestByItem = new Map<string, (typeof versionRows)[number]>();
   const previousBodyByItem = new Map<string, { version: number; body: string }>();
 
   for (const row of versionRows) {
@@ -390,7 +395,7 @@ export async function listGrowthContentItems() {
     });
     versionsByItem.set(row.contentItemId, versions);
     if (!latestByItem.has(row.contentItemId)) {
-      latestByItem.set(row.contentItemId, { body: row.body, sourceRefs: row.sourceRefs });
+      latestByItem.set(row.contentItemId, row);
     } else if (!previousBodyByItem.has(row.contentItemId)) {
       previousBodyByItem.set(row.contentItemId, {
         version: row.version,
@@ -407,6 +412,7 @@ export async function listGrowthContentItems() {
       version: versions[0]?.version ?? null,
       versionId: versions[0]?.id ?? null,
       latestBody: latestByItem.get(item.id)?.body ?? "",
+      searchDescription: latestByItem.get(item.id)?.searchDescription ?? null,
       ...readSourceRefs(latestByItem.get(item.id)?.sourceRefs),
       review: reviews.get(versions[0]?.id ?? "") ?? null,
       previousVersion: previousBodyByItem.get(item.id)?.version ?? null,
@@ -418,13 +424,12 @@ export async function listGrowthContentItems() {
 
 export async function createGrowthContentRevision(
   contentItemId: string,
-  body: string,
-  sources = "",
+  { body, sources, searchDescription }: Record<"body" | "sources" | "searchDescription", string>,
 ) {
   const { orgId, userId } = await requireOrg();
   if (!isUuid(contentItemId)) throw new Error("Content item id is invalid");
-  if (typeof body !== "string" || typeof sources !== "string") {
-    throw new Error("Content body and sources must be text");
+  if ([body, sources, searchDescription].some((value) => typeof value !== "string")) {
+    throw new Error("Content fields must be text");
   }
   const nextBody = body.trim();
   if (!nextBody) throw new Error("Content body is required");
@@ -471,6 +476,7 @@ export async function createGrowthContentRevision(
         contentItemId,
         version: latest.version + 1,
         body: nextBody,
+        searchDescription: searchDescription.trim().slice(0, 500) || null,
         sourceRefs: revisedSourceRefs(latest.sourceRefs, sources),
         createdBy: userId,
       })
@@ -529,8 +535,11 @@ export async function createGrowthContentRevision(
 
 export async function createGrowthContentRevisionFromForm(formData: FormData): Promise<void> {
   const contentItemId = requiredText(formData.get("contentItemId"), "Content item id", 64);
-  const body = requiredText(formData.get("body"), "Content body", 50_000);
-  await createGrowthContentRevision(contentItemId, body, String(formData.get("sources") ?? ""));
+  await createGrowthContentRevision(contentItemId, {
+    body: requiredText(formData.get("body"), "Content body", 50_000),
+    sources: String(formData.get("sources") ?? ""),
+    searchDescription: String(formData.get("searchDescription") ?? ""),
+  });
 }
 
 export async function listPendingGrowthApprovals() {
@@ -546,6 +555,7 @@ export async function listPendingGrowthApprovals() {
       contentType: growthContentItems.contentType,
       version: growthContentVersions.version,
       body: growthContentVersions.body,
+      searchDescription: growthContentVersions.searchDescription,
       sourceRefs: growthContentVersions.sourceRefs,
     })
     .from(growthApprovals)

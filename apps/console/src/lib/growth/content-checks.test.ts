@@ -4,6 +4,7 @@ import { checkContent, type ContentToCheck } from "./content-checks";
 const post: ContentToCheck = {
   title: "Launch",
   body: "We are live.",
+  searchDescription: null,
   contentType: "social_post",
   channel: "x",
 };
@@ -11,6 +12,7 @@ const section = "word ".repeat(200);
 const article: ContentToCheck = {
   title: "How to read a pentest report",
   body: `${section}\n\n## Findings\n\n${section}\n\n### Severity\n\n[Pricing](https://onenexora.com/pricing)`,
+  searchDescription: "What each part of a pentest report means and what to fix first.",
   contentType: "article",
   channel: "website",
 };
@@ -50,6 +52,8 @@ describe("checkContent", () => {
 
   it.each([
     [{ title: "a".repeat(61) }, /title has 61/],
+    [{ searchDescription: null }, /no search description/],
+    [{ searchDescription: "a".repeat(161) }, /description has 161/],
     [{ body: "Short, see https://onenexora.com." }, /3 words/],
     [{ body: `${section}${section} https://onenexora.com` }, /no headings/],
     [{ body: `# One\n${article.body}\n# Two` }, /more than one main heading/],

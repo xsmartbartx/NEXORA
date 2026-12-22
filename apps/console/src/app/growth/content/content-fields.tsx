@@ -1,6 +1,6 @@
 import { getAllProducts } from "@nexora/registry";
 
-const inputClass = "min-w-0 rounded-lg border border-border bg-background px-3 py-2";
+export const inputClass = "min-w-0 rounded-lg border border-border bg-background px-3 py-2";
 
 export const CONTENT_TYPES: Record<string, string> = {
   social_post: "Social post",

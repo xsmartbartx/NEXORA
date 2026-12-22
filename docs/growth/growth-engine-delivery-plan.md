@@ -77,7 +77,7 @@ PostgreSQL is the durable business system of record. n8n is an execution/orchest
   - **Next implementation focus:** Audience, success metric
 - **Module:** Content Studio
   - **Current verified code surface:** `/growth/content`
-  - **Next implementation focus:** Publishing plan, search fields for articles and pages
+  - **Next implementation focus:** Structured outputs
 - **Module:** Approvals
   - **Current verified code surface:** `/growth/approvals`
   - **Next implementation focus:** Approver permissions
