@@ -12,7 +12,7 @@ Implement Growth Engine as a first-party, organisation-scoped module of the exis
 The checked-in code already contains a substantial P0 foundation:
 
 - Campaigns with editing, status changes, a landing page and tracked links per channel, backed by `growth_campaigns`.
-- Versioned content drafts, immutable content versions and approval requests/decisions.
+- Versioned content drafts, immutable content versions and approval requests/decisions, with the text checks, sources and reviewer notes described in `content-studio.md`.
 - AI-assisted draft generation through the server-side `@nexora/ai-relay` package, with entitlement and organisation rate-limit checks.
 - Authenticated lead register, first/last-touch capture and lifecycle state reporting.
 - Operational analytics for campaigns, content, approvals, AI draft activity and lead metadata quality.
@@ -77,10 +77,10 @@ PostgreSQL is the durable business system of record. n8n is an execution/orchest
   - **Next implementation focus:** Audience, success metric
 - **Module:** Content Studio
   - **Current verified code surface:** `/growth/content`
-  - **Next implementation focus:** Version compare/edit, source evidence, structured outputs, editorial checks
+  - **Next implementation focus:** Publishing plan, search fields for articles and pages
 - **Module:** Approvals
   - **Current verified code surface:** `/growth/approvals`
-  - **Next implementation focus:** Approval history, approver permissions, per-channel exact-version approval
+  - **Next implementation focus:** Approver permissions
 - **Module:** Analytics
   - **Current verified code surface:** `/growth/analytics`
   - **Next implementation focus:** Trusted imports and metric definitions; no unsupported business KPI claims
