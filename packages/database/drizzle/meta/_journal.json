@@ -148,6 +148,13 @@
       "when": 1797890400000,
       "tag": "0020_growth_report_operations",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797907800000,
+      "tag": "0021_growth_campaign_tracking",
+      "breakpoints": true
     }
   ]
 }

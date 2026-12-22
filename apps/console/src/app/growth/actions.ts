@@ -33,14 +33,6 @@ function requiredText(value: FormDataEntryValue | null, label: string, max = 500
   return result;
 }
 
-function optionalDate(value: FormDataEntryValue | null, label: string): Date | null {
-  const raw = String(value ?? "").trim();
-  if (!raw) return null;
-  const date = new Date(raw);
-  if (Number.isNaN(date.getTime())) throw new Error(`${label} must be a valid date`);
-  return date;
-}
-
 export async function listGrowthCampaigns() {
   const { orgId } = await requireOrg();
   const rows = await db
@@ -56,60 +48,6 @@ export async function listGrowthCampaigns() {
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   }));
-}
-
-export async function createGrowthCampaign(formData: FormData) {
-  const { orgId, userId } = await requireOrg();
-  const name = requiredText(formData.get("name"), "Campaign name", 160);
-  const objective = requiredText(formData.get("objective"), "Objective", 2_000);
-  const startsAt = optionalDate(formData.get("startsAt"), "Start date");
-  const endsAt = optionalDate(formData.get("endsAt"), "End date");
-  if (startsAt && endsAt && endsAt < startsAt) {
-    throw new Error("End date must be on or after the start date");
-  }
-
-  const rawBudget = String(formData.get("budgetCents") ?? "").trim();
-  const budgetCents = rawBudget ? Number(rawBudget) : null;
-  if (
-    budgetCents !== null &&
-    (!Number.isSafeInteger(budgetCents) || budgetCents < 0 || budgetCents > 2_000_000_000)
-  ) {
-    throw new Error("Budget must be a non-negative whole number of cents");
-  }
-
-  const currency = String(formData.get("currency") ?? "USD")
-    .trim()
-    .toUpperCase();
-  if (!/^[A-Z]{3}$/.test(currency)) throw new Error("Currency must be a three-letter code");
-
-  const [created] = await db
-    .insert(growthCampaigns)
-    .values({
-      orgId,
-      name,
-      objective,
-      ownerId: userId,
-      startsAt,
-      endsAt,
-      budgetCents,
-      currency,
-    })
-    .returning({ id: growthCampaigns.id });
-
-  if (!created) throw new Error("Campaign could not be created");
-
-  await logEvent({
-    orgId,
-    actorId: userId,
-    action: "console.growth.campaign.created",
-    resourceType: "growth_campaign",
-    resourceId: created.id,
-    metadata: { currency, hasBudget: budgetCents !== null },
-  });
-
-  revalidatePath("/growth");
-  revalidatePath("/growth/campaigns");
-  return created.id;
 }
 
 export async function createGrowthContentDraft(formData: FormData) {
@@ -613,10 +551,6 @@ export async function rejectGrowthApproval(formData: FormData) {
 export async function requestGrowthApprovalFromForm(formData: FormData) {
   const versionId = requiredText(formData.get("contentVersionId"), "Content version id", 64);
   await requestGrowthApproval(versionId);
-}
-
-export async function createGrowthCampaignFromForm(formData: FormData): Promise<void> {
-  await createGrowthCampaign(formData);
 }
 
 export async function createGrowthContentDraftFromForm(formData: FormData): Promise<void> {

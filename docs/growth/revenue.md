@@ -22,6 +22,10 @@ Any link to `onenexora.com`, Console or Account can name a campaign:
 https://onenexora.com/pricing?utm_source=linkedin&utm_medium=social&utm_campaign=launch-january
 ```
 
+**Console → Growth → Campaigns** gives ready-made links: add a landing page to a campaign and copy the
+link for the channel. A campaign's `utm_campaign` label is made from its name when it is created and
+never changes, so renaming the campaign does not break links that are already shared.
+
 Values may have letters, digits, spaces and `. _ + -`, up to 100 characters. Use the same spelling
 everywhere; case does not matter.
 

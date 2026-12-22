@@ -239,10 +239,17 @@ export const growthCampaigns = pgTable(
     endsAt: timestamp("ends_at", { withTimezone: true }),
     budgetCents: integer("budget_cents"),
     currency: text("currency").notNull().default("USD"),
+    /** Label in the campaign's links. Fixed at creation, so a rename keeps shared links working. */
+    utmCampaign: text("utm_campaign")
+      .notNull()
+      .default(sql`'campaign-' || left(gen_random_uuid()::text, 8)`),
+    /** Page the campaign's links open. */
+    landingUrl: text("landing_url"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
+    uniqueIndex("growth_campaigns_org_utm_idx").on(table.orgId, table.utmCampaign),
     index("growth_campaigns_org_updated_idx").on(table.orgId, table.updatedAt),
     check(
       "growth_campaigns_status_chk",
