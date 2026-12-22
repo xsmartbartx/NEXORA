@@ -17,7 +17,7 @@ import {
 } from "@nexora/database";
 import { purgeOrganizationData } from "@nexora/billing";
 import { sendDueDeliveries } from "./deliveries";
-import { queueGrowthEvent, sendDueEvents } from "./events";
+import { type GrowthEvent, queueGrowthEvent, sendDueEvents } from "./events";
 import { EmailError, type sendEmail } from "./mailer";
 import { applyReportRetention, runDueSchedules } from "./schedule";
 
@@ -55,6 +55,17 @@ describe.skipIf(!process.env.GROWTH_TEST_DATABASE)("Growth worker on Postgres", 
   const deliveries = () =>
     db.select().from(growthReportDeliveries).where(eq(growthReportDeliveries.orgId, ORG));
   const runs = () => db.select().from(growthWorkflowRuns).where(eq(growthWorkflowRuns.orgId, ORG));
+
+  const sendEvent = async (
+    event: GrowthEvent,
+    resourceId: string,
+    actorId: string,
+    trigger: "manual" | "approval" = "manual",
+  ) => {
+    await queueGrowthEvent(db, { orgId: ORG, event, resourceId, actorId, trigger });
+    const fetchImpl = await sendEvent("content.approved", approval.id, "user_reviewer", "approval");
+    return fetchImpl;
+  };
   const addLead = async (orgId: string, createdAt: Date) => {
     const [lead] = await db
       .insert(growthLeads)
@@ -224,16 +235,7 @@ describe.skipIf(!process.env.GROWTH_TEST_DATABASE)("Growth worker on Postgres", 
         currency: "EUR",
       })
       .returning();
-    await queueGrowthEvent(db, {
-      orgId: ORG,
-      event: "campaign.created",
-      resourceId: campaign!.id,
-      actorId: "user_a",
-      trigger: "manual",
-    });
-
-    const fetchImpl = vi.fn<typeof fetch>(async () => new Response("{}"));
-    await sendDueEvents(new Date(Date.now() + 1000), fetchImpl);
+    const fetchImpl = await sendEvent("campaign.created", campaign!.id, "user_a");
 
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(JSON.parse(fetchImpl.mock.calls[0]![1]!.body as string)).toMatchObject({
@@ -256,16 +258,7 @@ describe.skipIf(!process.env.GROWTH_TEST_DATABASE)("Growth worker on Postgres", 
       "Launch announcement",
       "This draft body must not leave Console in an approval event.",
     );
-    await queueGrowthEvent(db, {
-      orgId: ORG,
-      event: "content.approved",
-      resourceId: approval!.id,
-      actorId: "user_reviewer",
-      trigger: "approval",
-    });
-
-    const fetchImpl = vi.fn<typeof fetch>(async () => new Response("{}"));
-    await sendDueEvents(new Date(Date.now() + 1000), fetchImpl);
+    const fetchImpl = await sendEvent("content.approved", approval.id, "user_reviewer", "approval");
 
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     const payload = JSON.parse(fetchImpl.mock.calls[0]![1]!.body as string);
@@ -287,13 +280,6 @@ describe.skipIf(!process.env.GROWTH_TEST_DATABASE)("Growth worker on Postgres", 
 
   it("cancels an approval event when its version is no longer the approved latest version", async () => {
     const { item, approval } = await addApprovedContent(ORG, "Superseded announcement", "Old body");
-    await queueGrowthEvent(db, {
-      orgId: ORG,
-      event: "content.approved",
-      resourceId: approval!.id,
-      actorId: "user_reviewer",
-      trigger: "approval",
-    });
     await db.insert(growthContentVersions).values({
       orgId: ORG,
       contentItemId: item!.id,
