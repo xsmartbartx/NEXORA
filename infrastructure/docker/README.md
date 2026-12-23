@@ -389,6 +389,7 @@ The standalone Gateway's database and OmniFlow's SQLite snapshot are handled the
 same way. `offsite-copy.sh`
 has its own heartbeat, served by `status.onenexora.com/api/offsite-backup`:
 200 only if the last encrypted copy reached every configured remote recently.
+The uptime workflow probes it too.
 
 The cron entry runs a **copy** of `infrastructure/deployment/backup-all.sh`, so
 a `git pull` alone does not change what runs at night. After merging a change

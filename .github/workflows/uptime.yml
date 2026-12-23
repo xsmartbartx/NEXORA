@@ -41,6 +41,8 @@ jobs:
             https://omniflow.onenexora.com/healthz
             # 503 once the nightly backup (incl. off-site upload) is >26h old.
             https://status.onenexora.com/api/backup
+            # 503 once the encrypted off-site copy (offsite-copy.sh, 04:00 UTC) holds no archive newer than 26h.
+            https://status.onenexora.com/api/offsite-backup
             # 503 once the monthly restore drill has not passed for 35 days (or never ran).
             https://status.onenexora.com/api/restore-drill
           )
