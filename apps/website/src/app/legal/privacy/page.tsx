@@ -130,9 +130,9 @@ export default function PrivacyPage() {
         Clerk is deleted when you delete your account.
       </p>
       <p className={p}>
-        Our database is backed up nightly (backups kept for 14 days) and the whole server weekly
-        (kept for 27 days), so deleted data can remain in backups for up to 27 days after deletion
-        before it is overwritten.
+        Our database is backed up nightly (backups kept for up to 30 days) and the whole server
+        weekly (kept for 27 days), so deleted data can remain in backups for up to 30 days after
+        deletion before it expires.
       </p>
 
       <h2 className={h2}>5. Cookies</h2>

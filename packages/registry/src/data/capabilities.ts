@@ -22,9 +22,9 @@ export const productCapabilities: ProductCapability[] = [
   },
   {
     product: "sentinel",
-    label: "Stateless analysis",
+    label: "No log storage by default",
     description:
-      "Nothing is stored — each analysis runs on the sample you provide and nothing else.",
+      "Each sample is analysed and discarded; only counts are kept unless you turn on retention.",
     order: 3,
   },
 

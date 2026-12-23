@@ -12,12 +12,12 @@ const layers = [
   {
     name: "Edge",
     detail:
-      "A Caddy reverse proxy terminates TLS (Let's Encrypt certificates, HTTP redirected to HTTPS) and routes each hostname to its app.",
+      "NEXORA's own sites and API sit behind Cloudflare, which filters traffic and passes it on over HTTPS. A Caddy reverse proxy on our server (Let's Encrypt certificates, HTTP redirected to HTTPS) then routes each hostname to its app. Some products connect to that proxy directly.",
   },
   {
     name: "Applications",
     detail:
-      "Website, Account, Console, API, Docs, Status, Developers, Sentinel, CSPM and Gateway run as separate containers, each built from the same monorepo and shared Core packages.",
+      "Website, Account, Console, API, Docs, Status and Developers run as separate containers built from one monorepo and shared Core packages. The products, such as Linegist, CSPM, Gateway and Vigilo, run beside them as separate projects with their own containers and storage.",
   },
   {
     name: "Identity",
@@ -27,7 +27,7 @@ const layers = [
   {
     name: "Data",
     detail:
-      "PostgreSQL holds subscriptions, API key hashes and audit events. Redis holds rate-limit counters only, never customer data.",
+      "NEXORA's PostgreSQL holds subscriptions, API key hashes and audit events, and its Redis holds rate-limit counters only. Each product keeps its own data in its own storage.",
   },
   {
     name: "Payments",
@@ -48,7 +48,7 @@ const controls = [
   },
   {
     title: "API authentication",
-    body: "API keys are generated once, shown once and stored as one-way hashes. Revoking a key takes effect immediately. Requests are rate limited per key using shared Redis counters, so limits hold across replicas.",
+    body: "API keys are generated once, shown once and stored as one-way hashes. Only organisation admins can create or revoke them. Revoking a key takes effect immediately. Requests are rate limited per key using shared Redis counters, so limits hold across replicas.",
   },
   {
     title: "Secrets",
@@ -64,7 +64,7 @@ const controls = [
   },
   {
     title: "Backups",
-    body: "Database backed up nightly (kept 14 days) and the whole server weekly (kept 27 days), within the same Oracle Cloud region.",
+    body: "Databases are backed up nightly: 14 days on the server, and up to 30 days in off-site storage, where a second copy is encrypted with a key that is not kept on the server. The whole server is backed up weekly (kept 27 days). Everything stays in the same Oracle Cloud region.",
   },
 ];
 

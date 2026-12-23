@@ -67,15 +67,18 @@ export default function SecurityPage() {
       <h2 className={h2}>Transport and infrastructure</h2>
       <p className={p}>
         Every NEXORA site and the API are served over HTTPS/TLS with certificates from Let&rsquo;s
-        Encrypt; plain HTTP requests are redirected to HTTPS. TLS is terminated by a reverse proxy
-        on the same server as the application. The platform runs on Oracle Cloud Infrastructure in
-        Frankfurt, Germany, and its Postgres database lives on block storage that Oracle Cloud
-        encrypts at rest by default, with Oracle-managed keys.
+        Encrypt; plain HTTP requests are redirected to HTTPS. Our own sites and the API sit behind
+        Cloudflare, which decrypts traffic at its edge and passes it on over HTTPS to a reverse
+        proxy on the same server as the application. The platform runs on Oracle Cloud
+        Infrastructure in Frankfurt, Germany, and its Postgres database lives on block storage that
+        Oracle Cloud encrypts at rest by default, with Oracle-managed keys.
       </p>
       <p className={p}>
-        The database is backed up nightly (backups kept for 14 days) and the whole server weekly
-        (kept for 27 days). All backups stay in the same Oracle Cloud region; the platform is not
-        currently replicated to a second region.
+        The databases are backed up nightly. Those backups are kept for 14 days on the server and
+        for up to 30 days in off-site storage, where a second copy is encrypted with a key that is
+        not kept on the server. The whole server is backed up weekly (kept for 27 days). All backups
+        stay in the same Oracle Cloud region; the platform is not currently replicated to a second
+        region.
       </p>
 
       <h2 className={h2}>What we have not done yet</h2>

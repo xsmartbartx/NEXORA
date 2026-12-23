@@ -60,7 +60,7 @@ const inPlace: { title: string; body: string }[] = [
   },
   {
     title: "Backups.",
-    body: "Database nightly (kept 14 days), whole server weekly (kept 27 days).",
+    body: "Databases nightly, with an off-site copy kept up to 30 days; whole server weekly (kept 27 days). All in one region.",
   },
   {
     title: "Code.",
