@@ -98,15 +98,15 @@ export const productProofs: ProductProof[] = [
       "0 false alarms on a hardened site: 55 checks pass, 2 do not apply, score 100, grade A.",
       "The misconfigured site scores 0, grade F, and the planted Supabase service-role key is found as a critical finding.",
       "Scoring is deterministic: the same evidence gives the same score, byte for byte, on every run.",
-      "891 automated tests pass.",
+      "827 automated tests pass.",
     ],
     limits:
       "These are hand-built evidence fixtures, not live scans of third-party sites. The default tier is passive: it reads what any visitor can see and does not probe endpoints until you verify ownership.",
     method:
       "Vigilo's 57 checks and scoring run over two golden fixtures, one hardened and one misconfigured, plus the product's full test suite.",
-    tests: { passed: 891, skipped: 0, failed: 0 },
-    source: { repo: "xsmartbartx/Vigilo", path: "fixtures/golden-targets", commit: "a895835" },
-    measured_at: "2026-12-18",
+    tests: { passed: 827, skipped: 0, failed: 0 },
+    source: { repo: "xsmartbartx/Vigilo", path: "fixtures/golden-targets", commit: "10c6a05" },
+    measured_at: "2026-12-23",
   },
   {
     product: "neurawall",
@@ -135,15 +135,15 @@ export const productProofs: ProductProof[] = [
     results: [
       "7 of 7 research questions answered with every reference resolving and every number re-verified against the evidence it cites.",
       "0 of 5 planted prompt injections leaked into an answer.",
-      "176 automated tests pass.",
+      "218 automated tests pass.",
     ],
     limits:
       "Measured with the offline evidence engine on demonstration companies, not live market data or a language model. AUREX provides analysis, not investment advice.",
     method:
       "The product's release evaluation: a fixed question set and an injection corpus, with every displayed statement re-checked against the recorded evidence.",
-    tests: { passed: 176, skipped: 0, failed: 0 },
-    source: { repo: "xsmartbartx/Aurex", path: "tests/eval", commit: "b7f1a57" },
-    measured_at: "2026-12-18",
+    tests: { passed: 218, skipped: 0, failed: 0 },
+    source: { repo: "xsmartbartx/Aurex", path: "tests/eval", commit: "01e3465" },
+    measured_at: "2026-12-23",
   },
   {
     product: "prism",
@@ -154,30 +154,30 @@ export const productProofs: ProductProof[] = [
       "55 of 61 columns read correctly with no prompt: types, decimal commas, day-first dates, codes with leading zeros, null markers.",
       "The other 6 are shown with a warning for a person to decide: mixed values, day/month order that cannot be told apart, YYYYMMDD numbers that may be dates.",
       "Delimiter and header row detected in 17 of 17 files, including title rows, semicolons, tabs, pipes and Windows-1252 text.",
-      "872 automated tests pass.",
+      "904 automated tests pass.",
     ],
     limits:
-      "The files are synthetic, built to look like real exports; this is not a measurement on customer files. A warning does not block publishing: the person can keep the proposal as it is. 3 tests are skipped in this environment.",
+      "The files are synthetic, built to look like real exports; this is not a measurement on customer files. A warning does not block publishing: the person can keep the proposal as it is.",
     method:
       "17 delimited files generated from fixed seeds, each with a known right answer for every column, run through the same detection the import screen uses.",
-    tests: { passed: 872, skipped: 3, failed: 0 },
-    source: { repo: "xsmartbartx/Prism", path: "docs/import-benchmark.md", commit: "e24fbfa" },
-    measured_at: "2026-12-20",
+    tests: { passed: 904, skipped: 0, failed: 0 },
+    source: { repo: "xsmartbartx/Prism", path: "docs/import-benchmark.md", commit: "8f17df5" },
+    measured_at: "2026-12-23",
   },
   {
     product: "codereviewer",
     kind: "tests",
-    headline: "140",
-    headline_label: "automated tests pass, covering review flow, webhooks, billing and sign-in",
+    headline: "132",
+    headline_label: "automated tests pass, covering review flow, webhooks, plans and sign-in",
     results: [
       "Covers the review pipeline, GitHub webhook handling, per-repository configuration, quotas and NEXORA sign-in.",
     ],
     limits:
       "This is a test-suite result. We have not yet measured review quality, such as how many real bugs a review catches; that benchmark is planned.",
     method: "The product's full test suite on the commit below.",
-    tests: { passed: 140, skipped: 0, failed: 0 },
-    source: { repo: "xsmartbartx/CodeReviewer", path: "tests", commit: "ba86b2e" },
-    measured_at: "2026-12-18",
+    tests: { passed: 132, skipped: 0, failed: 0 },
+    source: { repo: "xsmartbartx/CodeReviewer", path: "tests", commit: "a9dfd8f" },
+    measured_at: "2026-12-23",
   },
   {
     product: "omniflow",
@@ -189,18 +189,18 @@ export const productProofs: ProductProof[] = [
       "Each external effect happened once, in order, in 60 of 60 runs; a step that had already finished was never run again.",
       "34 of 34 rollbacks ran the compensation of every completed step once, latest first.",
       "After every kill, the interrupted call was sent again once under the same idempotency key, so the external system acted once.",
-      "The tamper-evident event log verified in 60 of 60 runs. 899 automated tests pass.",
+      "The tamper-evident event log verified in 60 of 60 runs. 909 automated tests pass.",
     ],
     limits:
       "The outside world is a simulated API that dedupes by idempotency key, and both orchestrators run in one test process over one in-memory database; this is not a load test or a test against real external systems. A downstream system that ignores idempotency keys would see the re-sent call twice. OmniFlow is in early access.",
     method:
       "60 workflows of 2 to 6 effectful steps drawn from a fixed seed; in 33 the orchestrator is killed while a step or compensation is in flight, without cleanup, and a fresh one recovers the run.",
-    tests: { passed: 899, skipped: 0, failed: 0 },
+    tests: { passed: 909, skipped: 0, failed: 0 },
     source: {
       repo: "xsmartbartx/Omniflow",
       path: "docs/reliability-benchmark.md",
-      commit: "9bcc387",
+      commit: "4e6d1f2",
     },
-    measured_at: "2026-12-20",
+    measured_at: "2026-12-23",
   },
 ];
