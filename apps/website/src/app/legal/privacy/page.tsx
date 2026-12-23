@@ -72,8 +72,8 @@ export default function PrivacyPage() {
         stores the resource descriptions you scan and the findings in your organisation, so that you
         can follow them over time. Gateway forwards each request to its configured AI provider (see
         section 3); for our own records it logs details such as the model, outcome, token counts,
-        response time and a hash of the prompt, not the full prompt. When a security rule matches,
-        it also keeps a short redacted excerpt.
+        response time and a hash of the prompt, not the full prompt. When a check finds something,
+        it records the kind of finding and a count, never the text that matched.
       </p>
 
       <h2 className={h2}>2. How we use information</h2>
