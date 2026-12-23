@@ -28,21 +28,18 @@ resource "oci_objectstorage_bucket" "backups" {
 
 # Expiry lives here, not on the host (see the comment on the policy below). Needs the Object
 # Storage service principal to be allowed to manage object-family, which the policy grants.
+# No prefix filter: the rule covers platform/ and cspm/. Do not narrow it, or CSPM's copies would never expire.
 resource "oci_objectstorage_object_lifecycle_policy" "backups" {
   namespace = data.oci_objectstorage_namespace.this.namespace
   bucket    = oci_objectstorage_bucket.backups.name
 
   rules {
-    name        = "expire-platform-backups"
+    name        = "delete-after-30-days"
     action      = "DELETE"
     is_enabled  = true
     time_amount = var.backup_retention_days
     time_unit   = "DAYS"
     target      = "objects"
-
-    object_name_filter {
-      inclusion_prefixes = ["platform/"]
-    }
   }
 }
 
