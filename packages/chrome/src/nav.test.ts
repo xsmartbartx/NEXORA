@@ -1,6 +1,33 @@
-import { getPublicProducts } from "@nexora/registry";
-import { describe, expect, it } from "vitest";
+import { getAllProducts, getPublicProducts, type Product } from "@nexora/registry";
+import { describe, expect, it, vi } from "vitest";
 import { getNavJson, getNavModel, getSearchIndex } from "./nav";
+
+/**
+ * Made-up records no public surface may list, added to the real registry data: whatever stage the
+ * real products are at, there is always something here that has to stay hidden.
+ */
+vi.mock("../../registry/src/data/products", async (importOriginal) => {
+  const { products } = await importOriginal<{ products: Product[] }>();
+  const hidden = (slug: string, change: Partial<Product>): Product => ({
+    ...products[0]!,
+    id: `prod_${slug}`,
+    slug,
+    path: slug,
+    name: slug,
+    short_name: slug,
+    health_source: `https://${slug}.example.test/healthz`,
+    ...change,
+  });
+  return {
+    products: [
+      ...products,
+      hidden("public-alpha", { lifecycle: "alpha", visibility: "public" }),
+      hidden("internal-alpha", { lifecycle: "alpha", visibility: "internal" }),
+      hidden("internal-beta", { lifecycle: "beta", visibility: "internal" }),
+    ],
+  };
+});
+const hiddenSlugs = ["public-alpha", "internal-alpha", "internal-beta"];
 
 const apexConfig = {
   brand: "NEXORA",
@@ -22,7 +49,12 @@ describe("navigation model", () => {
       const expected = !["concept", "alpha", "retired"].includes(product.lifecycle);
       expect(listed.has(product.slug), product.slug).toBe(expected);
     }
-    expect(listed.has("omniflow")).toBe(false);
+    const known = getAllProducts().map((product) => product.slug);
+    for (const slug of hiddenSlugs) {
+      expect(known).toContain(slug);
+      expect(listed.has(slug), slug).toBe(false);
+    }
+    expect(listed.has("omniflow")).toBe(true);
   });
 
   it("groups products by category in the spec's order", () => {
@@ -38,6 +70,11 @@ describe("navigation model", () => {
       slugs.includes(slug),
     );
     expect(slugs.slice(0, expected.length)).toEqual(expected);
+  });
+
+  it("lists Prism, then OmniFlow, under Cloud", () => {
+    const cloud = model.categories.find((category) => category.id === "cloud");
+    expect(cloud?.products.map((product) => product.slug)).toEqual(["prism", "omniflow"]);
   });
 
   it("links each product to its page by path and opens its app in the same site", () => {
