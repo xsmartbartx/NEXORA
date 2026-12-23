@@ -116,7 +116,7 @@ export default function PrivacyPage() {
           <strong>The AI provider configured for Gateway</strong> — when you use Gateway, your
           request is forwarded to whichever upstream model provider Gateway is configured with, so
           that provider processes the content of that specific request under its own terms. When you
-          ask CSPM to explain a finding, that finding can be sent to Anthropic for the explanation;
+          ask CSPM to explain a finding, that finding can be sent to Anthropic for the explanation.
         </li>
       </ul>
       <p className={p}>
