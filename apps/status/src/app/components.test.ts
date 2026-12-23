@@ -1,33 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
-import { getAllProducts, getPublicProducts, type Product } from "@nexora/registry";
+import { getAllProducts, getPublicProducts } from "@nexora/registry";
+import { hiddenSlugs } from "@nexora/registry/testing";
 import { components } from "./components";
 
-/**
- * Made-up records no public surface may list, added to the real registry data: whatever stage the
- * real products are at, there is always something here that has to stay hidden.
- */
-vi.mock("../../../../packages/registry/src/data/products", async (importOriginal) => {
-  const { products } = await importOriginal<{ products: Product[] }>();
-  const hidden = (slug: string, change: Partial<Product>): Product => ({
-    ...products[0]!,
-    id: `prod_${slug}`,
-    slug,
-    path: slug,
-    name: slug,
-    short_name: slug,
-    health_source: `https://${slug}.example.test/healthz`,
-    ...change,
-  });
-  return {
-    products: [
-      ...products,
-      hidden("public-alpha", { lifecycle: "alpha", visibility: "public" }),
-      hidden("internal-alpha", { lifecycle: "alpha", visibility: "internal" }),
-      hidden("internal-beta", { lifecycle: "beta", visibility: "internal" }),
-    ],
-  };
-});
-const hiddenSlugs = ["public-alpha", "internal-alpha", "internal-beta"];
+// Adds made-up alpha and internal records, so there is always something that must stay hidden.
+vi.mock("../../../../packages/registry/src/data/products", async (importOriginal) =>
+  (await import("@nexora/registry/testing")).withHiddenProducts(await importOriginal()),
+);
 
 const products = components.filter((component) => component.category === "products");
 
