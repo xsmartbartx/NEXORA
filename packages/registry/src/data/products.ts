@@ -151,7 +151,7 @@ export const products: Product[] = [
     short_name: "Prism",
     tagline: "Spreadsheet reporting you can trust: files in, versioned datasets and charts out.",
     description:
-      "Prism turns Excel and CSV files into typed, versioned datasets, then charts, dashboards and share links. It detects header rows, number and date formats and column types, asks a person to confirm what it cannot be sure of, and quarantines rows that do not fit instead of silently changing them. A refresh that no longer matches the column contract stops with a clear message rather than producing a wrong number, and every import, publish, share and export lands in a hash-chained audit log. Runs as one container on PostgreSQL or SQLite; sold self-hosted with offline license keys, and hosted here at prism.onenexora.com. Independently built — not yet on Core identity/entitlements, so it's `beta` here (ADR-0016).",
+      "Prism turns Excel and CSV files into typed, versioned datasets, then charts, dashboards and share links. It detects header rows, number and date formats and column types, asks a person to confirm what it cannot be sure of, and quarantines rows that do not fit instead of silently changing them. A refresh that no longer matches the column contract stops with a clear message rather than producing a wrong number, and every import, publish, share and export lands in a hash-chained audit log. Runs as one container on PostgreSQL or SQLite; self-hosted, or hosted here at prism.onenexora.com. A plan covers one instance: it is bought in NEXORA Console, and the instance reads it with an API key.",
     category: "cloud",
     platform_pillar: "cloud",
     lifecycle: "beta",
