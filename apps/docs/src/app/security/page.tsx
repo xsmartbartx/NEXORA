@@ -42,10 +42,10 @@ export default function SecurityDocsPage() {
       <h2 id="data">Data handling</h2>
       <p>
         Linegist analyses a log sample and discards it. Only counts are kept, unless you turn on
-        retention in its settings: then the flagged lines are kept too, with secrets masked. CSPM
-        stores the configuration you scan and its findings in your organisation. Audit events record
-        who did what, when and with what outcome, never the secret or payload that triggered them.
-        Card details are handled entirely by Stripe.
+        retention in its settings: then the flagged lines are kept too, with the secrets it
+        recognises masked. CSPM stores the configuration you scan and its findings in your
+        organisation. Audit events record who did what, when and with what outcome, never the secret
+        or payload that triggered them. Card details are handled entirely by Stripe.
       </p>
 
       <h2 id="disclosure">Reporting a vulnerability</h2>

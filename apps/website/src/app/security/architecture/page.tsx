@@ -64,7 +64,7 @@ const controls = [
   },
   {
     title: "Backups",
-    body: "Databases are backed up nightly: 14 days on the server, and up to 30 days in off-site storage, where a second copy is encrypted with a key that is not kept on the server. The whole server is backed up weekly (kept 27 days). Everything stays in the same Oracle Cloud region.",
+    body: "Databases are backed up nightly: kept 14 days on the server and set to expire after 30 days in off-site storage, where a second copy is encrypted with a key that is not kept on the server. The whole server is backed up weekly (kept 27 days). Everything stays in the same Oracle Cloud region.",
   },
 ];
 

@@ -75,10 +75,10 @@ export default function SecurityPage() {
       </p>
       <p className={p}>
         The databases are backed up nightly. Those backups are kept for 14 days on the server and
-        for up to 30 days in off-site storage, where a second copy is encrypted with a key that is
-        not kept on the server. The whole server is backed up weekly (kept for 27 days). All backups
-        stay in the same Oracle Cloud region; the platform is not currently replicated to a second
-        region.
+        expire after 30 days in off-site storage, where a second copy is encrypted with a key that
+        is not kept on the server. The whole server is backed up weekly (kept for 27 days). All
+        backups stay in the same Oracle Cloud region; the platform is not currently replicated to a
+        second region.
       </p>
 
       <h2 className={h2}>What we have not done yet</h2>

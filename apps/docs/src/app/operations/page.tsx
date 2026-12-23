@@ -32,8 +32,8 @@ export default function OperationsDocsPage() {
       <h2 id="availability">Availability</h2>
       <p>
         There is no uptime SLA during beta. The platform runs in a single region on one server, with
-        nightly database backups (kept up to 30 days) and weekly full-server backups (kept 27 days).
-        Plan for occasional short interruptions during deployments.
+        nightly database backups (kept 30 days) and weekly full-server backups (kept 27 days). Plan
+        for occasional short interruptions during deployments.
       </p>
 
       <h2 id="support">Support</h2>

@@ -62,15 +62,18 @@ export default function PrivacyPage() {
         including a timestamp, the organisation and actor involved, and an outcome. This powers
         billing/usage limits, the Usage and Analytics views in Console, and security auditing. We do
         not log the content of what you submit to a product (for example, the log sample you paste
-        into Sentinel) as part of this audit trail — only that the action occurred.
+        into Linegist) as part of this audit trail — only that the action occurred.
       </p>
       <p className={p}>
-        <strong>Content you submit to a product.</strong> Some products (for example, Sentinel and
-        CSPM) accept data you paste in directly — log samples, resource descriptions — to analyse on
-        request. Sentinel and CSPM analyse that content in memory on our own servers: it is not
-        written to our database or logs, and it is discarded once the result is returned to you.
-        Gateway forwards each request to its configured AI provider (see section 3); for our own
-        records it logs only the request&rsquo;s outcome and response time, not its content.
+        <strong>Content you submit to a product.</strong> Some products accept data you paste in
+        directly — log samples, resource descriptions — to analyse on request. Linegist discards the
+        log sample once it is analysed and keeps only counts, unless your organisation turns on
+        retention: then it also stores the flagged lines, with secrets it recognises masked. CSPM
+        stores the resource descriptions you scan and the findings in your organisation, so that you
+        can follow them over time. Gateway forwards each request to its configured AI provider (see
+        section 3); for our own records it logs details such as the model, outcome, token counts,
+        response time and a hash of the prompt, not the full prompt. When a security rule matches,
+        it also keeps a short redacted excerpt.
       </p>
 
       <h2 className={h2}>2. How we use information</h2>
@@ -112,7 +115,8 @@ export default function PrivacyPage() {
         <li>
           <strong>The AI provider configured for Gateway</strong> — when you use Gateway, your
           request is forwarded to whichever upstream model provider Gateway is configured with, so
-          that provider processes the content of that specific request under its own terms.
+          that provider processes the content of that specific request under its own terms. When you
+          ask CSPM to explain a finding, that finding can be sent to Anthropic for the explanation;
         </li>
       </ul>
       <p className={p}>
@@ -130,9 +134,9 @@ export default function PrivacyPage() {
         Clerk is deleted when you delete your account.
       </p>
       <p className={p}>
-        Our database is backed up nightly (backups kept for up to 30 days) and the whole server
-        weekly (kept for 27 days), so deleted data can remain in backups for up to 30 days after
-        deletion before it expires.
+        Our database is backed up nightly (backups expire after 30 days) and the whole server weekly
+        (kept for 27 days), so deleted data can remain in backups for about 30 days after deletion,
+        until they expire.
       </p>
 
       <h2 className={h2}>5. Cookies</h2>
