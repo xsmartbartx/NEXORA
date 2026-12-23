@@ -16,7 +16,7 @@ const tokenOf = (url: string) => new URL(url).searchParams.get("token")!;
 
 describe("product hand-off", () => {
   it("knows only the listed apps", () => {
-    expect(["cspm", "aurex", "prism"].every(isProductId)).toBe(true);
+    expect(["cspm", "aurex", "prism", "omniflow"].every(isProductId)).toBe(true);
     for (const bad of ["neurawall", "constructor", "__proto__", "toString", ""])
       expect(isProductId(bad)).toBe(false);
   });
@@ -61,6 +61,9 @@ describe("product hand-off", () => {
       PRISM_URL: "https://prism.example.test/ignored/path?x=1",
     })!;
     expect(prism.startsWith("https://prism.example.test/api/v1/auth/nexora?token=")).toBe(true);
+    const omniflow = handoffUrl("omniflow", user, { OMNIFLOW_SSO_SECRET: SECRET })!;
+    expect(omniflow.startsWith("https://omniflow.onenexora.com/v1/auth/nexora?token=")).toBe(true);
+    expect(decode(tokenOf(omniflow))).toMatchObject({ aud: "omniflow", org: "org_1" });
   });
 
   it("refuses weak secrets and users without a usable email", () => {

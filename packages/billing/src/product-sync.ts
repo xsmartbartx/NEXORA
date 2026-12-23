@@ -86,10 +86,9 @@ export function productSyncUrl(product: ProductId): string | null {
 
 /**
  * Products whose app reads its own plan with an organisation's API key, so a
- * purchase reaches it with no shared secret. Prism joins NeuraWall here once a
- * Prism instance can read `/v1/entitlements/prism`.
+ * purchase reaches it with no shared secret: NeuraWall, and Prism from 1.24.0.
  */
-const PULLS_WITH_API_KEY: ProductId[] = ["neurawall"];
+const PULLS_WITH_API_KEY: ProductId[] = ["neurawall", "prism"];
 
 /**
  * Whether a plan bought in Core would reach the product's app. Console sells a

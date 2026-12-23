@@ -32,7 +32,7 @@ The generic push module resolves `<PRODUCT>_SYNC_URL` before the product default
 
 In production, `infrastructure/docker/docker-compose.prod.yml` decides which of these names reach Core. For Vigilo it passes `NEXORA_SYNC_SECRET` and `VIGILO_API_URL`, not the `VIGILO_SYNC_*` names. Of the `_SYNC_URL` names it passes only `CSPM_SYNC_URL` and `GATEWAY_SYNC_URL`; Linegist, CodeReviewer, OmniFlow and AUREX take their `_URL` alias. A name that is not in that file has no effect in production, even when it is in `.env.prod`.
 
-Console sells a product only when its plan can be delivered: the product's secret is set, or the app reads its plan with an API key (NeuraWall). For any other product Billing shows a contact link instead of checkout.
+Console sells a product only when its plan can be delivered: the product's secret is set, or the app reads its plan with an API key (NeuraWall and Prism). For any other product Billing shows a contact link instead of checkout.
 
 ## Stripe price configuration
 
