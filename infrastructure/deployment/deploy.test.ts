@@ -32,6 +32,14 @@ describe("deploy.sh", () => {
     expect(text).toContain("set -euo pipefail");
   });
 
+  it("sets umask 022 before the lock and any pull, so pulled files stay readable in images", () => {
+    const code = codeOnly(text);
+    const umask = code.search(/^umask 022$/m);
+    expect(umask).toBeGreaterThan(-1);
+    expect(umask).toBeLessThan(code.indexOf("exec 9>"));
+    expect(umask).toBeLessThan(code.indexOf("git pull"));
+  });
+
   it("has a branch for every project in its usage line, and names them all when refusing", () => {
     expect(usage).toEqual(expect.arrayContaining(["linegist", "omniflow"]));
     const refusal = text.match(/Unknown project: \$project \(expected ([^)]+)\)/)?.[1] ?? "";
