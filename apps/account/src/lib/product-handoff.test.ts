@@ -66,6 +66,18 @@ describe("product hand-off", () => {
     expect(decode(tokenOf(omniflow))).toMatchObject({ aud: "omniflow", org: "org_1" });
   });
 
+  it("signs the app's state into the token and echoes it, and adds nothing without one", () => {
+    const env = { AUREX_SSO_SECRET: SECRET };
+    const state = "Ab3_-".repeat(8);
+    const url = handoffUrl("aurex", user, env, Date.now(), state)!;
+    expect(new URL(url).searchParams.get("state")).toBe(state);
+    expect(decode(tokenOf(url)).state).toBe(state);
+
+    const plain = handoffUrl("aurex", user, env)!;
+    expect([...new URL(plain).searchParams.keys()]).toEqual(["token"]);
+    expect(decode(tokenOf(plain))).not.toHaveProperty("state");
+  });
+
   it("refuses weak secrets and users without a usable email", () => {
     expect(() => createHandoffToken("prism", "short", user)).toThrow();
     expect(() => createHandoffToken("prism", SECRET, { ...user, email: "nope" })).toThrow();

@@ -60,7 +60,8 @@ http://:9180 {
 }
 
 # HSTS for the hosts that set their own headers (and so do not import security_headers):
-# every host here is HTTPS-only behind Cloudflare, so browsers should never try plain HTTP.
+# every host here is HTTPS-only, so browsers should never try plain HTTP. Not all of them are
+# behind Cloudflare: the ones docs/ops/cloudflare-cutover.md lists as DNS only are reached directly.
 # "?" only adds the header when the app did not send one, so an app's own HSTS (CSPM sends a
 # longer max-age with includeSubDomains) wins. Rollback: drop the "import hsts" lines.
 (hsts) {

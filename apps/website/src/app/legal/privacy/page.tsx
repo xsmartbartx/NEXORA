@@ -113,6 +113,10 @@ export default function PrivacyPage() {
           processes your IP address, and counts visits and page speed (Cloudflare Web Analytics);
         </li>
         <li>
+          <strong>Google Workspace</strong> — receives the emails you send to our addresses (hello@,
+          legal@ and security@), so it processes your email address and your message;
+        </li>
+        <li>
           <strong>The AI provider configured for Gateway</strong> — when you use Gateway, your
           request is forwarded to whichever upstream model provider Gateway is configured with, so
           that provider processes the content of that specific request under its own terms. When you
@@ -176,10 +180,10 @@ export default function PrivacyPage() {
         and we will tell you if we need to.
       </p>
       <p className={p}>
-        Clerk, Stripe and Cloudflare are based in the United States, so information they process may
-        be transferred outside the European Economic Area. Those transfers rely on the safeguards
-        each provider offers under the GDPR, such as the EU–US Data Privacy Framework or the
-        European Commission&rsquo;s Standard Contractual Clauses.
+        Clerk, Stripe, Cloudflare and Google are based in the United States, so information they
+        process may be transferred outside the European Economic Area. Those transfers rely on the
+        safeguards each provider offers under the GDPR, such as the EU–US Data Privacy Framework or
+        the European Commission&rsquo;s Standard Contractual Clauses.
       </p>
 
       <h2 className={h2}>7. Security</h2>
