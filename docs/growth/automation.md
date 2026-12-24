@@ -71,7 +71,9 @@ tried five times over about two and a half hours, then waits for **Send again**.
 
 `growth_workflow_runs` has the status of lead and report events, `growth_automation_outbox` that of
 campaign and approval events, both without contact details or content. The second table is separate so
-that an older Console worker cannot claim event types it does not know and discard them.
+that an older Console worker cannot claim event types it does not know and discard them. When it is
+introduced (migration 0024), deploy `api` and `console` together, `api` first: `api` deletes the data of
+a closed organisation, and an older one would leave its rows in this table.
 
 A workflow must not email a lead unless `consentStatus` is `granted` or `not_required`.
 
