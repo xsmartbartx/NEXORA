@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -17,6 +18,7 @@ import {
   growthWorkflowRuns,
 } from "@nexora/database";
 import { purgeOrganizationData } from "@nexora/billing";
+import { logEventWithExecutor } from "@nexora/telemetry";
 import { sendDueDeliveries } from "./deliveries";
 import {
   queueGrowthAutomationEvent,
@@ -281,9 +283,7 @@ describe.skipIf(!process.env.GROWTH_TEST_DATABASE)("Growth worker on Postgres", 
     ]);
   });
 
-  it(
-    "keeps campaign outbox rows isolated from legacy workers and delivers them through the new worker",
-    async () => {
+  it("keeps campaign outbox rows isolated from legacy workers and delivers them through the new worker", async () => {
     const campaign = await addCampaign();
     await queueGrowthAutomationEvent(db, {
       orgId: ORG,
@@ -372,10 +372,7 @@ describe.skipIf(!process.env.GROWTH_TEST_DATABASE)("Growth worker on Postgres", 
     expect(payload.data).not.toHaveProperty("body");
     expect(
       (await db.select().from(growthAutomationOutbox)).map((row) => row.status).sort(),
-    ).toEqual([
-      "cancelled",
-      "succeeded",
-    ]);
+    ).toEqual(["cancelled", "succeeded"]);
   });
 
   it("moves an expired final worker claim to a retryable dead letter", async () => {
@@ -401,6 +398,80 @@ describe.skipIf(!process.env.GROWTH_TEST_DATABASE)("Growth worker on Postgres", 
       status: "dead_letter",
       errorCode: "worker_lost_after_final_attempt",
     });
+  });
+
+  it("retries an automation event the receiver refuses, and gives up after five attempts", async () => {
+    const campaign = await addCampaign();
+    await queueGrowthAutomationEvent(db, {
+      orgId: ORG,
+      event: "campaign.updated",
+      resourceId: campaign.id,
+      actorId: "user_a",
+      trigger: "manual",
+    });
+    const down = vi.fn(async () => new Response("", { status: 503 }));
+    const start = Date.now() + 1000;
+    await sendDueGrowthAutomationEvents(new Date(start), down);
+    expect(await db.select().from(growthAutomationOutbox)).toMatchObject([
+      { status: "failed", attemptCount: 1, errorCode: "http_503", finishedAt: null },
+    ]);
+    // Not due again for ten minutes.
+    await sendDueGrowthAutomationEvents(new Date(start + 9 * 60_000), down);
+    expect(down).toHaveBeenCalledTimes(1);
+
+    for (let hour = 1; hour < 24; hour += 1) {
+      await sendDueGrowthAutomationEvents(new Date(start + hour * 3_600_000), down);
+    }
+    expect(down).toHaveBeenCalledTimes(5);
+    expect(await db.select().from(growthAutomationOutbox)).toMatchObject([
+      { status: "dead_letter", attemptCount: 5, errorCode: "http_503" },
+    ]);
+  });
+
+  it("queues no automation event for an organisation other than the webhook's", async () => {
+    await queueGrowthAutomationEvent(db, {
+      orgId: OTHER,
+      event: "campaign.created",
+      resourceId: randomUUID(),
+      actorId: "user_a",
+      trigger: "manual",
+    });
+    expect(await db.select().from(growthAutomationOutbox)).toEqual([]);
+  });
+
+  it("leaves neither the audit row nor the event when the change is rolled back", async () => {
+    const campaign = await addCampaign();
+    const change = (fail: boolean) =>
+      db.transaction(async (tx) => {
+        await logEventWithExecutor(
+          {
+            orgId: ORG,
+            actorId: "user_a",
+            action: "console.growth.campaign.updated",
+            resourceType: "growth_campaign",
+            resourceId: campaign.id,
+          },
+          tx,
+        );
+        await queueGrowthAutomationEvent(tx, {
+          orgId: ORG,
+          event: "campaign.updated",
+          resourceId: campaign.id,
+          actorId: "user_a",
+          trigger: "manual",
+        });
+        if (fail) throw new Error("change failed");
+      });
+    const audit = () => db.select().from(auditEvents).where(eq(auditEvents.orgId, ORG));
+
+    await expect(change(true)).rejects.toThrow("change failed");
+    expect(await audit()).toEqual([]);
+    expect(await db.select().from(growthAutomationOutbox)).toEqual([]);
+
+    // The same change without the failure writes both.
+    await change(false);
+    expect(await audit()).toHaveLength(1);
+    expect(await db.select().from(growthAutomationOutbox)).toHaveLength(1);
   });
 
   it("keeps snapshots immutable except for the retention an organisation chose", async () => {
