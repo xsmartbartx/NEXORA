@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { chromeConfig } from "@/lib/chrome-config";
 import { siteConfig } from "@/lib/site-config";
 import { getPlansForProduct, type NativeProductId, type PlanTier } from "@nexora/billing/plans";
 import { getProductBySlug, type Product } from "@nexora/registry";
@@ -11,7 +12,7 @@ const nameOf = (slug: string): string => registryProduct(slug).short_name;
 export const metadata: Metadata = {
   title: "Pricing",
   description:
-    "Linegist, CSPM and Gateway are each free to start, with independent Starter, Pro, Business and Scale tiers. Vigilo, CodeReviewer, Prism and AUREX start at $0; NeuraWall plans run from $149 a month to dedicated enterprise deployments. Yearly billing saves up to 20%.",
+    "Linegist, CSPM and Gateway are each free to start, with independent Starter, Pro, Business and Scale tiers. Vigilo, CodeReviewer, OmniFlow, Prism and AUREX start at $0; NeuraWall plans run from $149 a month to dedicated enterprise deployments. Yearly billing saves up to 20%.",
 };
 
 const consoleUrl = process.env.NEXT_PUBLIC_CONSOLE_URL ?? "https://console.onenexora.com";
@@ -34,6 +35,9 @@ function salesCta(product: string, plan: string): Tier["cta"] {
   const subject = encodeURIComponent(product + " " + plan);
   return { label: "Contact sales", href: `mailto:${siteConfig.contactEmail}?subject=${subject}` };
 }
+
+// Signs in with a NEXORA account and opens the organisation's OmniFlow workspace, made on first use.
+const omniflowSignIn = `${chromeConfig.accountUrl}/sso/omniflow`;
 
 const neurawallSales = (plan: string) => salesCta("NeuraWall", plan);
 const aurexSales = (plan: string) => salesCta("AUREX", plan);
@@ -315,6 +319,28 @@ const products: ProductPricing[] = [
       },
     ],
     note: "Plans apply per Prism instance. Buy one in NEXORA Console, then link the instance with an API key from there. Prism 1.24 or later is needed; it sends NEXORA only that key, and Community contacts nobody.",
+  },
+  // OmniFlow's own plan table (billing/catalog.ts in the Omniflow repository) enforces the run
+  // limits, which match the catalogue read here. No feature is held back from a smaller plan.
+  {
+    slug: "omniflow",
+    product: nameOf("omniflow"),
+    summary:
+      "Durable workflows without the cluster: checked before they run, with approvals, rollback and an audit log.",
+    tiers: getPlansForProduct("omniflow").map((plan) => ({
+      name: plan.name,
+      monthlyCents: plan.priceCents.month,
+      yearlyCents: plan.priceCents.year,
+      features: [
+        formatLimit(plan.limits["omniflow.run"], "workflow runs"),
+        ...(plan.id === "free"
+          ? ["Approvals and rollback", "Dry runs, not counted as runs", "Hash-chained audit log"]
+          : ["Every feature in Free"]),
+      ],
+      cta: plan.id === "free" ? { label: "Start free", href: omniflowSignIn } : consoleUpgrade,
+      highlighted: plan.id === ("pro" satisfies PlanTier),
+    })),
+    note: "Plans apply per NEXORA organisation and are sold monthly. Start free with your NEXORA account, then buy a plan in NEXORA Console. At the limit, new runs are refused until the next calendar month or an upgrade; there are no overage charges.",
   },
   // AUREX's plans mirror its own plan table (PLANS in security/plans.py in the Aurex repository)
   // and the prices it shows on aurex.onenexora.com/pricing. Quant and Enterprise are priced by sales.

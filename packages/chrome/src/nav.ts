@@ -134,7 +134,7 @@ export const categoryOrder: ProductCategory[] = ["security", "ai", "developer", 
 /**
  * Product order within a category (design spec §7), by registry slug:
  * Security is Vigilo, NeuraWall, Linegist ("sentinel"), CSPM; AI is the
- * Gateway, then AUREX. Products not listed here follow in registry order.
+ * Gateway, then AUREX; Cloud is Prism, then OmniFlow. Products not listed here follow in registry order.
  */
 export const productOrder: string[] = [
   "vigilo",
@@ -145,6 +145,7 @@ export const productOrder: string[] = [
   "aurex",
   "codereviewer",
   "prism",
+  "omniflow",
 ];
 
 function orderRank(slug: string): number {

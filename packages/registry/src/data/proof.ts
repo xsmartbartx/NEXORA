@@ -192,7 +192,7 @@ export const productProofs: ProductProof[] = [
       "The tamper-evident event log verified in 60 of 60 runs. 909 automated tests pass.",
     ],
     limits:
-      "The outside world is a simulated API that dedupes by idempotency key, and both orchestrators run in one test process over one in-memory database; this is not a load test or a test against real external systems. A downstream system that ignores idempotency keys would see the re-sent call twice. OmniFlow is in early access.",
+      "The outside world is a simulated API that dedupes by idempotency key, and both orchestrators run in one test process over one in-memory database; this is not a load test or a test against real external systems. A downstream system that ignores idempotency keys would see the re-sent call twice. OmniFlow is in beta.",
     method:
       "60 workflows of 2 to 6 effectful steps drawn from a fixed seed; in 33 the orchestrator is killed while a step or compensation is in flight, without cleanup, and a fresh one recovers the run.",
     tests: { passed: 909, skipped: 0, failed: 0 },

@@ -12,8 +12,8 @@ import {
 import { RegistryText } from "@/components/registry-text";
 
 /**
- * Registry records that are not public (Labs-stage products such as
- * OmniFlow), linked from /labs. Every public product has its page at
+ * Registry records that are not public (Labs-stage products; there are none
+ * today), linked from /labs. Every public product has its page at
  * /<path> instead, and /products/<slug> redirects there (next.config.ts).
  */
 export const dynamicParams = false;

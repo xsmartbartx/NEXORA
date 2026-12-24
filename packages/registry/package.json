@@ -5,7 +5,8 @@
   "description": "NEXORA Product Registry: entity types and the query layer every surface reads through.",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

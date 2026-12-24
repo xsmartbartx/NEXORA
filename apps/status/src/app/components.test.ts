@@ -1,6 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { getAllProducts, getPublicProducts } from "@nexora/registry";
+import { hiddenSlugs } from "@nexora/registry/testing";
 import { components } from "./components";
+
+// Adds made-up alpha and internal records, so there is always something that must stay hidden.
+vi.mock("../../../../packages/registry/src/data/products", async (importOriginal) =>
+  (await import("@nexora/registry/testing")).withHiddenProducts(await importOriginal()),
+);
 
 const products = components.filter((component) => component.category === "products");
 
@@ -19,7 +25,7 @@ describe("status components", () => {
     const hidden = getAllProducts().filter(
       (p) => p.visibility !== "public" || (p.lifecycle !== "beta" && p.lifecycle !== "production"),
     );
-    expect(hidden.map((p) => p.slug)).toContain("omniflow");
+    expect(hidden.map((p) => p.slug)).toEqual(expect.arrayContaining(hiddenSlugs));
     for (const product of hidden) {
       expect(products.map((component) => component.name)).not.toContain(product.short_name);
       if (product.health_source) {
@@ -33,6 +39,7 @@ describe("status components", () => {
   it("probes each product at its registry health source", () => {
     const byName = new Map(products.map((component) => [component.name, component.checkUrl]));
     expect(byName.get("CSPM")).toBe("https://api.cspm.onenexora.com/api/healthz");
+    expect(byName.get("OmniFlow")).toBe("https://omniflow.onenexora.com/healthz");
     // Vigilo's site and API are separate apps, so both stay probed, as before.
     expect(byName.get("Vigilo")).toBe("https://vigilo.onenexora.com");
     expect(byName.get("Vigilo API")).toBe("https://vigilo-api.onenexora.com/healthz");

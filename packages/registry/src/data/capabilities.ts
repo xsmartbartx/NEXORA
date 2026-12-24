@@ -200,4 +200,32 @@ export const productCapabilities: ProductCapability[] = [
     description: "Traces how a rate or currency move reaches sectors, companies and holdings.",
     order: 4,
   },
+
+  {
+    product: "omniflow",
+    label: "Checked before it runs",
+    description:
+      "A manifest with unknown steps, bad references or missing idempotency keys is refused first.",
+    order: 1,
+  },
+  {
+    product: "omniflow",
+    label: "Effects that happen once",
+    description:
+      "Effectful steps carry an idempotency key, so a retry or a crash does not repeat them.",
+    order: 2,
+  },
+  {
+    product: "omniflow",
+    label: "Approvals and rollback",
+    description:
+      "A step can wait for a person; a failed run undoes its completed steps in reverse order.",
+    order: 3,
+  },
+  {
+    product: "omniflow",
+    label: "Hash-chained audit log",
+    description: "Every attempt, retry and approval is recorded, and the log can be verified.",
+    order: 4,
+  },
 ];
