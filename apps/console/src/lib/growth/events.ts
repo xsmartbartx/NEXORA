@@ -132,6 +132,15 @@ async function eventData(orgId: string, event: string, resourceId: string | null
   return lead ?? null;
 }
 
+/**
+ * The time as a run goes on, counted from the `now` it was given. A batch of slow
+ * posts can take many minutes, and each claim's retry delay starts at that claim.
+ */
+function runClock(now: Date): () => Date {
+  const start = performance.now();
+  return () => new Date(now.getTime() + (performance.now() - start));
+}
+
 /** Posts one event. Null when the receiver took it, otherwise the error code to keep. */
 async function postEvent(
   webhook: GrowthWebhook,
@@ -175,31 +184,34 @@ export async function sendDueEvents(
   const webhook = growthWebhook();
   if (!webhook) return summary;
 
+  const clock = runClock(now);
   // "running" with its time come is a run whose process died before the answer.
-  const due = and(
-    eq(growthWorkflowRuns.orgId, webhook.orgId),
-    inArray(growthWorkflowRuns.status, ["queued", "running", "failed"]),
-    lte(growthWorkflowRuns.availableAt, now),
-    lt(growthWorkflowRuns.attemptCount, growthWorkflowRuns.maxAttempts),
-  );
+  const dueAt = (time: Date) =>
+    and(
+      eq(growthWorkflowRuns.orgId, webhook.orgId),
+      inArray(growthWorkflowRuns.status, ["queued", "running", "failed"]),
+      lte(growthWorkflowRuns.availableAt, time),
+      lt(growthWorkflowRuns.attemptCount, growthWorkflowRuns.maxAttempts),
+    );
   const queued = await db
     .select({ id: growthWorkflowRuns.id })
     .from(growthWorkflowRuns)
-    .where(due)
+    .where(dueAt(now))
     .orderBy(asc(growthWorkflowRuns.createdAt))
     .limit(BATCH);
 
   for (const { id } of queued) {
+    const claimedAt = clock();
     const [run] = await db
       .update(growthWorkflowRuns)
       .set({
         status: "running",
         attemptCount: sql`${growthWorkflowRuns.attemptCount} + 1`,
-        availableAt: sql`${now.toISOString()}::timestamptz + interval '10 minutes' * power(2, ${growthWorkflowRuns.attemptCount})`,
-        startedAt: now,
-        updatedAt: now,
+        availableAt: sql`${claimedAt.toISOString()}::timestamptz + interval '10 minutes' * power(2, ${growthWorkflowRuns.attemptCount})`,
+        startedAt: claimedAt,
+        updatedAt: claimedAt,
       })
-      .where(and(eq(growthWorkflowRuns.id, id), due))
+      .where(and(eq(growthWorkflowRuns.id, id), dueAt(claimedAt)))
       .returning();
     if (!run) continue; // Another process took it.
 
@@ -399,33 +411,37 @@ export async function sendDueGrowthAutomationEvents(
       ),
     );
 
-  const due = and(
-    eq(growthAutomationOutbox.orgId, webhook.orgId),
-    inArray(growthAutomationOutbox.status, ["queued", "running", "failed"]),
-    lte(growthAutomationOutbox.availableAt, now),
-    lt(growthAutomationOutbox.attemptCount, growthAutomationOutbox.maxAttempts),
-  );
+  const clock = runClock(now);
+  const dueAt = (time: Date) =>
+    and(
+      eq(growthAutomationOutbox.orgId, webhook.orgId),
+      inArray(growthAutomationOutbox.status, ["queued", "running", "failed"]),
+      lte(growthAutomationOutbox.availableAt, time),
+      lt(growthAutomationOutbox.attemptCount, growthAutomationOutbox.maxAttempts),
+    );
   const queued = await db
     .select({ id: growthAutomationOutbox.id })
     .from(growthAutomationOutbox)
-    .where(due)
+    .where(dueAt(now))
     .orderBy(asc(growthAutomationOutbox.createdAt))
     .limit(BATCH);
 
   for (const { id } of queued) {
+    const claimedAt = clock();
     const [run] = await db
       .update(growthAutomationOutbox)
       .set({
         status: "running",
         attemptCount: sql`${growthAutomationOutbox.attemptCount} + 1`,
-        availableAt: sql`${now.toISOString()}::timestamptz + interval '10 minutes' * power(2, ${growthAutomationOutbox.attemptCount})`,
-        startedAt: now,
-        updatedAt: now,
+        availableAt: sql`${claimedAt.toISOString()}::timestamptz + interval '10 minutes' * power(2, ${growthAutomationOutbox.attemptCount})`,
+        startedAt: claimedAt,
+        updatedAt: claimedAt,
       })
-      .where(and(eq(growthAutomationOutbox.id, id), due))
+      .where(and(eq(growthAutomationOutbox.id, id), dueAt(claimedAt)))
       .returning();
     if (!run) continue;
 
+    // Only while this attempt still holds the row: a late result must not overwrite a newer one.
     const finish = (
       status: "succeeded" | "failed" | "cancelled" | "dead_letter",
       errorCode: string | null,
@@ -438,7 +454,13 @@ export async function sendDueGrowthAutomationEvents(
           updatedAt: new Date(),
           finishedAt: status === "failed" ? null : new Date(),
         })
-        .where(eq(growthAutomationOutbox.id, run.id));
+        .where(
+          and(
+            eq(growthAutomationOutbox.id, run.id),
+            eq(growthAutomationOutbox.status, "running"),
+            eq(growthAutomationOutbox.attemptCount, run.attemptCount),
+          ),
+        );
 
     let errorCode: string | null;
     try {

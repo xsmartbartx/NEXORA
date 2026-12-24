@@ -185,7 +185,14 @@ export async function requestGrowthApproval(contentVersionId: string) {
 
     const [approval] = await tx
       .insert(growthApprovals)
-      .values({ orgId, contentVersionId, requestedBy: userId })
+      .values({
+        orgId,
+        contentVersionId,
+        requestedBy: userId,
+        // now() is when the transaction began, before it waited for the lock. The newest request
+        // must have the newest time.
+        requestedAt: sql`clock_timestamp()`,
+      })
       .returning({ id: growthApprovals.id });
 
     if (!approval) throw new Error("Approval request could not be created");
