@@ -132,6 +132,37 @@ async function eventData(orgId: string, event: string, resourceId: string | null
   return lead ?? null;
 }
 
+/** Posts one event. Null when the receiver took it, otherwise the error code to keep. */
+async function postEvent(
+  webhook: GrowthWebhook,
+  run: { id: string; orgId: string; createdAt: Date },
+  event: string,
+  data: unknown,
+  fetchImpl: typeof fetch,
+): Promise<string | null> {
+  try {
+    const response = await fetchImpl(webhook.url, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${webhook.token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        id: run.id,
+        event,
+        occurredAt: run.createdAt,
+        organizationId: run.orgId,
+        data,
+      }),
+      redirect: "error",
+      signal: AbortSignal.timeout(15_000),
+    });
+    return response.ok ? null : `http_${response.status}`;
+  } catch {
+    return "network";
+  }
+}
+
 /**
  * Sends the queued events. A receiver may see one twice (it answered, but the
  * answer was lost), so each carries an id that stays the same across attempts.
@@ -184,35 +215,19 @@ export async function sendDueEvents(
         .where(eq(growthWorkflowRuns.id, run.id));
 
     const event = run.workflowKey.slice(KEY_PREFIX.length);
-    let errorCode: string;
+    let errorCode: string | null;
     try {
       const data = await eventData(run.orgId, event, run.resourceId);
       if (!data) {
         await finish("cancelled", "resource_deleted");
         continue;
       }
-      const response = await fetchImpl(webhook.url, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${webhook.token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          id: run.id,
-          event,
-          occurredAt: run.createdAt,
-          organizationId: run.orgId,
-          data,
-        }),
-        redirect: "error",
-        signal: AbortSignal.timeout(15_000),
-      });
-      if (response.ok) {
+      errorCode = await postEvent(webhook, run, event, data, fetchImpl);
+      if (errorCode === null) {
         await finish("succeeded", null);
         summary.done += 1;
         continue;
       }
-      errorCode = `http_${response.status}`;
     } catch {
       errorCode = "network";
     }
@@ -425,6 +440,7 @@ export async function sendDueGrowthAutomationEvents(
         })
         .where(eq(growthAutomationOutbox.id, run.id));
 
+    let errorCode: string | null;
     try {
       const data = await automationEventData(
         run.orgId,
@@ -435,36 +451,18 @@ export async function sendDueGrowthAutomationEvents(
         await finish("cancelled", "resource_not_eligible");
         continue;
       }
-      const response = await fetchImpl(webhook.url, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${webhook.token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          id: run.id,
-          event: run.event,
-          occurredAt: run.createdAt,
-          organizationId: run.orgId,
-          data,
-        }),
-        redirect: "error",
-        signal: AbortSignal.timeout(15_000),
-      });
-      if (response.ok) {
+      errorCode = await postEvent(webhook, run, run.event, data, fetchImpl);
+      if (errorCode === null) {
         await finish("succeeded", null);
         summary.done += 1;
         continue;
       }
-      const code = `http_${response.status}`;
-      summary.failed += 1;
-      await finish(run.attemptCount >= run.maxAttempts ? "dead_letter" : "failed", code);
     } catch (error) {
-      const code =
+      errorCode =
         error instanceof UnsupportedGrowthAutomationEvent ? "unsupported_event" : "network";
-      summary.failed += 1;
-      await finish(run.attemptCount >= run.maxAttempts ? "dead_letter" : "failed", code);
     }
+    summary.failed += 1;
+    await finish(run.attemptCount >= run.maxAttempts ? "dead_letter" : "failed", errorCode);
   }
   return summary;
 }

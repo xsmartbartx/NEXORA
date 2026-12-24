@@ -240,7 +240,7 @@ export async function reviewGrowthApproval(
   if (typeof reviewNote !== "string") throw new Error("Review note must be text");
   if (!isUuid(approvalId)) throw new Error("Approval id is invalid");
 
-  const reviewed = await db.transaction(async (tx) => {
+  await db.transaction(async (tx) => {
     const [approvalRef] = await tx
       .select({
         id: growthApprovals.id,
