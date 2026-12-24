@@ -572,6 +572,66 @@ export const growthWorkflowRuns = pgTable(
   ],
 );
 
+/**
+ * Version-isolated automation outbox. Kept separate from legacy workflow runs so an
+ * older Console worker cannot claim and discard event types it does not understand.
+ */
+export const growthAutomationOutbox = pgTable(
+  "growth_automation_outbox",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: text("org_id").notNull(),
+    event: text("event").notNull(),
+    resourceType: text("resource_type").notNull(),
+    resourceId: uuid("resource_id").notNull(),
+    actorId: text("actor_id").notNull(),
+    triggerType: text("trigger_type").notNull(),
+    status: text("status").notNull().default("queued"),
+    idempotencyKey: text("idempotency_key").notNull(),
+    attemptCount: integer("attempt_count").notNull().default(0),
+    maxAttempts: integer("max_attempts").notNull().default(5),
+    availableAt: timestamp("available_at", { withTimezone: true }).notNull().defaultNow(),
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    errorCode: text("error_code"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("growth_automation_outbox_org_idempotency_idx").on(
+      table.orgId,
+      table.idempotencyKey,
+    ),
+    index("growth_automation_outbox_org_status_available_idx").on(
+      table.orgId,
+      table.status,
+      table.availableAt,
+    ),
+    check(
+      "growth_automation_outbox_event_chk",
+      sql`${table.event} in ('campaign.created', 'campaign.updated', 'campaign.status_changed', 'content.approval_requested', 'content.approved')`,
+    ),
+    check(
+      "growth_automation_outbox_resource_chk",
+      sql`${table.resourceType} in ('growth_campaign', 'growth_approval')`,
+    ),
+    check(
+      "growth_automation_outbox_status_chk",
+      sql`${table.status} in ('queued', 'running', 'succeeded', 'failed', 'cancelled', 'dead_letter')`,
+    ),
+    check(
+      "growth_automation_outbox_trigger_chk",
+      sql`${table.triggerType} in ('manual', 'approval')`,
+    ),
+    check(
+      "growth_automation_outbox_attempts_chk",
+      sql`${table.attemptCount} >= 0 and ${table.maxAttempts} between 1 and 10 and ${table.attemptCount} <= ${table.maxAttempts}`,
+    ),
+  ],
+);
+
+export type GrowthAutomationOutbox = typeof growthAutomationOutbox.$inferSelect;
+export type NewGrowthAutomationOutbox = typeof growthAutomationOutbox.$inferInsert;
 export type GrowthIntegration = typeof growthIntegrations.$inferSelect;
 export type NewGrowthIntegration = typeof growthIntegrations.$inferInsert;
 export type GrowthWorkflowRun = typeof growthWorkflowRuns.$inferSelect;

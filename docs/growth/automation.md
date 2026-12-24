@@ -40,11 +40,12 @@ One organisation's leads and reports can go to one webhook. Set all three values
 | `GROWTH_WEBHOOK_TOKEN`  | A random value: `openssl rand -hex 32`                                                                      |
 | `GROWTH_WEBHOOK_ORG_ID` | The Clerk organisation (`org_…`) whose events are sent. Other organisations' data never goes to the webhook |
 
-For HubSpot there is a ready workflow, see below. For another CRM, in n8n: add a **Webhook** node
-(POST), set _Authentication_ to _Header Auth_ with the name `Authorization` and the value
-`Bearer <GROWTH_WEBHOOK_TOKEN>`, and after it the CRM's node (Pipedrive, Salesforce…) with "create or
-update contact", matched by email. Publish the workflow, then use **Growth → Integrations → Send test
-event** and check that it says Delivered.
+For HubSpot there is a ready workflow for lead events, see below. Campaign and approval events go to the
+same webhook for later automation; the HubSpot workflow ignores them and publishes no content. For
+another CRM, in n8n: add a **Webhook** node (POST), set _Authentication_ to _Header Auth_ with the name
+`Authorization` and the value `Bearer <GROWTH_WEBHOOK_TOKEN>`, and after it the CRM's node (Pipedrive,
+Salesforce…) with "create or update contact", matched by email. Publish the workflow, then use **Growth →
+Integrations → Send test event** and check that it says Delivered.
 
 ```json
 {
@@ -57,11 +58,22 @@ event** and check that it says Delivered.
 ```
 
 Events are `lead.created`, `lead.updated` (stage, details or consent), `lead.deleted`,
-`report.created` and `test`. `data` is the record as it is when sent. A deleted lead has only its
-`id` left, so store that id with the contact in the CRM and delete the contact when the event comes.
+`report.created`, `campaign.created`, `campaign.updated`, `campaign.status_changed`,
+`content.approval_requested`, `content.approved` and `test`. `data` is the record as it is when sent.
+A deleted lead has only its `id` left, so store that id with the contact in the CRM and delete the
+contact when the event comes. Campaign events carry the campaign's details without landing URLs.
+Approval events carry the approval id, the exact content version id, title, channel and who requested
+and reviewed it, never the draft body; only the newest approval of the current version is sent.
+
 The same `id` can arrive twice if an answer was lost, so match on it or on the email. An event is
-tried five times over about two and a half hours, then waits for **Send again**.
-`growth_workflow_runs` has each event's status, without contact details.
+tried five times over about two and a half hours, then waits for **Send again**. The Grafana alert
+"Growth events not sent" fires when an event was given up on, or has been due for over 30 minutes.
+
+`growth_workflow_runs` has the status of lead and report events, `growth_automation_outbox` that of
+campaign and approval events, both without contact details or content. The second table is separate so
+that an older Console worker cannot claim event types it does not know and discard them. When it is
+introduced (migration 0024), deploy `api` and `console` together, `api` first: `api` deletes the data of
+a closed organisation, and an older one would leave its rows in this table.
 
 A workflow must not email a lead unless `consentStatus` is `granted` or `not_required`.
 

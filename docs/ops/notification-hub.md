@@ -92,9 +92,10 @@ These change production and need a person.
    only at start). `deploy.sh nexora grafana` is not enough when only the provisioning files
    changed, because Compose then leaves the running container alone; in
    `/opt/nexora/infrastructure/docker` run
-   `sudo docker compose --env-file .env.prod -f docker-compose.prod.yml restart grafana`. Then
-   confirm the rules loaded, for example `grafana_alerting_schedule_alert_rules` is 9 in
-   Grafana's `/metrics`.
+   `sudo docker compose --env-file .env.prod -f docker-compose.prod.yml restart postgres-exporter grafana`.
+   The exporter reads its queries only at start too, and one of them needs the table from migration
+   0024, so apply that first. Then confirm the rules loaded, for example
+   `grafana_alerting_schedule_alert_rules` is 10 in Grafana's `/metrics`.
 5. Restart Prometheus to pick up the new `grafana` scrape job (it was not scraped before).
 6. Install the schedule on the host, every 5 minutes, as the deploy user:
 

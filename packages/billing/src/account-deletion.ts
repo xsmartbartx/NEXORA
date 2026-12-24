@@ -5,6 +5,7 @@ import {
   auditEvents,
   db,
   growthApprovals,
+  growthAutomationOutbox,
   growthCampaigns,
   growthContentItems,
   growthContentVersions,
@@ -59,6 +60,9 @@ export const ORGANIZATION_TABLES = [
   growthCustomerPersonas,
   growthCustomerSegments,
   growthProductProfiles,
+  // Last, though it has no foreign keys: a campaign or approval change that is still running holds its
+  // row, so the deletes above wait for it, and this one then also removes the event it queued.
+  growthAutomationOutbox,
 ] as const;
 
 /**

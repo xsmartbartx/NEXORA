@@ -38,7 +38,7 @@ function sourceFiles(dir: string): string[] {
 const ruleCount = (rules.match(/^ {6}- uid: /gm) ?? []).length;
 
 describe("growth report monitoring", () => {
-  it("exports the six report metrics the alerts and docs describe", () => {
+  it("exports the report and automation metrics the alerts and docs describe", () => {
     expect(exportedMetrics()).toEqual([
       "nexora_growth_reports_created_1h",
       "nexora_growth_reports_failed_1h",
@@ -46,6 +46,8 @@ describe("growth report monitoring", () => {
       "nexora_growth_reports_export_failed_1h",
       "nexora_growth_reports_generation_max_ms_1h",
       "nexora_growth_reports_export_max_ms_1h",
+      "nexora_growth_automation_dead_letters",
+      "nexora_growth_automation_oldest_due_age_seconds",
     ]);
   });
 
@@ -74,12 +76,22 @@ describe("growth report monitoring", () => {
   });
 
   it("gives every column a value, so a quiet hour is 0 and not missing data", () => {
-    const select = queries.slice(
-      queries.indexOf("SELECT") + "SELECT".length,
-      queries.indexOf("FROM audit_events"),
+    const selects = [...queries.matchAll(/^ {4}SELECT\n([\s\S]*?)^ {4}FROM /gm)];
+    const columns = selects.flatMap(([, select]) =>
+      select!.split(/,\n/).map((column) => column.trim()),
     );
-    const columns = select.split(/,\n/).map((column) => column.trim());
+    expect(columns).toHaveLength(exportedMetrics().length);
     for (const column of columns) expect(column).toMatch(/^(count\(\*\)|coalesce\()/);
+  });
+
+  it("alerts on automation events given up on, or due for over 30 minutes, in either table", () => {
+    const query = queries.slice(queries.indexOf("\nnexora_growth_automation:"));
+    expect(query).toContain("FROM growth_workflow_runs");
+    expect(query).toContain("FROM growth_automation_outbox");
+    const rule = rules.slice(rules.indexOf("- uid: growth-automation-undelivered"));
+    expect(rule).toContain(
+      "expr: sum(nexora_growth_automation_dead_letters) + clamp_min(max(nexora_growth_automation_oldest_due_age_seconds) - 1800, 0)",
+    );
   });
 
   it("is mounted into postgres-exporter with the query-path flag", () => {
@@ -94,7 +106,19 @@ describe("growth report monitoring", () => {
   });
 
   it("keeps the documented alert rule counts in step with rules.yaml", () => {
-    const words = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+    const words = [
+      "zero",
+      "one",
+      "two",
+      "three",
+      "four",
+      "five",
+      "six",
+      "seven",
+      "eight",
+      "nine",
+      "ten",
+    ];
     const word = words[ruleCount] ?? String(ruleCount);
     const readme = read("infrastructure/docker/README.md");
     expect(readme).toContain(`${word[0]!.toUpperCase()}${word.slice(1)} rules (\``);

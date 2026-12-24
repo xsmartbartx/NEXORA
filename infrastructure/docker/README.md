@@ -215,6 +215,12 @@ mounted files changed. Grafana also keeps provisioned rules that are later remov
 `rules.yaml`, so taking these two out again needs a `deleteRules` entry for their uids
 (`growth-report-failures`, `growth-report-slow`) in that file before the restart.
 
+**Growth automation events** (`docs/growth/automation.md`): the same file exports
+`nexora_growth_automation_dead_letters` and `nexora_growth_automation_oldest_due_age_seconds` for the
+"Growth events not sent" rule. The query reads `growth_automation_outbox`, so apply migration 0024
+before the exporter loads it. A running exporter does not reload the file either: restart
+`postgres-exporter` together with Grafana.
+
 **Most important Redis metric**: cache hit ratio
 (`redis_keyspace_hits_total` / `(redis_keyspace_hits_total +
 redis_keyspace_misses_total)`) — not provided as a single number by the
@@ -228,7 +234,7 @@ content caching effectiveness.
 
 ## Alerting
 
-Nine rules (`monitoring/grafana-provisioning/alerting/rules.yaml`), all
+Ten rules (`monitoring/grafana-provisioning/alerting/rules.yaml`), all
 routed to one email contact point
 (`monitoring/grafana-provisioning/alerting/contact-points.yaml`) — both
 auto-provisioned, no manual rule-building in the UI:
@@ -244,6 +250,7 @@ auto-provisioned, no manual rule-building in the UI:
 | OOM killer ran          | any OOM kill in last 10m                                             | 0s    |
 | Growth reports failing  | a report generation or export failed in the last hour                | 0s    |
 | Growth reports slow     | a report took > 10 s to generate or > 5 s to export in the last hour | 0s    |
+| Growth events not sent  | an event was given up on, or has been due for over 30 min            | 0s    |
 
 Every rule sets `noDataState`/`execErrState` to `Alerting`, not Grafana's
 default `NoData`/`Error` — an exporter that stops reporting entirely

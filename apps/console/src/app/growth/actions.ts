@@ -19,6 +19,7 @@ import {
 import { logEvent, logEventWithExecutor } from "@nexora/telemetry";
 import { getProductBySlug } from "@nexora/registry";
 import { leadAttribution } from "@/lib/growth/attribution";
+import { queueGrowthAutomationEvent } from "@/lib/growth/events";
 import {
   type ContentSourceRef,
   isTruncated,
@@ -184,7 +185,14 @@ export async function requestGrowthApproval(contentVersionId: string) {
 
     const [approval] = await tx
       .insert(growthApprovals)
-      .values({ orgId, contentVersionId, requestedBy: userId })
+      .values({
+        orgId,
+        contentVersionId,
+        requestedBy: userId,
+        // now() is when the transaction began, before it waited for the lock. The newest request
+        // must have the newest time.
+        requestedAt: sql`clock_timestamp()`,
+      })
       .returning({ id: growthApprovals.id });
 
     if (!approval) throw new Error("Approval request could not be created");
@@ -199,16 +207,26 @@ export async function requestGrowthApproval(contentVersionId: string) {
         ),
       );
 
-    return { approvalId: approval.id, contentVersionId };
-  });
+    await logEventWithExecutor(
+      {
+        orgId,
+        actorId: userId,
+        action: "console.growth.approval.requested",
+        resourceType: "growth_approval",
+        resourceId: approval.id,
+        metadata: { contentVersionId },
+      },
+      tx,
+    );
+    await queueGrowthAutomationEvent(tx, {
+      orgId,
+      event: "content.approval_requested",
+      resourceId: approval.id,
+      actorId: userId,
+      trigger: "approval",
+    });
 
-  await logEvent({
-    orgId,
-    actorId: userId,
-    action: "console.growth.approval.requested",
-    resourceType: "growth_approval",
-    resourceId: result.approvalId,
-    metadata: { contentVersionId: result.contentVersionId },
+    return { approvalId: approval.id, contentVersionId };
   });
 
   revalidatePath("/growth");
@@ -229,7 +247,7 @@ export async function reviewGrowthApproval(
   if (typeof reviewNote !== "string") throw new Error("Review note must be text");
   if (!isUuid(approvalId)) throw new Error("Approval id is invalid");
 
-  const reviewed = await db.transaction(async (tx) => {
+  await db.transaction(async (tx) => {
     const [approvalRef] = await tx
       .select({
         id: growthApprovals.id,
@@ -314,19 +332,26 @@ export async function reviewGrowthApproval(
         ),
       );
 
-    return {
-      approvalId: updated.id,
-      contentVersionId: approvalRef.contentVersionId,
-    };
-  });
-
-  await logEvent({
-    orgId,
-    actorId: userId,
-    action: `console.growth.approval.${decision}`,
-    resourceType: "growth_approval",
-    resourceId: reviewed.approvalId,
-    metadata: { contentVersionId: reviewed.contentVersionId },
+    await logEventWithExecutor(
+      {
+        orgId,
+        actorId: userId,
+        action: `console.growth.approval.${decision}`,
+        resourceType: "growth_approval",
+        resourceId: updated.id,
+        metadata: { contentVersionId: approvalRef.contentVersionId },
+      },
+      tx,
+    );
+    if (decision === "approved") {
+      await queueGrowthAutomationEvent(tx, {
+        orgId,
+        event: "content.approved",
+        resourceId: updated.id,
+        actorId: userId,
+        trigger: "approval",
+      });
+    }
   });
 
   revalidatePath("/growth");
