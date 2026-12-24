@@ -76,7 +76,7 @@ const published = new Set(["beta", "production"]);
 /**
  * Products come from the registry (§5.4, §8.8): every public product in
  * `beta` or `production` that declares a `health_source`, in registry order,
- * probed at that health source. Alpha and internal records (OmniFlow today)
+ * probed at that health source. Alpha and internal records
  * stay off this public page until they launch, and a product with no health
  * source is not listed until it declares one.
  */

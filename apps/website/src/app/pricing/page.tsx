@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { chromeConfig } from "@/lib/chrome-config";
 import { siteConfig } from "@/lib/site-config";
 import { getPlansForProduct, type NativeProductId, type PlanTier } from "@nexora/billing/plans";
 import { getProductBySlug, type Product } from "@nexora/registry";
@@ -11,7 +12,7 @@ const nameOf = (slug: string): string => registryProduct(slug).short_name;
 export const metadata: Metadata = {
   title: "Pricing",
   description:
-    "Linegist, CSPM and Gateway are each free to start, with independent Starter, Pro, Business and Scale tiers. Vigilo, CodeReviewer, Prism and AUREX start at $0; NeuraWall plans run from $149 a month to dedicated enterprise deployments. Yearly billing saves up to 20%.",
+    "Linegist, CSPM and Gateway are each free to start, with independent Starter, Pro, Business and Scale tiers. Vigilo, CodeReviewer, OmniFlow, Prism and AUREX start at $0; NeuraWall plans run from $149 a month to dedicated enterprise deployments. Yearly billing saves up to 20%.",
 };
 
 const consoleUrl = process.env.NEXT_PUBLIC_CONSOLE_URL ?? "https://console.onenexora.com";
@@ -21,12 +22,6 @@ function registryProduct(slug: string): Product {
   const product = getProductBySlug(slug);
   if (!product) throw new Error(`Pricing lists "${slug}", which is not in the product registry`);
   return product;
-}
-
-/** A page inside the product's app, e.g. its billing screen. */
-function appPage(product: Product, page: string): string {
-  const appUrl = product.app_url ?? product.url;
-  return new URL(page, appUrl.endsWith("/") ? appUrl : `${appUrl}/`).href;
 }
 
 const vigilo = registryProduct("vigilo");
@@ -41,9 +36,14 @@ function salesCta(product: string, plan: string): Tier["cta"] {
   return { label: "Contact sales", href: `mailto:${siteConfig.contactEmail}?subject=${subject}` };
 }
 
+// Signs in with a NEXORA account and opens the organisation's OmniFlow workspace, made on first use.
+const omniflowSignIn = `${chromeConfig.accountUrl}/sso/omniflow`;
+
 const neurawallSales = (plan: string) => salesCta("NeuraWall", plan);
-const prismSales = (plan: string) => salesCta("Prism", plan);
 const aurexSales = (plan: string) => salesCta("AUREX", plan);
+
+// Plans are bought in one place, NEXORA Console, whichever product they are for.
+const consoleUpgrade = { label: "Upgrade in Console", href: `${consoleUrl}/billing` };
 
 interface Tier {
   name: string;
@@ -103,13 +103,9 @@ function productTiers(product: NativeProductId): ProductPricing {
       yearlyCents: plan.priceCents.year,
       features: [
         formatLimit(plan.limits[feature], `${nameOf(product)} ${productFeatureUnit[product]}`),
-        ...(plan.id === "business" ? ["Priority support"] : []),
-        ...(plan.id === "scale" ? ["Priority support", "SLA available"] : []),
+        ...(plan.id === "business" || plan.id === "scale" ? ["Priority support"] : []),
       ],
-      cta:
-        plan.id === "free"
-          ? { label: "Start free", href: consoleUrl }
-          : { label: `Upgrade in Console`, href: `${consoleUrl}/billing` },
+      cta: plan.id === "free" ? { label: "Start free", href: consoleUrl } : consoleUpgrade,
       highlighted: plan.id === ("business" satisfies PlanTier),
     })),
   };
@@ -117,8 +113,7 @@ function productTiers(product: NativeProductId): ProductPricing {
 
 // Vigilo has its own richer feature list here, but the same two plans and prices as the
 // catalogue (PLANS.vigilo in @nexora/billing and the Vigilo repo's
-// packages/billing/src/vigilo_billing/plans.py). It can be bought in Vigilo itself
-// (personal accounts) or in Console (organisations, billed with the other products).
+// packages/billing/src/vigilo_billing/plans.py).
 const products: ProductPricing[] = [
   productTiers("sentinel"),
   productTiers("cspm"),
@@ -147,15 +142,15 @@ const products: ProductPricing[] = [
           "API access and shareable reports",
           "White-label reports",
         ],
-        cta: { label: "Upgrade in Vigilo", href: vigilo.app_url ?? vigilo.url },
+        cta: consoleUpgrade,
         highlighted: true,
       },
     ],
-    note: "Organisations can also subscribe in NEXORA Console, billed together with your other NEXORA products.",
+    note: "Plans are bought in NEXORA Console, billed together with your other NEXORA products.",
   },
   // NeuraWall plans mirror the "Pricing" sheet of NeuraWall_financial_marketing_model_2026.xlsx
-  // and NeuraWall's own plan table (neurawall/modules/billing/plans.py), which bills them
-  // through Stripe and enforces node, retention and AI limits. Dedicated is sold by sales.
+  // and NeuraWall's own plan table (neurawall/modules/billing/plans.py), which
+  // enforces node, retention and AI limits. Dedicated is sold by sales.
   // Claude: Community uses the offline advisor, Pro the customer's own Anthropic key, Business
   // and Enterprise a monthly call budget (the number is not published until it is decided).
   {
@@ -187,7 +182,7 @@ const products: ProductPricing[] = [
           "Email support, 2 business days",
           "Self-hosted or managed",
         ],
-        cta: { label: "Upgrade in NeuraWall", href: appPage(neurawall, "billing") },
+        cta: consoleUpgrade,
       },
       {
         name: "Business",
@@ -200,7 +195,7 @@ const products: ProductPricing[] = [
           "Priority support, 1 business day",
           "Managed or self-hosted",
         ],
-        cta: { label: "Upgrade in NeuraWall", href: appPage(neurawall, "billing") },
+        cta: consoleUpgrade,
         highlighted: true,
       },
       {
@@ -211,10 +206,10 @@ const products: ProductPricing[] = [
           "100 enforcement nodes",
           "90-day flow retention",
           "Claude AI included, up to a monthly call budget",
-          "SLA and priority support",
+          "Priority support",
           "Managed or self-hosted",
         ],
-        cta: { label: "Upgrade in NeuraWall", href: appPage(neurawall, "billing") },
+        cta: consoleUpgrade,
       },
       {
         name: "Enterprise Dedicated",
@@ -226,17 +221,16 @@ const products: ProductPricing[] = [
           "Custom node count and retention",
           "Dedicated deployment",
           "Custom AI configuration",
-          "SLA and guided onboarding",
+          "Guided onboarding",
         ],
         cta: neurawallSales("Enterprise Dedicated"),
       },
     ],
-    note: "Organisations can also subscribe in NEXORA Console for an installation linked to the organisation. Professional services — architecture, deployment and training — at $125 per hour.",
+    note: "Buy a plan in NEXORA Console, then link your installation with an API key from there. Professional services — architecture, deployment and training — at $125 per hour.",
   },
   // CodeReviewer's plans mirror its own plan table (src/lib/billing/plans.ts in the
-  // CodeReviewer repository), which bills them through Stripe and enforces the review quota.
-  // A plan is per GitHub account (user or organisation) that installs the app. Its own checkout is
-  // monthly; the yearly prices are Core's (packages/billing/src/plans.ts), sold in Console.
+  // CodeReviewer repository), which enforces the review quota. The prices are Core's
+  // (packages/billing/src/plans.ts). A plan is per GitHub account linked to the organisation.
   {
     slug: "codereviewer",
     product: nameOf("codereviewer"),
@@ -263,7 +257,7 @@ const products: ProductPricing[] = [
           "Request-changes workflow and checks",
           "Up to 150 files a review",
         ],
-        cta: { label: "Upgrade in CodeReviewer", href: codereviewer.app_url ?? codereviewer.url },
+        cta: consoleUpgrade,
         highlighted: true,
       },
       {
@@ -271,13 +265,13 @@ const products: ProductPricing[] = [
         monthlyCents: 14900,
         yearlyCents: 149000,
         features: ["1,000 reviews / month", "Everything in Pro", "Up to 300 files a review"],
-        cta: { label: "Upgrade in CodeReviewer", href: codereviewer.app_url ?? codereviewer.url },
+        cta: consoleUpgrade,
       },
     ],
-    note: "Plans apply per GitHub account that installs CodeReviewer. Organisations can also subscribe in NEXORA Console, billed with their other NEXORA products, for the GitHub accounts they link. Yearly billing is available in NEXORA Console only.",
+    note: "Plans apply per GitHub account that installs CodeReviewer. Buy a plan in NEXORA Console, then link your GitHub account to the organisation in CodeReviewer.",
   },
   // Prism's plans mirror its own plan table (PLANS in server/services/licensing.py in the Prism
-  // repository). A plan is per Prism instance and unlocked with an offline license key.
+  // repository). A plan is per Prism instance, which reads it from Core with an API key.
   {
     slug: "prism",
     product: nameOf("prism"),
@@ -308,7 +302,7 @@ const products: ProductPricing[] = [
           "Embedding and API keys",
           "Your brand on shared pages",
         ],
-        cta: prismSales("Pro"),
+        cta: consoleUpgrade,
         highlighted: true,
       },
       {
@@ -321,10 +315,32 @@ const products: ProductPricing[] = [
           "2 GB uploads",
           "Priority support",
         ],
-        cta: prismSales("Business"),
+        cta: consoleUpgrade,
       },
     ],
-    note: "Plans apply per Prism instance and are unlocked with a license key that verifies offline, so self-hosted installations need no connection to NEXORA.",
+    note: "Plans apply per Prism instance. Buy one in NEXORA Console, then link the instance with an API key from there. Prism 1.24 or later is needed; it sends NEXORA only that key, and Community contacts nobody.",
+  },
+  // OmniFlow's own plan table (billing/catalog.ts in the Omniflow repository) enforces the run
+  // limits, which match the catalogue read here. No feature is held back from a smaller plan.
+  {
+    slug: "omniflow",
+    product: nameOf("omniflow"),
+    summary:
+      "Durable workflows without the cluster: checked before they run, with approvals, rollback and an audit log.",
+    tiers: getPlansForProduct("omniflow").map((plan) => ({
+      name: plan.name,
+      monthlyCents: plan.priceCents.month,
+      yearlyCents: plan.priceCents.year,
+      features: [
+        formatLimit(plan.limits["omniflow.run"], "workflow runs"),
+        ...(plan.id === "free"
+          ? ["Approvals and rollback", "Dry runs, not counted as runs", "Hash-chained audit log"]
+          : ["Every feature in Free"]),
+      ],
+      cta: plan.id === "free" ? { label: "Start free", href: omniflowSignIn } : consoleUpgrade,
+      highlighted: plan.id === ("pro" satisfies PlanTier),
+    })),
+    note: "Plans apply per NEXORA organisation and are sold monthly. Start free with your NEXORA account, then buy a plan in NEXORA Console. At the limit, new runs are refused until the next calendar month or an upgrade; there are no overage charges.",
   },
   // AUREX's plans mirror its own plan table (PLANS in security/plans.py in the Aurex repository)
   // and the prices it shows on aurex.onenexora.com/pricing. Quant and Enterprise are priced by sales.

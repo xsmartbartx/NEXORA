@@ -3,7 +3,8 @@
 # and MinIO evidence volume, NEXORA's Postgres, NeuraWall's Postgres plus its
 # data volume (holds the bundle-signing key every enrolled node trusts),
 # CodeReviewer's Postgres (its pg-boss review queue lives in the same database),
-# Prism's Postgres plus its data volume (the Parquet dataset versions and uploads), and AUREX's Postgres.
+# Prism's Postgres plus its data volume (the Parquet dataset versions and uploads), AUREX's and Gateway's Postgres,
+# and OmniFlow's SQLite database with its stored step outputs.
 # Uses `docker exec` directly rather than `docker compose exec`, so it doesn't
 # depend on any stack's .env being loadable.
 #
@@ -86,6 +87,48 @@ if [[ -n "$aurex_failed" ]]; then
   echo "$(date -u) AUREX SKIPPED: $aurex_failed"
 fi
 
+# Gateway: same handling. Its database holds the customers' gateway keys (hashed), request logs and provider
+# credentials encrypted with CREDENTIAL_ENCRYPTION_KEY, which is only in the stack's env file: without that
+# key a restored dump works, but the stored provider credentials cannot be read.
+gateway_failed=""
+if [[ "$(docker inspect -f '{{.State.Running}}' gateway-postgres-1 2>/dev/null)" == "true" ]]; then
+  docker exec gateway-postgres-1 pg_dump -U postgres -d gateway -Fc > "$work/gateway-postgres.dump" \
+    || gateway_failed="pg_dump of gateway-postgres-1 failed"
+else
+  gateway_failed="gateway-postgres-1 is not running"
+fi
+if [[ -n "$gateway_failed" ]]; then
+  rm -f "$work/gateway-postgres.dump"
+  echo "$(date -u) GATEWAY SKIPPED: $gateway_failed"
+fi
+
+# OmniFlow: same handling. It keeps everything in one SQLite file, which must not be copied while the server
+# writes to it, so its own command takes a consistent snapshot (plus the stored step outputs, if any). It is
+# removed from OmniFlow's volume afterwards. The snapshot does not hold OmniFlow's master key.
+omniflow_failed=""
+if [[ "$(docker inspect -f '{{.State.Running}}' omniflow-omniflow-1 2>/dev/null)" == "true" ]]; then
+  snapshot="/data/backups/platform-$stamp.db"
+  mkdir "$work/omniflow"
+  if ! docker exec omniflow-omniflow-1 omniflow admin backup "$snapshot" >/dev/null; then
+    omniflow_failed="snapshot of omniflow-omniflow-1 failed"
+  elif ! docker cp "omniflow-omniflow-1:$snapshot" "$work/omniflow/omniflow.db" >/dev/null; then
+    omniflow_failed="copying the snapshot out of omniflow-omniflow-1 failed"
+  elif docker exec omniflow-omniflow-1 test -d "$snapshot.artifacts" \
+      && ! docker cp "omniflow-omniflow-1:$snapshot.artifacts" "$work/omniflow/omniflow.db.artifacts" >/dev/null; then
+    omniflow_failed="copying the step outputs out of omniflow-omniflow-1 failed"
+  elif ! tar czf "$work/omniflow-data.tar.gz" -C "$work/omniflow" .; then
+    omniflow_failed="archive of the OmniFlow snapshot failed"
+  fi
+  docker exec omniflow-omniflow-1 rm -rf "$snapshot" "$snapshot.artifacts" \
+    || omniflow_failed="${omniflow_failed:+$omniflow_failed; }removing the snapshot from its volume failed"
+  rm -rf "$work/omniflow"
+else
+  omniflow_failed="omniflow-omniflow-1 is not running"
+fi
+if [[ -n "$omniflow_failed" ]]; then
+  echo "$(date -u) OMNIFLOW INCOMPLETE: $omniflow_failed"
+fi
+
 tar czf "$archive" -C "$work" .
 echo "$(date -u) OK local $archive $(du -h "$archive" | cut -f1)"
 
@@ -102,6 +145,14 @@ if oci os object put --auth instance_principal --bucket-name "$BUCKET" \
   fi
   if [[ -n "$aurex_failed" ]]; then
     echo "$(date -u) FAILED: archive is missing AUREX ($aurex_failed); heartbeat not advanced"
+    exit 1
+  fi
+  if [[ -n "$gateway_failed" ]]; then
+    echo "$(date -u) FAILED: archive is missing Gateway ($gateway_failed); heartbeat not advanced"
+    exit 1
+  fi
+  if [[ -n "$omniflow_failed" ]]; then
+    echo "$(date -u) FAILED: OmniFlow backup problem ($omniflow_failed); heartbeat not advanced"
     exit 1
   fi
   # Only a fully successful run (local + off-site, every product) advances the heartbeat

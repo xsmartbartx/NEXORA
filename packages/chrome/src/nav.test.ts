@@ -1,6 +1,12 @@
-import { getPublicProducts } from "@nexora/registry";
-import { describe, expect, it } from "vitest";
+import { getAllProducts, getPublicProducts } from "@nexora/registry";
+import { hiddenSlugs } from "@nexora/registry/testing";
+import { describe, expect, it, vi } from "vitest";
 import { getNavJson, getNavModel, getSearchIndex } from "./nav";
+
+// Adds made-up alpha and internal records, so there is always something that must stay hidden.
+vi.mock("../../registry/src/data/products", async (importOriginal) =>
+  (await import("@nexora/registry/testing")).withHiddenProducts(await importOriginal()),
+);
 
 const apexConfig = {
   brand: "NEXORA",
@@ -22,7 +28,12 @@ describe("navigation model", () => {
       const expected = !["concept", "alpha", "retired"].includes(product.lifecycle);
       expect(listed.has(product.slug), product.slug).toBe(expected);
     }
-    expect(listed.has("omniflow")).toBe(false);
+    const known = getAllProducts().map((product) => product.slug);
+    for (const slug of hiddenSlugs) {
+      expect(known).toContain(slug);
+      expect(listed.has(slug), slug).toBe(false);
+    }
+    expect(listed.has("omniflow")).toBe(true);
   });
 
   it("groups products by category in the spec's order", () => {
@@ -38,6 +49,11 @@ describe("navigation model", () => {
       slugs.includes(slug),
     );
     expect(slugs.slice(0, expected.length)).toEqual(expected);
+  });
+
+  it("lists Prism, then OmniFlow, under Cloud", () => {
+    const cloud = model.categories.find((category) => category.id === "cloud");
+    expect(cloud?.products.map((product) => product.slug)).toEqual(["prism", "omniflow"]);
   });
 
   it("links each product to its page by path and opens its app in the same site", () => {

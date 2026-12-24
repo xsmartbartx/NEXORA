@@ -4,7 +4,7 @@ import {
   type ComponentCategory,
   type ComponentStatus,
 } from "./components";
-import { incidents, maintenanceWindows } from "./incidents";
+import { formatUtc, incidents, incidentsNote, maintenanceWindows } from "./incidents";
 import { getStatusSnapshot, overallStatus, type ComponentResult } from "./health";
 
 // Probed live on request (with a short shared cache in ./health.ts), never
@@ -115,12 +115,13 @@ export default async function StatusPage() {
                   {incident.updates.map((update) => (
                     <li key={update.at}>
                       <span className="font-medium capitalize">{update.status}</span> ·{" "}
-                      <time dateTime={update.at}>{update.at}</time> — {update.message}
+                      <time dateTime={update.at}>{formatUtc(update.at)}</time> — {update.message}
                     </li>
                   ))}
                 </ul>
               </article>
             ))}
+            <p className="t-muted mt-4">{incidentsNote}</p>
           </div>
         )}
       </section>

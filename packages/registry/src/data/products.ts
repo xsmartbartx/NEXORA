@@ -151,7 +151,7 @@ export const products: Product[] = [
     short_name: "Prism",
     tagline: "Spreadsheet reporting you can trust: files in, versioned datasets and charts out.",
     description:
-      "Prism turns Excel and CSV files into typed, versioned datasets, then charts, dashboards and share links. It detects header rows, number and date formats and column types, asks a person to confirm what it cannot be sure of, and quarantines rows that do not fit instead of silently changing them. A refresh that no longer matches the column contract stops with a clear message rather than producing a wrong number, and every import, publish, share and export lands in a hash-chained audit log. Runs as one container on PostgreSQL or SQLite; sold self-hosted with offline license keys, and hosted here at prism.onenexora.com. Independently built — not yet on Core identity/entitlements, so it's `beta` here (ADR-0016).",
+      "Prism turns Excel and CSV files into typed, versioned datasets, then charts, dashboards and share links. It detects header rows, number and date formats and column types, asks a person to confirm what it cannot be sure of, and quarantines rows that do not fit instead of silently changing them. A refresh that no longer matches the column contract stops with a clear message rather than producing a wrong number, and every import, publish, share and export lands in a hash-chained audit log. Runs as one container on PostgreSQL or SQLite; self-hosted, or hosted here at prism.onenexora.com. A plan covers one instance: it is bought in NEXORA Console, and the instance reads it with an API key.",
     category: "cloud",
     platform_pillar: "cloud",
     lifecycle: "beta",
@@ -187,11 +187,8 @@ export const products: Product[] = [
     icon: "aurex",
     owner: "Platform Team",
   },
-  // OmniFlow's own site says "In development · early access soon" and that NEXORA sign-in
-  // and billing "arrive with the beta"; its app has public sign-up switched off and its
-  // only call to action is "Request early access" (onenexora.com/company#contact). That is
-  // `alpha` (§5.3: no external accounts yet), kept `internal` like every pre-beta record,
-  // so it shows in Labs and Console, and its product page offers the same contact link.
+  // Public sign-up is "Continue with NEXORA" (account.onenexora.com/sso/omniflow); OmniFlow's own
+  // email sign-up stays off. Core sells its plans and tells it which one an organisation has.
   {
     id: "prod_omniflow",
     slug: "omniflow",
@@ -200,15 +197,16 @@ export const products: Product[] = [
     short_name: "OmniFlow",
     tagline: "Durable workflows without the cluster.",
     description:
-      "OmniFlow runs workflows that must happen exactly once: each one is a short manifest, checked before it runs, executed from a single container with one SQLite file, and recorded so every step can be explained. Effectful steps carry an idempotency key, so a retry or a crash does not repeat a charge, an email or a deploy; a step can wait for a person's approval; and it keeps a hash-chained audit log. It does not scale across machines. It is in development with early access by request: there is no public sign-up yet and prices are still to be announced. Independently built and hosted with its own accounts — not yet on Core identity/entitlements.",
+      "OmniFlow runs workflows that must happen exactly once: each one is a short manifest, checked before it runs, executed from a single container with one SQLite file, and recorded so every step can be explained. Effectful steps carry an idempotency key, so a retry or a crash does not repeat a charge, an email or a deploy; a step can wait for a person's approval; and it keeps a hash-chained audit log. It runs on one machine and does not scale across several. Sign in with a NEXORA account and your organisation gets a workspace of its own. Plans are bought in NEXORA Console, while run limits stay enforced in OmniFlow itself, so it's `beta` here.",
     category: "cloud",
     platform_pillar: "cloud",
-    lifecycle: "alpha",
-    visibility: "internal",
-    featured: false,
+    lifecycle: "beta",
+    visibility: "public",
+    featured: true,
     url: "https://www.omniflow.onenexora.com",
     app_url: "https://omniflow.onenexora.com",
-    pricing_url: "https://www.omniflow.onenexora.com/pricing.html",
+    docs_url: "https://github.com/xsmartbartx/Omniflow/blob/main/docs/workflow-authoring.md",
+    pricing_url: "https://onenexora.com/pricing",
     health_source: "https://omniflow.onenexora.com/healthz",
     icon: "omniflow",
     owner: "Platform Team",

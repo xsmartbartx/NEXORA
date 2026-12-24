@@ -24,6 +24,11 @@ if [[ "$(id -u)" -eq 0 ]]; then
   exec sudo -u opc -- "$0" "$@"
 fi
 
+# Files that `git pull` creates must stay readable by everyone. Under a caller's umask 077 they come
+# out as 600, are copied into the image that way, and an app that runs as another user cannot start
+# (OmniFlow was down from 12:32 to 16:53 UTC on 2026-12-23).
+umask 022
+
 project="${1:?usage: deploy.sh nexora|vigilo|neurawall|gateway|codereviewer|linegist|omniflow|prism|aurex|edge [service...]}"
 shift
 

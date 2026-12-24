@@ -6,6 +6,7 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  utimesSync,
   writeFileSync,
 } from "node:fs";
 import os from "node:os";
@@ -34,6 +35,8 @@ type HostOpts = {
   addressedTo?: string;
   /** gpg writes the plaintext instead of ciphertext */
   plaintextOut?: boolean;
+  /** configure OFFSITE_REMOTE_2: "ok" works, "down" points at a folder that does not exist */
+  second?: "ok" | "down";
 };
 
 // A throwaway host: fake gpg and rclone on PATH that record how they were called, a fake
@@ -44,6 +47,9 @@ function host(opts: HostOpts = {}) {
   const remote = path.join(root, "remote");
   const archives = path.join(root, "archives");
   const linegist = path.join(root, "linegist-backups");
+  const cspm = path.join(root, "cspm-backups");
+  const remote2 = path.join(root, "remote2");
+  if (opts.second === "ok") mkdirSync(remote2);
   for (const dir of [bin, remote, archives]) mkdirSync(dir, { recursive: true });
   const calls = path.join(root, "calls.log");
 
@@ -97,7 +103,8 @@ esac
   if (opts.config !== null) {
     writeFileSync(
       config,
-      opts.config ?? `OFFSITE_GPG_RECIPIENT=backup@example.test\nOFFSITE_REMOTE=remote:${remote}\n`,
+      opts.config ??
+        `OFFSITE_GPG_RECIPIENT=backup@example.test\nOFFSITE_REMOTE=remote:${remote}\n${opts.second ? `OFFSITE_REMOTE_2=remote:${remote2}\n` : ""}`,
     );
     chmodSync(config, opts.configMode ?? 0o600);
   }
@@ -116,10 +123,11 @@ esac
         OFFSITE_STATE: state,
         OFFSITE_HEARTBEAT: heartbeat,
         OFFSITE_LINEGIST_BACKUPS: linegist,
+        OFFSITE_CSPM_BACKUPS: cspm,
       },
     });
   const log = () => (existsSync(calls) ? readFileSync(calls, "utf8") : "");
-  return { run, log, remote, state, heartbeat, archives, linegist };
+  return { run, log, config, remote, remote2, state, heartbeat, archives, linegist, cspm };
 }
 
 describe("offsite-copy.sh", () => {
@@ -162,6 +170,28 @@ describe("offsite-copy.sh", () => {
     expect(r.status).toBe(0);
     expect(r.stdout).toContain("already copied");
     expect(h.log()).toBe(before);
+  });
+
+  it("dates the heartbeat by the copied archive, so repeated runs cannot keep an old copy fresh", () => {
+    const h = host();
+    const made = Math.floor(Date.now() / 1000) - 25 * 3600;
+    for (const f of readdirSync(h.archives)) utimesSync(path.join(h.archives, f), made, made);
+    for (let i = 0; i < 2; i++) {
+      expect(h.run().status).toBe(0);
+      expect(readFileSync(h.heartbeat, "utf8").trim()).toBe(String(made));
+    }
+  });
+
+  it("does not report success when the nightly backup has stopped producing archives", () => {
+    const h = host();
+    h.run();
+    writeFileSync(h.heartbeat, "1");
+    const old = Date.now() / 1000 - 27 * 3600;
+    for (const f of readdirSync(h.archives)) utimesSync(path.join(h.archives, f), old, old);
+    const r = h.run();
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain("more than 26 hours old");
+    expect(readFileSync(h.heartbeat, "utf8")).toBe("1");
   });
 
   it.each([
@@ -251,6 +281,58 @@ describe("offsite-copy.sh", () => {
     const before = h.log();
     expect(h.run().stdout).toContain("already copied");
     expect(h.log()).toBe(before);
+  });
+
+  it("also copies the newest CSPM dump into a cspm/ folder", () => {
+    const h = host();
+    mkdirSync(h.cspm, { recursive: true });
+    writeFileSync(path.join(h.cspm, "cspm-20261002T032000Z-1.sql.gz"), "cspm dump");
+    mkdirSync(path.join(h.remote, "cspm"), { recursive: true });
+    expect(h.run().status).toBe(0);
+    expect(
+      readFileSync(path.join(h.remote, "cspm", "cspm-20261002T032000Z-1.sql.gz.gpg"), "utf8"),
+    ).toBe("ENC:cspm dump");
+  });
+
+  const newest = "platform-backup-20261002T030000Z.tar.gz";
+
+  const secondState = (state: string) => {
+    const name = readdirSync(path.dirname(state)).find((f) => f.startsWith("copied.txt.2-"));
+    return path.join(path.dirname(state), name ?? "missing");
+  };
+
+  it("copies again when the second remote is pointed at a new bucket", () => {
+    const h = host({ second: "ok" });
+    h.run();
+    const replacement = `${h.remote2}-new`;
+    mkdirSync(replacement);
+    writeFileSync(h.config, readFileSync(h.config, "utf8").replace(h.remote2, replacement));
+    expect(h.run().status).toBe(0);
+    expect(existsSync(path.join(replacement, `${newest}.gpg`))).toBe(true);
+  });
+
+  it("copies to the second remote as well, each remote with its own record", () => {
+    const h = host({ second: "ok" });
+    expect(h.run().status).toBe(0);
+    for (const remote of [h.remote, h.remote2]) {
+      expect(readFileSync(path.join(remote, `${newest}.gpg`), "utf8")).toBe("ENC:newest archive");
+    }
+    expect(readFileSync(h.state, "utf8")).toContain(newest);
+    expect(readFileSync(secondState(h.state), "utf8")).toContain(newest);
+    expect(existsSync(h.heartbeat)).toBe(true);
+  });
+
+  it("fails without a heartbeat when only the second remote is down, then catches up", () => {
+    const h = host({ second: "down" });
+    expect(h.run().status).toBe(1);
+    expect(existsSync(path.join(h.remote, `${newest}.gpg`))).toBe(true);
+    expect(readFileSync(secondState(h.state), "utf8")).toBe("");
+    expect(existsSync(h.heartbeat)).toBe(false);
+
+    mkdirSync(h.remote2);
+    expect(h.run().status).toBe(0);
+    expect(existsSync(path.join(h.remote2, `${newest}.gpg`))).toBe(true);
+    expect(existsSync(h.heartbeat)).toBe(true);
   });
 
   it("a missing Linegist folder is skipped, not an error", () => {

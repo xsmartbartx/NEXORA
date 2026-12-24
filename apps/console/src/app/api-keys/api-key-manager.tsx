@@ -4,7 +4,13 @@ import { Badge, Button, buttonVariants, cn } from "@nexora/ui";
 import { useState, useTransition } from "react";
 import { createApiKey, revokeApiKey, type ApiKeySummary } from "./actions";
 
-export function ApiKeyManager({ initialKeys }: { initialKeys: ApiKeySummary[] }) {
+export function ApiKeyManager({
+  initialKeys,
+  canManage,
+}: {
+  initialKeys: ApiKeySummary[];
+  canManage: boolean;
+}) {
   const [keys, setKeys] = useState(initialKeys);
   const [revealedKey, setRevealedKey] = useState<{ key: string; name: string } | null>(null);
   const [name, setName] = useState("");
@@ -74,46 +80,52 @@ export function ApiKeyManager({ initialKeys }: { initialKeys: ApiKeySummary[] })
         </div>
       ) : null}
 
-      <form
-        action={handleCreate}
-        className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-end"
-      >
-        <div className="flex-1">
-          <label htmlFor="key-name" className="text-sm font-medium">
-            Name
+      {canManage ? (
+        <form
+          action={handleCreate}
+          className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-end"
+        >
+          <div className="flex-1">
+            <label htmlFor="key-name" className="text-sm font-medium">
+              Name
+            </label>
+            <input
+              id="key-name"
+              name="name"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. CI pipeline"
+              className="mt-1 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm outline-none focus:border-primary"
+            />
+          </div>
+          <label className="flex items-center gap-2 text-sm sm:pb-2">
+            <input type="checkbox" name="neurawall_link" className="size-4" />
+            <span className="flex flex-col">
+              <span>Allow linking a NeuraWall installation</span>
+              <span className="text-xs text-muted-foreground">
+                Lets it read this organisation&rsquo;s NeuraWall plan and report usage.
+              </span>
+            </span>
           </label>
-          <input
-            id="key-name"
-            name="name"
-            required
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="e.g. CI pipeline"
-            className="mt-1 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm outline-none focus:border-primary"
-          />
-        </div>
-        <label className="flex items-center gap-2 text-sm sm:pb-2">
-          <input type="checkbox" name="neurawall_link" className="size-4" />
-          <span className="flex flex-col">
-            <span>Allow linking a NeuraWall installation</span>
-            <span className="text-xs text-muted-foreground">
-              Lets it read this organisation&rsquo;s NeuraWall plan and report usage.
+          <label className="flex items-center gap-2 text-sm sm:pb-2">
+            <input type="checkbox" name="prism_link" className="size-4" />
+            <span className="flex flex-col">
+              <span>Allow linking a Prism instance</span>
+              <span className="text-xs text-muted-foreground">
+                Lets it read this organisation&rsquo;s Prism plan.
+              </span>
             </span>
-          </span>
-        </label>
-        <label className="flex items-center gap-2 text-sm sm:pb-2">
-          <input type="checkbox" name="prism_link" className="size-4" />
-          <span className="flex flex-col">
-            <span>Allow linking a Prism instance</span>
-            <span className="text-xs text-muted-foreground">
-              Lets it read this organisation&rsquo;s Prism plan.
-            </span>
-          </span>
-        </label>
-        <Button type="submit" disabled={isPending}>
-          {isPending ? "Creating…" : "Create key"}
-        </Button>
-      </form>
+          </label>
+          <Button type="submit" disabled={isPending}>
+            {isPending ? "Creating…" : "Create key"}
+          </Button>
+        </form>
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          Only organisation admins can create or revoke keys.
+        </p>
+      )}
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
 
       <div className="flex flex-col divide-y divide-border rounded-xl border border-border bg-card">
@@ -145,7 +157,7 @@ export function ApiKeyManager({ initialKeys }: { initialKeys: ApiKeySummary[] })
               </div>
               {key.revokedAt ? (
                 <Badge variant="neutral">Revoked</Badge>
-              ) : (
+              ) : !canManage ? null : (
                 <button
                   type="button"
                   disabled={isPending}

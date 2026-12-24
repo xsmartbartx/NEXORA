@@ -56,4 +56,5 @@ export const productPlans: ProductPlan[] = [
 
   { product: "omniflow", name: "Free", limits: "25 runs/mo", price_reference: "$0" },
   { product: "omniflow", name: "Pro", limits: "500 runs/mo", price_reference: "From $19/mo" },
+  { product: "omniflow", name: "Team", limits: "2,500 runs/mo", price_reference: "From $49/mo" },
 ];

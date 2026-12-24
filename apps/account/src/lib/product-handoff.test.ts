@@ -16,7 +16,7 @@ const tokenOf = (url: string) => new URL(url).searchParams.get("token")!;
 
 describe("product hand-off", () => {
   it("knows only the listed apps", () => {
-    expect(["cspm", "aurex", "prism"].every(isProductId)).toBe(true);
+    expect(["cspm", "aurex", "prism", "omniflow"].every(isProductId)).toBe(true);
     for (const bad of ["neurawall", "constructor", "__proto__", "toString", ""])
       expect(isProductId(bad)).toBe(false);
   });
@@ -61,6 +61,21 @@ describe("product hand-off", () => {
       PRISM_URL: "https://prism.example.test/ignored/path?x=1",
     })!;
     expect(prism.startsWith("https://prism.example.test/api/v1/auth/nexora?token=")).toBe(true);
+    const omniflow = handoffUrl("omniflow", user, { OMNIFLOW_SSO_SECRET: SECRET })!;
+    expect(omniflow.startsWith("https://omniflow.onenexora.com/v1/auth/nexora?token=")).toBe(true);
+    expect(decode(tokenOf(omniflow))).toMatchObject({ aud: "omniflow", org: "org_1" });
+  });
+
+  it("signs the app's state into the token and echoes it, and adds nothing without one", () => {
+    const env = { AUREX_SSO_SECRET: SECRET };
+    const state = "Ab3_-".repeat(8);
+    const url = handoffUrl("aurex", user, env, Date.now(), state)!;
+    expect(new URL(url).searchParams.get("state")).toBe(state);
+    expect(decode(tokenOf(url)).state).toBe(state);
+
+    const plain = handoffUrl("aurex", user, env)!;
+    expect([...new URL(plain).searchParams.keys()]).toEqual(["token"]);
+    expect(decode(tokenOf(plain))).not.toHaveProperty("state");
   });
 
   it("refuses weak secrets and users without a usable email", () => {

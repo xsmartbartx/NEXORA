@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 };
 
 export default async function ApiKeysPage() {
-  await requireOrg();
+  const { orgRole } = await requireOrg();
 
   let keys;
   let dbError: string | null = null;
@@ -39,7 +39,7 @@ export default async function ApiKeysPage() {
             {dbError}
           </div>
         ) : (
-          <ApiKeyManager initialKeys={keys ?? []} />
+          <ApiKeyManager initialKeys={keys ?? []} canManage={orgRole === "org:admin"} />
         )}
       </div>
     </Page>
