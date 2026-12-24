@@ -27,6 +27,10 @@
 # series always exist (0 in a quiet hour), so a missing series means the query or the exporter is
 # broken, and the noData=Alerting below reports that too. Validated against a migrated Postgres 16
 # with sample audit rows; not live-fired in Grafana.
+#
+# growth-automation-undelivered reads the automation metrics in the same file (both
+# event tables, not limited to the last hour), so it stays on until the events are sent again.
+# Not live-fired in Grafana.
 apiVersion: 1
 groups:
   - orgId: 1
@@ -382,6 +386,45 @@ groups:
         for: 0s
         annotations:
           summary: A Growth report took over 10 s to generate or over 5 s to export in the last hour (value = milliseconds over those limits).
+        labels:
+          severity: warning
+        isPaused: false
+      - uid: growth-automation-undelivered
+        title: Growth events not sent
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: prometheus
+            model:
+              expr: sum(nexora_growth_automation_dead_letters) + clamp_min(max(nexora_growth_automation_oldest_due_age_seconds) - 1800, 0)
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 0s
+        annotations:
+          summary: Growth events were given up on after five attempts, or one has been due for over 30 minutes without being sent (Console → Growth → Integrations shows them; Send again retries the first kind).
         labels:
           severity: warning
         isPaused: false

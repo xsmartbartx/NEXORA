@@ -48,3 +48,33 @@ nexora_growth_reports:
     - export_max_ms_1h:
         usage: "GAUGE"
         description: "Slowest growth report export in the last hour, in milliseconds (0 when none)"
+
+# Events for the automation webhook (docs/growth/automation.md), lead and report events plus campaign
+# and approval events; the growth-automation-undelivered alert reads both columns. Counts and ages
+# only. An event is due once available_at has passed: the worker, which runs every five minutes, moves
+# that forward with each attempt, so a normal wait between retries does not count and a high age means
+# events are not being sent at all.
+#
+# Events are queued only while the webhook is configured. If it is switched off or moved to another
+# organisation later, those still queued are never sent and their age keeps growing: the alert is then
+# right, and ends when the webhook is configured again or the rows are cancelled.
+nexora_growth_automation:
+  query: |
+    SELECT
+      count(*) FILTER (WHERE status = 'dead_letter') AS dead_letters,
+      coalesce(extract(epoch FROM now() - min(available_at) FILTER (
+        WHERE status IN ('queued', 'running', 'failed') AND available_at <= now()
+      )), 0)::double precision AS oldest_due_age_seconds
+    FROM (
+      SELECT status, available_at FROM growth_workflow_runs
+      UNION ALL
+      SELECT status, available_at FROM growth_automation_outbox
+    ) AS events
+  cache_seconds: 60
+  metrics:
+    - dead_letters:
+        usage: "GAUGE"
+        description: "Growth automation events given up on after their last attempt"
+    - oldest_due_age_seconds:
+        usage: "GAUGE"
+        description: "Seconds since the oldest undelivered growth automation event became due (0 when none)"

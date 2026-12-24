@@ -93,7 +93,7 @@ These change production and need a person.
    changed, because Compose then leaves the running container alone; in
    `/opt/nexora/infrastructure/docker` run
    `sudo docker compose --env-file .env.prod -f docker-compose.prod.yml restart grafana`. Then
-   confirm the rules loaded, for example `grafana_alerting_schedule_alert_rules` is 9 in
+   confirm the rules loaded, for example `grafana_alerting_schedule_alert_rules` is 10 in
    Grafana's `/metrics`.
 5. Restart Prometheus to pick up the new `grafana` scrape job (it was not scraped before).
 6. Install the schedule on the host, every 5 minutes, as the deploy user:
