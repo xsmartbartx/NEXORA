@@ -89,7 +89,7 @@ export default async function GrowthIntegrationsPage() {
       ) : null}
 
       {events.length > 0 ? (
-        <Section title="Latest events">
+        <Section title="Events, not delivered first">
           <ul className="divide-y divide-border rounded-xl border border-border bg-card">
             {events.map((event) => (
               <li

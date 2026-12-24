@@ -5,8 +5,8 @@ import { requireOrg } from "@nexora/auth/server";
 import { db, growthAutomationOutbox, growthWorkflowRuns } from "@nexora/database";
 import { logEventWithExecutor } from "@nexora/telemetry";
 import { revalidatePath } from "next/cache";
-import { growthWebhook, queueGrowthEvent } from "@/lib/growth/events";
-import { isEmailConfigured } from "@/lib/growth/mailer";
+import { growthWebhook, queueGrowthEvent } from "../../../lib/growth/events";
+import { isEmailConfigured } from "../../../lib/growth/mailer";
 import { isReportId as isUuid } from "../reports/report-export";
 
 async function requireGrowthAdmin() {
@@ -18,6 +18,7 @@ async function requireGrowthAdmin() {
 export async function getGrowthIntegrations() {
   const { orgId, orgRole } = await requireOrg();
   const webhook = growthWebhook();
+  // Undelivered events first: newer ones must not push them, and their "Send again", off the list.
   const [legacyEvents, automationEvents] = await Promise.all([
     db
       .select({
@@ -30,7 +31,10 @@ export async function getGrowthIntegrations() {
       })
       .from(growthWorkflowRuns)
       .where(eq(growthWorkflowRuns.orgId, orgId))
-      .orderBy(desc(growthWorkflowRuns.createdAt))
+      .orderBy(
+        desc(eq(growthWorkflowRuns.status, "dead_letter")),
+        desc(growthWorkflowRuns.createdAt),
+      )
       .limit(20),
     db
       .select({
@@ -43,14 +47,21 @@ export async function getGrowthIntegrations() {
       })
       .from(growthAutomationOutbox)
       .where(eq(growthAutomationOutbox.orgId, orgId))
-      .orderBy(desc(growthAutomationOutbox.createdAt))
+      .orderBy(
+        desc(eq(growthAutomationOutbox.status, "dead_letter")),
+        desc(growthAutomationOutbox.createdAt),
+      )
       .limit(20),
   ]);
   const events = [
     ...legacyEvents,
     ...automationEvents.map((event) => ({ ...event, workflowKey: `growth.${event.event}` })),
   ]
-    .sort((left, right) => right.createdAt.getTime() - left.createdAt.getTime())
+    .sort(
+      (left, right) =>
+        Number(right.status === "dead_letter") - Number(left.status === "dead_letter") ||
+        right.createdAt.getTime() - left.createdAt.getTime(),
+    )
     .slice(0, 20);
   return {
     canManage: orgRole === "org:admin",

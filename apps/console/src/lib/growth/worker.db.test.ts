@@ -27,6 +27,7 @@ import {
   sendDueGrowthAutomationEvents,
 } from "./events";
 import { EmailError, type sendEmail } from "./mailer";
+import { getGrowthIntegrations } from "../../app/growth/integrations/actions";
 import { applyReportRetention, runDueSchedules } from "./schedule";
 
 /**
@@ -36,6 +37,14 @@ import { applyReportRetention, runDueSchedules } from "./schedule";
  */
 const ORG = "org_growth_test";
 const OTHER = "org_growth_other";
+vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
+vi.mock("@nexora/auth/server", () => ({
+  requireOrg: async () => ({
+    userId: "user_a",
+    orgId: "org_growth_test",
+    orgRole: "org:admin",
+  }),
+}));
 const NOW = new Date("2026-12-23T09:00:00Z");
 const later = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000);
 
@@ -47,6 +56,7 @@ async function clean() {
 describe.skipIf(!process.env.GROWTH_TEST_DATABASE)("Growth worker on Postgres", () => {
   beforeEach(async () => {
     vi.unstubAllEnvs();
+    vi.restoreAllMocks();
     vi.stubEnv("POSTMARK_SERVER_TOKEN", "t");
     vi.stubEnv("GROWTH_EMAIL_FROM", "reports@example.com");
     vi.stubEnv("GROWTH_WEBHOOK_URL", "https://n8n.example.com/webhook/growth");
@@ -426,6 +436,125 @@ describe.skipIf(!process.env.GROWTH_TEST_DATABASE)("Growth worker on Postgres", 
     expect(await db.select().from(growthAutomationOutbox)).toMatchObject([
       { status: "dead_letter", attemptCount: 5, errorCode: "http_503" },
     ]);
+  });
+
+  it.each([
+    {
+      name: "lead and report events",
+      queue: () =>
+        queueGrowthEvent(db, { orgId: ORG, event: "test", actorId: "user_a", trigger: "manual" }),
+      send: sendDueEvents,
+      rows: runs,
+    },
+    {
+      name: "campaign and approval events",
+      queue: async () =>
+        queueGrowthAutomationEvent(db, {
+          orgId: ORG,
+          event: "campaign.created",
+          resourceId: (await addCampaign()).id,
+          actorId: "user_a",
+          trigger: "manual",
+        }),
+      send: sendDueGrowthAutomationEvents,
+      rows: () => db.select().from(growthAutomationOutbox),
+    },
+  ])("counts each retry delay from its own claim in a slow batch: $name", async (sender) => {
+    await sender.queue();
+    await sender.queue();
+    const realNow = performance.now.bind(performance);
+    let waited = 0;
+    vi.spyOn(performance, "now").mockImplementation(() => realNow() + waited);
+    const minutes = 60_000;
+    const slow = vi.fn(async () => {
+      waited += 15 * minutes;
+      return new Response("", { status: 503 });
+    });
+    const start = Date.now() + 1000;
+    await sender.send(new Date(start), slow);
+
+    expect(slow).toHaveBeenCalledTimes(2);
+    const [first, second] = (await sender.rows())
+      .map((row) => row.availableAt.getTime() - start)
+      .sort((left, right) => left - right);
+    expect(first).toBeGreaterThanOrEqual(10 * minutes);
+    expect(first).toBeLessThan(11 * minutes);
+    expect(second).toBeGreaterThanOrEqual(25 * minutes);
+    expect(second).toBeLessThan(26 * minutes);
+  });
+
+  it("drops a late result once the event was given up on, requeued and sent again", async () => {
+    const campaign = await addCampaign();
+    await db.insert(growthAutomationOutbox).values({
+      orgId: ORG,
+      event: "campaign.created",
+      resourceType: "growth_campaign",
+      resourceId: campaign.id,
+      actorId: "user_a",
+      triggerType: "manual",
+      idempotencyKey: "late-result",
+      attemptCount: 4,
+    });
+    const start = Date.now() + 1000;
+    const nextDay = new Date(start + 24 * 3_600_000);
+    const outbox = () => db.select().from(growthAutomationOutbox);
+    const refuse = vi.fn(async () => new Response("", { status: 503 }));
+
+    let givenUp: unknown;
+    await sendDueGrowthAutomationEvents(new Date(start), async () => {
+      // While this answer is on its way, another worker gives up on the event…
+      await sendDueGrowthAutomationEvents(nextDay, refuse);
+      givenUp = await outbox();
+      // …someone presses Send again, and the new attempt is refused.
+      await db
+        .update(growthAutomationOutbox)
+        .set({ status: "queued", attemptCount: 0, availableAt: nextDay, errorCode: null });
+      await sendDueGrowthAutomationEvents(nextDay, refuse);
+      return new Response("{}");
+    });
+
+    expect(givenUp).toMatchObject([{ status: "dead_letter", attemptCount: 5 }]);
+    expect(refuse).toHaveBeenCalledTimes(1);
+    expect(await outbox()).toMatchObject([
+      { status: "failed", attemptCount: 1, errorCode: "http_503" },
+    ]);
+  });
+
+  it("lists undelivered events first, however many newer ones there are", async () => {
+    const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000);
+    const run = { orgId: ORG, workflowKey: "growth.test", triggerType: "manual", createdBy: "u" };
+    const event = {
+      orgId: ORG,
+      event: "campaign.created",
+      resourceType: "growth_campaign",
+      resourceId: randomUUID(),
+      actorId: "u",
+      triggerType: "manual",
+    };
+    const newer = Array.from({ length: 25 }, (_, i) => ({
+      status: "succeeded",
+      idempotencyKey: `newer-${i}`,
+      createdAt: minutesAgo(i),
+    }));
+    const old = (days: number) => ({
+      status: "dead_letter",
+      idempotencyKey: "old",
+      createdAt: minutesAgo(days * 24 * 60),
+    });
+    await db.insert(growthWorkflowRuns).values([...newer, old(3)].map((r) => ({ ...run, ...r })));
+    await db
+      .insert(growthAutomationOutbox)
+      .values([...newer, old(2)].map((r) => ({ ...event, ...r })));
+
+    const { events } = await getGrowthIntegrations();
+    expect(events).toHaveLength(20);
+    expect(events.slice(0, 3).map((e) => [e.workflowKey, e.status])).toEqual([
+      ["growth.campaign.created", "dead_letter"],
+      ["growth.test", "dead_letter"],
+      [expect.any(String), "succeeded"],
+    ]);
+    const times = events.slice(2).map((e) => e.createdAt.getTime());
+    expect(times).toEqual([...times].sort((left, right) => right - left));
   });
 
   it("queues no automation event for an organisation other than the webhook's", async () => {
