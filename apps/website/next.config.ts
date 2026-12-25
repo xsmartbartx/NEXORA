@@ -30,6 +30,10 @@ const nextConfig: NextConfig = {
       ),
       { source: "/status", destination: STATUS_URL, permanent: false },
       { source: "/developers", destination: DEVELOPERS_URL, permanent: false },
+      // Short addresses people type or guess; the pages live under /legal.
+      { source: "/privacy", destination: "/legal/privacy", permanent: false },
+      { source: "/terms", destination: "/legal/terms", permanent: false },
+      { source: "/security", destination: "/legal/security", permanent: false },
     ];
   },
   // Docker (infrastructure/docker): a self-contained server.js plus only
