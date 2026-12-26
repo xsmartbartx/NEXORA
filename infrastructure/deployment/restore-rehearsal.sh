@@ -97,6 +97,16 @@ PY
 )"
   echo "omniflow (SQLite): integrity and tables: ${verdict:0:200}"
   [[ "$verdict" =~ ^ok\ [1-9] ]] || failed=1
+  # What file-* steps wrote: the default workspace's files and the customers'.
+  files="$work/omniflow/omniflow.db.files"
+  if [[ ! -e "$files" ]]; then
+    echo "omniflow files: not in this archive (made by an OmniFlow image from before they were included)"
+  elif [[ -d "$files/default" && -d "$files/workspaces" ]]; then
+    echo "omniflow files: $(find "$files" -type f | wc -l | tr -d ' ')"
+  else
+    echo "omniflow files: incomplete, default/ or workspaces/ is missing"
+    failed=1
+  fi
 else
   echo "omniflow: not in this archive"
   missing+=" omniflow"
