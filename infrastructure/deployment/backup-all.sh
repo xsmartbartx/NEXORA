@@ -4,7 +4,7 @@
 # data volume (holds the bundle-signing key every enrolled node trusts),
 # CodeReviewer's Postgres (its pg-boss review queue lives in the same database),
 # Prism's Postgres plus its data volume (the Parquet dataset versions and uploads), AUREX's and Gateway's Postgres,
-# and OmniFlow's SQLite database with its stored step outputs.
+# and OmniFlow's SQLite database with its stored step outputs and the files its workflows wrote.
 # Uses `docker exec` directly rather than `docker compose exec`, so it doesn't
 # depend on any stack's .env being loadable.
 #
@@ -103,8 +103,9 @@ if [[ -n "$gateway_failed" ]]; then
 fi
 
 # OmniFlow: same handling. It keeps everything in one SQLite file, which must not be copied while the server
-# writes to it, so its own command takes a consistent snapshot (plus the stored step outputs, if any). It is
-# removed from OmniFlow's volume afterwards. The snapshot does not hold OmniFlow's master key.
+# writes to it, so its own command takes a consistent snapshot, plus two directories beside it: `.artifacts`, the
+# stored step outputs, if any, and `.files`, what file-* steps wrote (OmniFlow images from before it was added do not
+# make it). They are removed from OmniFlow's volume afterwards. The snapshot does not hold OmniFlow's master key.
 omniflow_failed=""
 if [[ "$(docker inspect -f '{{.State.Running}}' omniflow-omniflow-1 2>/dev/null)" == "true" ]]; then
   snapshot="/data/backups/platform-$stamp.db"
@@ -116,10 +117,13 @@ if [[ "$(docker inspect -f '{{.State.Running}}' omniflow-omniflow-1 2>/dev/null)
   elif docker exec omniflow-omniflow-1 test -d "$snapshot.artifacts" \
       && ! docker cp "omniflow-omniflow-1:$snapshot.artifacts" "$work/omniflow/omniflow.db.artifacts" >/dev/null; then
     omniflow_failed="copying the step outputs out of omniflow-omniflow-1 failed"
+  elif docker exec omniflow-omniflow-1 test -d "$snapshot.files" \
+      && ! docker cp "omniflow-omniflow-1:$snapshot.files" "$work/omniflow/omniflow.db.files" >/dev/null; then
+    omniflow_failed="copying the workflow files out of omniflow-omniflow-1 failed"
   elif ! tar czf "$work/omniflow-data.tar.gz" -C "$work/omniflow" .; then
     omniflow_failed="archive of the OmniFlow snapshot failed"
   fi
-  docker exec omniflow-omniflow-1 rm -rf "$snapshot" "$snapshot.artifacts" \
+  docker exec omniflow-omniflow-1 rm -rf "$snapshot" "$snapshot.artifacts" "$snapshot.files" \
     || omniflow_failed="${omniflow_failed:+$omniflow_failed; }removing the snapshot from its volume failed"
   rm -rf "$work/omniflow"
 else

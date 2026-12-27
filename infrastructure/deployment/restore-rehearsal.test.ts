@@ -62,7 +62,12 @@ describe("restore-rehearsal.sh", () => {
 });
 
 // Runs the real script on a small archive with a fake docker that finds 5 tables in every database.
-function rehearse(dumps: string[], env: Record<string, string> = {}, omniflow = "good") {
+function rehearse(
+  dumps: string[],
+  env: Record<string, string> = {},
+  omniflow = "good",
+  files: string[] = [],
+) {
   const root = mkdtempSync(path.join(os.tmpdir(), "rehearsal-"));
   const bin = path.join(root, "bin");
   const content = path.join(root, "content");
@@ -84,7 +89,12 @@ case " $* " in *" pg_restore "*) exit "\${FAKE_RESTORE_EXIT:-0}" ;; *" psql "*) 
       expect(spawnSync("python3", ["-c", make, db]).status).toBe(0);
     } else writeFileSync(db, "not a database");
     const data = path.join(content, "omniflow-data.tar.gz");
-    expect(spawnSync("tar", ["czf", data, "-C", root, "omniflow.db"]).status).toBe(0);
+    for (const file of files) {
+      mkdirSync(path.join(root, "omniflow.db.files", path.dirname(file)), { recursive: true });
+      writeFileSync(path.join(root, "omniflow.db.files", file), "x");
+    }
+    const names = ["omniflow.db", ...(files.length > 0 ? ["omniflow.db.files"] : [])];
+    expect(spawnSync("tar", ["czf", data, "-C", root, ...names]).status).toBe(0);
   }
   const archive = path.join(root, "a.tar.gz");
   expect(spawnSync("tar", ["czf", archive, "-C", content, "."]).status).toBe(0);
@@ -119,6 +129,18 @@ describe("restore-rehearsal.sh verdict", () => {
     const damaged = rehearse(all, {}, "damaged");
     expect(damaged.out).toContain("REHEARSAL FAILED");
     expect(damaged.status).toBe(1);
+  });
+
+  it("counts the files of OmniFlow's workflows, accepts an archive without them, and fails half of them", () => {
+    const whole = rehearse(all, {}, "good", ["default/a.txt", "workspaces/nx_a-1/b.txt"]);
+    expect(whole.out).toContain("omniflow files: 2");
+    expect(whole.status).toBe(0);
+    const old = rehearse(all);
+    expect(old.out).toContain("omniflow files: not in this archive");
+    expect(old.status).toBe(0);
+    const half = rehearse(all, {}, "good", ["default/a.txt"]);
+    expect(half.out).toContain("omniflow files: incomplete");
+    expect(half.status).toBe(1);
   });
 
   it("fails when pg_restore exits non-zero even if it printed no error", () => {

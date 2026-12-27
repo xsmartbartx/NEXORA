@@ -1,11 +1,71 @@
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 const script = path.join(path.dirname(fileURLToPath(import.meta.url)), "backup-all.sh");
 const text = readFileSync(script, "utf8");
+
+function backUpOmniflow(parts: string[], failingCopy = "none") {
+  const root = mkdtempSync(path.join(os.tmpdir(), "backup-all-"));
+  const [bin, box, work] = ["bin", "box", "work"].map((d) => path.join(root, d)) as [
+    string,
+    string,
+    string,
+  ];
+  for (const d of [bin, box, work]) mkdirSync(d);
+  writeFileSync(
+    path.join(bin, "docker"),
+    `#!/usr/bin/env bash
+set -e
+case "$1" in
+  inspect) echo true ;;
+  cp) [[ "$2" != *"$FAIL" ]] || exit 1; cp -R "$BOX/$(basename "\${2#*:}")" "$3" ;;
+  exec)
+    shift 2
+    case "$1" in
+      omniflow) f="$BOX/$(basename "$4")"; echo db > "$f"; for p in $PARTS; do mkdir "$f.$p"; echo x > "$f.$p/x.txt"; done ;;
+      test) test -d "$BOX/$(basename "$3")" ;;
+      rm) shift 2; for f in "$@"; do rm -rf "$BOX/$(basename "$f")"; done ;;
+    esac ;;
+esac
+`,
+  );
+  chmodSync(path.join(bin, "docker"), 0o755);
+  const block = text.slice(text.indexOf('omniflow_failed=""'), text.indexOf('tar czf "$archive"'));
+  const run = spawnSync("bash", ["-c", `set -euo pipefail; stamp=s; ${block}`], {
+    encoding: "utf8",
+    env: {
+      PATH: `${bin}:${process.env.PATH ?? ""}`,
+      BOX: box,
+      PARTS: parts.join(" "),
+      FAIL: failingCopy,
+      work,
+    },
+  });
+  expect(run.status, run.stderr).toBe(0);
+  const archive = path.join(work, "omniflow-data.tar.gz");
+  const list = (command: string, args: string[]) =>
+    spawnSync(command, args, { encoding: "utf8" })
+      .stdout.split("\n")
+      .map((f) => f.replace(/^\.\//, ""))
+      .filter((f) => f !== "" && !f.endsWith("/"))
+      .sort();
+  return {
+    failed: run.stdout,
+    archived: existsSync(archive) ? list("tar", ["tzf", archive]) : [],
+    left: list("ls", ["-A", box]),
+  };
+}
 
 describe("backup-all.sh", () => {
   it("is valid bash and fails on any error", () => {
@@ -102,6 +162,22 @@ describe("backup-all.sh", () => {
     expect(tail.indexOf('if [[ -n "$omniflow_failed" ]]')).toBeLessThan(
       tail.indexOf("$HEARTBEAT.tmp"),
     );
+  });
+
+  // Runs the script's own OmniFlow block with a fake docker, whose container keeps its files in a directory.
+  it.each([
+    ["with the workflows' files", ["artifacts", "files"]],
+    ["from an image that does not back them up yet", ["artifacts"]],
+    ["without anything beside the database", []],
+  ])("archives OmniFlow's snapshot %s and leaves nothing behind", (_name, parts) => {
+    const r = backUpOmniflow(parts);
+    expect(r.failed).toBe("");
+    expect(r.archived).toEqual(["omniflow.db", ...parts.map((p) => `omniflow.db.${p}/x.txt`)]);
+    expect(r.left).toEqual([]);
+  });
+
+  it("reports workflow files that could not be copied", () => {
+    expect(backUpOmniflow(["files"], ".files").failed).toContain("copying the workflow files");
   });
 
   it("uses instance principal and never refers to stored credentials", () => {

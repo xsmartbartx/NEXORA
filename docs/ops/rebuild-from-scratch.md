@@ -59,7 +59,7 @@ standalone Gateway's `CREDENTIAL_ENCRYPTION_KEY` and OmniFlow's master key.
    any machine with Docker, and exits 1 if one fails (NeuraWall, CodeReviewer and AUREX need a PostgreSQL 17 server, the others 16: a dump cannot be restored by an older major version); for production, start the stack's Postgres, then `pg_restore` each dump into
    its database (`nexora`, `vigilo`, `neurawall`, `codereviewer`, `prism`, `aurex`, `gateway`), and untar the NeuraWall data, Prism data and Vigilo MinIO
    volumes into their Docker volumes. OmniFlow is in `omniflow-data.tar.gz`: with its server stopped, restore it
-   with `omniflow admin restore omniflow.db --yes`, keeping `omniflow.db.artifacts` beside the file: it is restored too. Archives made before a product joined the nightly backup have no
+   with `omniflow admin restore omniflow.db --yes`, keeping `omniflow.db.artifacts` and `omniflow.db.files` (what its workflows wrote; absent from older archives) beside the file: they are restored too. Archives made before a product joined the nightly backup have no
    dump for it (CodeReviewer, Prism, AUREX, Gateway, OmniFlow): restore the others, then start that product empty and restore it
    from its own backup if it has one (`prism restore <archive>` for a Prism backup).
 
