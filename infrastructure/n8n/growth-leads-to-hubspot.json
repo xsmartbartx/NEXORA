@@ -50,7 +50,7 @@
     {
       "parameters": {
         "method": "GET",
-        "url": "=https://api.hubapi.com/crm/objects/2026-09/contacts/{{ $json.body.data.id }}?idProperty=nexora_lead_id&properties=nexora_created",
+        "url": "=https://api.hubapi.com/crm/objects/2026-09/contacts/{{ $json.body.data.id }}?idProperty=nexora_lead_id&properties=nexora_created,hs_legal_basis",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpBearerAuth",
         "options": {
@@ -71,13 +71,36 @@
     },
     {
       "parameters": {
-        "jsCode": "const { event, data } = $('Event from NEXORA').first().json.body;\nconst answer = $input.first().json;\n\n// Anything else (a wrong key, a limit, an outage) must fail, so NEXORA tries again later.\nif (![200, 404].includes(answer.statusCode)) {\n  throw new Error(`HubSpot answered ${answer.statusCode} to the search by NEXORA id`);\n}\nconst contact = answer.statusCode === 200 ? answer.body : null;\n\nif (event === 'lead.deleted') {\n  if (!contact) return [{ json: { action: 'nothing' } }];\n  if (contact.properties.nexora_created === 'yes') {\n    return [{ json: { action: 'delete', contactId: contact.id } }];\n  }\n  // The contact was in HubSpot before NEXORA knew this person: keep it, without NEXORA's fields.\n  const properties = { nexora_lead_id: '', nexora_stage: '', nexora_consent: '', nexora_source: '' };\n  return [{ json: { action: 'update', contactId: contact.id, properties } }];\n}\n\nconst [firstname, ...rest] = (data.name ?? '').trim().split(/\\s+/);\nconst properties = {\n  email: data.email,\n  firstname,\n  lastname: rest.join(' '),\n  company: data.company,\n  nexora_lead_id: data.id,\n  nexora_stage: data.stage,\n  nexora_consent: data.consentStatus,\n  nexora_source: data.source ?? data.utmSource,\n};\n// An empty value would erase what HubSpot already has.\nfor (const key of Object.keys(properties)) if (!properties[key]) delete properties[key];\n\nreturn [{ json: { action: contact ? 'update' : 'new', contactId: contact?.id, properties } }];"
+        "method": "GET",
+        "url": "https://api.hubapi.com/crm/properties/2026-09/contacts/hs_legal_basis",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "options": {
+          "timeout": 10000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "nexora-15",
+      "name": "Read the legal bases",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [660, -100],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const { event, data } = $('Event from NEXORA').first().json.body;\nconst answer = $('Find by NEXORA id').first().json;\n\n// Anything else (a wrong key, a limit, an outage) must fail, so NEXORA tries again later.\nif (![200, 404].includes(answer.statusCode)) {\n  throw new Error(`HubSpot answered ${answer.statusCode} to the search by NEXORA id`);\n}\nconst contact = answer.statusCode === 200 ? answer.body : null;\n\nif (event === 'lead.deleted') {\n  if (!contact) return [{ json: { action: 'nothing' } }];\n  if (contact.properties.nexora_created === 'yes') {\n    return [{ json: { action: 'delete', contactId: contact.id } }];\n  }\n  // The contact was in HubSpot before NEXORA knew this person: keep it, without NEXORA's fields.\n  const properties = { nexora_lead_id: '', nexora_stage: '', nexora_consent: '', nexora_source: '' };\n  return [{ json: { action: 'update', contactId: contact.id, properties } }];\n}\n\n// The legal basis HubSpot stores with a contact. The account's own list has the exact values.\nconst list = $input.first().json;\nif (list.statusCode !== 200) {\n  throw new Error(`HubSpot answered ${list.statusCode} to the question about legal bases`);\n}\nconst option = (pattern) => list.body.options.find(({ value }) => pattern.test(value))?.value;\nconst bases = {\n  granted: option(/^freely given consent/i),\n  not_required: option(/^legitimate interest.*(prospect|lead)/i),\n};\nif (!bases.granted || !bases.not_required) {\n  throw new Error('HubSpot has no legal basis for consent or for a legitimate interest in a lead');\n}\n// Empty when NEXORA knows of none: consent refused, withdrawn or not recorded.\nconst legalBasis = bases[data.consentStatus] ?? '';\n\nconst [firstname, ...rest] = (data.name ?? '').trim().split(/\\s+/);\nconst properties = {\n  email: data.email,\n  firstname,\n  lastname: rest.join(' '),\n  company: data.company,\n  nexora_lead_id: data.id,\n  nexora_stage: data.stage,\n  nexora_consent: data.consentStatus,\n  nexora_source: data.source ?? data.utmSource,\n};\n// An empty value would erase what HubSpot already has.\nfor (const key of Object.keys(properties)) if (!properties[key]) delete properties[key];\n\n// The basis follows the consent, unless a person chose another one in HubSpot.\nconst current = contact?.properties.hs_legal_basis ?? '';\nif (\n  contact?.properties.nexora_created === 'yes' &&\n  ['', bases.granted, bases.not_required].includes(current)\n) {\n  properties.hs_legal_basis = legalBasis;\n}\n\nreturn [\n  { json: { action: contact ? 'update' : 'new', contactId: contact?.id, properties, legalBasis } },\n];"
       },
       "id": "nexora-04",
       "name": "Decide",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [660, -100]
+      "position": [880, -100]
     },
     {
       "parameters": {
@@ -187,7 +210,7 @@
       "name": "What to do?",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
-      "position": [880, -100]
+      "position": [1100, -100]
     },
     {
       "parameters": {
@@ -209,17 +232,17 @@
       "name": "Find by email",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1100, 0]
+      "position": [1320, 0]
     },
     {
       "parameters": {
-        "jsCode": "const answer = $input.first().json;\nif (![200, 404].includes(answer.statusCode)) {\n  throw new Error(`HubSpot answered ${answer.statusCode} to the search by email`);\n}\nconst { properties } = $('Decide').first().json;\nreturn [\n  {\n    json:\n      answer.statusCode === 200\n        ? { contactId: answer.body.id, properties }\n        : { contactId: '', properties: { ...properties, nexora_created: 'yes' } },\n  },\n];"
+        "jsCode": "const answer = $input.first().json;\nif (![200, 404].includes(answer.statusCode)) {\n  throw new Error(`HubSpot answered ${answer.statusCode} to the search by email`);\n}\nconst { properties, legalBasis } = $('Decide').first().json;\nreturn [\n  {\n    json:\n      answer.statusCode === 200\n        ? { contactId: answer.body.id, properties }\n        : {\n            contactId: '',\n            properties: { ...properties, nexora_created: 'yes', hs_legal_basis: legalBasis },\n          },\n  },\n];"
       },
       "id": "nexora-07",
       "name": "Known by email?",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1320, 0]
+      "position": [1540, 0]
     },
     {
       "parameters": {
@@ -250,7 +273,38 @@
       "name": "Is it in HubSpot?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
-      "position": [1540, 0]
+      "position": [1760, 0]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.properties.hs_legal_basis }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "nexora-16",
+      "name": "Is there a legal basis?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1980, 0]
     },
     {
       "parameters": {
@@ -269,7 +323,7 @@
       "name": "Update the contact",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1760, -200]
+      "position": [1980, -200]
     },
     {
       "parameters": {
@@ -288,7 +342,7 @@
       "name": "Add the contact",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1760, 100]
+      "position": [2200, -100]
     },
     {
       "parameters": {
@@ -304,7 +358,7 @@
       "name": "Delete the contact",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1100, 250]
+      "position": [1320, 250]
     },
     {
       "parameters": {},
@@ -312,7 +366,7 @@
       "name": "Nothing to do",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
-      "position": [1100, 450]
+      "position": [2200, 450]
     },
     {
       "parameters": {},
@@ -373,6 +427,17 @@
       ]
     },
     "Find by NEXORA id": {
+      "main": [
+        [
+          {
+            "node": "Read the legal bases",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the legal bases": {
       "main": [
         [
           {
@@ -459,7 +524,25 @@
         ],
         [
           {
+            "node": "Is there a legal basis?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is there a legal basis?": {
+      "main": [
+        [
+          {
             "node": "Add the contact",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Nothing to do",
             "type": "main",
             "index": 0
           }
