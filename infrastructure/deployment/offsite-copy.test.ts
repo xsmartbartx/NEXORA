@@ -89,6 +89,8 @@ ${opts.plaintextOut ? `cat "$last" > "$out"` : `{ printf 'ENC:'; cat "$last"; } 
 echo "rclone $*" >> "${calls}"
 case "$1" in
   copyto)
+    echo "cutoffs $RCLONE_S3_UPLOAD_CUTOFF $RCLONE_OOS_UPLOAD_CUTOFF" >> "${calls}"
+    shift 2  # --multi-thread-streams 0; now $2 is the file and $3 the target
     ${opts.failRclone ? "exit 3" : ""}
     ${opts.shortUpload ? 'head -c 3 "$2" > "${3#remote:}"' : 'cp "$2" "${3#remote:}"'}
     ;;
@@ -153,6 +155,15 @@ describe("offsite-copy.sh", () => {
     );
     expect(readFileSync(h.state, "utf8")).toContain("platform-backup-20261002T030000Z.tar.gz");
     expect(existsSync(h.heartbeat)).toBe(true);
+  });
+
+  it("uploads in one piece: multipart uploads are switched off for every copy", () => {
+    const h = host({ second: "ok" });
+    expect(h.run().status).toBe(0);
+    const uploads = h.log().match(/^rclone copyto .*$/gm) ?? [];
+    expect(uploads).toHaveLength(2);
+    for (const call of uploads) expect(call).toContain("copyto --multi-thread-streams 0 ");
+    expect(h.log().match(/^cutoffs 5Gi 5Gi$/gm)).toHaveLength(2);
   });
 
   it("never gives the host a way to decrypt: no passphrase, no --decrypt, no secret key use", () => {

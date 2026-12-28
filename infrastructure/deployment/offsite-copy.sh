@@ -118,7 +118,12 @@ copy_latest() {
     grep -qxF "$id" <<<"$OFFSITE_KEYIDS" || fail "the encrypted file is addressed to an unexpected key $id"
   done <<<"$addressed"
 
-  rclone copyto "$encrypted" "$target" || fail "upload failed"
+  # Send every file as one single upload. The storage policy lets this host create and inspect objects,
+  # not start multipart uploads, and rclone switches to those from --multi-thread-cutoff (256 MiB) on,
+  # whatever the upload cutoff says. The cutoffs cover S3 and Oracle remotes whose config sets none.
+  # One single upload can hold at most 5 GiB.
+  RCLONE_S3_UPLOAD_CUTOFF=5Gi RCLONE_OOS_UPLOAD_CUTOFF=5Gi \
+    rclone copyto --multi-thread-streams 0 "$encrypted" "$target" || fail "upload failed"
 
   # Trust but verify: the remote copy must have the size of what was sent.
   sent="$(wc -c < "$encrypted" | tr -d ' ')"
