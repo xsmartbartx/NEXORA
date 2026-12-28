@@ -89,7 +89,8 @@
       "name": "Read the legal bases",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [660, -100]
+      "position": [660, -100],
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {

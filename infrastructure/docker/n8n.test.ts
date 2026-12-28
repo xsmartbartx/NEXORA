@@ -15,6 +15,7 @@ const workflow = JSON.parse(read("infrastructure/n8n/growth-leads-to-hubspot.jso
   nodes: {
     name: string;
     type: string;
+    onError?: string;
     parameters: { path?: string; authentication?: string; jsCode?: string };
   }[];
   connections: Record<string, { main: { node: string }[][] }>;
@@ -78,6 +79,8 @@ describe("legal basis of a HubSpot contact", () => {
     consentStatus?: string;
     contact?: Record<string, string>;
     options?: string[];
+    /** The whole answer to the question about legal bases, instead of one that lists `options`. */
+    lookup?: unknown;
   }): Decision {
     const { event = "lead.updated", consentStatus = "unknown", contact } = input;
     const answers: Record<string, unknown> = {
@@ -92,10 +95,8 @@ describe("legal basis of a HubSpot contact", () => {
         : { statusCode: 404 },
     };
     const options = (input.options ?? OPTIONS).map((value) => ({ value }));
-    const [item] = run(
-      (name) => first(answers[name]),
-      first({ statusCode: 200, body: { options } }),
-    );
+    const lookup = input.lookup ?? { statusCode: 200, body: { options } };
+    const [item] = run((name) => first(answers[name]), first(lookup));
     return item!.json;
   }
 
@@ -148,5 +149,16 @@ describe("legal basis of a HubSpot contact", () => {
       action: "delete",
       contactId: "contact-1",
     });
+  });
+
+  it("fails, but still deletes, when the question about legal bases gets no answer", () => {
+    const node = workflow.nodes.find(({ name }) => name === "Read the legal bases");
+    expect(node?.onError).toBe("continueRegularOutput");
+    const lookup = { error: "timeout" };
+    expect(() => decide({ event: "lead.created", consentStatus: "granted", lookup })).toThrow(
+      "question about legal bases",
+    );
+    const contact = { nexora_created: "yes" };
+    expect(decide({ event: "lead.deleted", contact, lookup }).action).toBe("delete");
   });
 });
