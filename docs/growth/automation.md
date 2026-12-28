@@ -94,6 +94,12 @@ What it does:
 
 - **Lead added or changed:** finds the contact by the NEXORA lead id, then by email, and updates it. If
   there is none, adds one. A value that is empty in NEXORA never erases one in HubSpot.
+- **Legal basis:** HubSpot can require one for every new contact. The workflow takes it from the
+  lead's consent: `granted` becomes "Freely given consent from contact" and `not_required` becomes
+  "Legitimate interest – prospect/lead". A lead with `denied` or `unknown` is not added to HubSpot; the
+  event still counts as delivered, and the contact is added once the consent allows it. On a contact
+  the workflow added, the basis follows later changes of consent and is emptied when it is withdrawn,
+  unless somebody chose another basis in HubSpot.
 - **Lead deleted:** a contact the workflow added goes to HubSpot's recycle bin, from where it can be
   restored for a while. If the person asked for their data to be erased, also delete it permanently in
   HubSpot. A contact that was in HubSpot before stays, without its NEXORA fields.
