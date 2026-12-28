@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 const coreServices = [
-  { name: "Identity", detail: "Authentication, sessions, MFA and SSO across every subdomain." },
+  { name: "Identity", detail: "Authentication, sessions and SSO across every subdomain." },
   { name: "Organisations", detail: "Tenancy, membership, roles and invitations." },
   { name: "Product Registry", detail: "The catalogue every public surface renders from." },
   { name: "Entitlements", detail: "What an organisation is allowed to use, and how much." },

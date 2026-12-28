@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { and, eq, isNull } from "drizzle-orm";
 import { clerkClient, currentUser, requireOrg } from "@nexora/auth/server";
 import { apiKeys, db } from "@nexora/database";
-import { Alert, Badge, Card, Page, PageHeader } from "@nexora/ui";
+import { Badge, Card, Page, PageHeader } from "@nexora/ui";
 
 export const metadata: Metadata = {
   title: "Security",
@@ -74,11 +73,9 @@ export default async function SecurityPage() {
         <Card>
           <h2 className="font-semibold">Account security</h2>
           <div className="mt-2 divide-y divide-border">
-            <StatusRow
-              label="Multi-factor authentication"
-              value={mfaEnabled ? "Enabled" : "Not enabled"}
-              ok={mfaEnabled}
-            />
+            {mfaEnabled ? (
+              <StatusRow label="Multi-factor authentication" value="Enabled" ok={true} />
+            ) : null}
             <StatusRow
               label="Active sessions"
               value={activeSessionCount === null ? "Unavailable" : String(activeSessionCount)}
@@ -108,16 +105,6 @@ export default async function SecurityPage() {
           </div>
         </Card>
       </div>
-
-      {!mfaEnabled ? (
-        <Alert className="mt-8">
-          Multi-factor authentication isn&rsquo;t enabled on your account. Turn it on from{" "}
-          <Link href="/organisation" className="text-link hover:underline">
-            account settings
-          </Link>
-          .
-        </Alert>
-      ) : null}
     </Page>
   );
 }

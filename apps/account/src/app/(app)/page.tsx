@@ -17,7 +17,7 @@ export default async function AccountHome() {
         >
           <h2 className="font-medium">Profile &amp; security</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Update your profile, password, MFA and active sessions.
+            Update your profile, password and active sessions.
           </p>
         </Link>
         <Link
