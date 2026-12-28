@@ -6,7 +6,7 @@ import { AdminNav } from "./admin-nav";
 import { CustomerTable } from "./customer-table";
 
 export const metadata: Metadata = {
-  title: "Admin — Customers",
+  title: "Admin — Customer accounts",
 };
 
 export default async function AdminCustomersPage() {
@@ -23,14 +23,14 @@ export default async function AdminCustomersPage() {
   return (
     <Page>
       <PageHeader
-        eyebrow="NEXORA Staff"
-        title="Customers"
+        eyebrow="Visible to NEXORA staff only"
+        title="Customer accounts"
         description={
           <>
-            Every organisation on the platform, its plan, and this period&rsquo;s usage per product.
-            Suspending a product here is independent of billing — it&rsquo;s a second gate ahead of
-            plan limits, for when access needs to stop regardless of what the customer is paying
-            for.
+            Everyone who signs up for NEXORA appears here as a customer. Being on this list gives no
+            access to the staff area. It shows every organisation, its plan, and this period&rsquo;s
+            usage per product. Suspending a product here is independent of billing: it stops access
+            regardless of what the customer is paying for.
           </>
         }
       />
