@@ -28,9 +28,7 @@ export const products: Product[] = [
     visibility: "public",
     featured: true,
     url: "https://linegist.onenexora.com",
-    // No app_url yet: /app answers 500 for every visitor because the live build has no
-    // Clerk keys. Add it back once /app signs a visitor in; until then the landing page
-    // is the only working entry point.
+    app_url: "https://linegist.onenexora.com/app",
     docs_url: "https://linegist.onenexora.com/docs",
     health_source: "https://linegist.onenexora.com/api/health",
     icon: "sentinel",
