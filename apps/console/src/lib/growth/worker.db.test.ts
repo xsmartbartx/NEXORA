@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { eq, sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   auditEvents,
@@ -73,6 +73,9 @@ describe.skipIf(!process.env.GROWTH_TEST_DATABASE)("Growth worker on Postgres", 
   const deliveries = () =>
     db.select().from(growthReportDeliveries).where(eq(growthReportDeliveries.orgId, ORG));
   const runs = () => db.select().from(growthWorkflowRuns).where(eq(growthWorkflowRuns.orgId, ORG));
+  // Other test files use the same tables at the same time.
+  const inThisFile = inArray(growthAutomationOutbox.orgId, [ORG, OTHER]);
+  const outbox = () => db.select().from(growthAutomationOutbox).where(inThisFile);
   const addLead = async (orgId: string, createdAt: Date) => {
     const [lead] = await db
       .insert(growthLeads)
@@ -306,9 +309,7 @@ describe.skipIf(!process.env.GROWTH_TEST_DATABASE)("Growth worker on Postgres", 
     const legacyFetch = vi.fn<typeof fetch>(async () => new Response("{}"));
     await sendDueEvents(new Date(Date.now() + 1000), legacyFetch);
     expect(legacyFetch).not.toHaveBeenCalled();
-    expect(await db.select().from(growthAutomationOutbox)).toMatchObject([
-      { status: "queued", event: "campaign.created" },
-    ]);
+    expect(await outbox()).toMatchObject([{ status: "queued", event: "campaign.created" }]);
 
     const fetchImpl = vi.fn<typeof fetch>(async () => new Response("{}"));
     await sendDueGrowthAutomationEvents(new Date(Date.now() + 1000), fetchImpl);
@@ -318,7 +319,7 @@ describe.skipIf(!process.env.GROWTH_TEST_DATABASE)("Growth worker on Postgres", 
       organizationId: ORG,
       data: { id: campaign.id, name: "Winter launch", status: "planned" },
     });
-    expect((await db.select().from(growthAutomationOutbox))[0]).toMatchObject({
+    expect((await outbox())[0]).toMatchObject({
       status: "succeeded",
       attemptCount: 1,
     });
@@ -380,9 +381,7 @@ describe.skipIf(!process.env.GROWTH_TEST_DATABASE)("Growth worker on Postgres", 
     expect(payload.data.approvalId).toBe(secondApproval!.id);
     expect(payload.data.approvedBy).toBe("user_second_reviewer");
     expect(payload.data).not.toHaveProperty("body");
-    expect(
-      (await db.select().from(growthAutomationOutbox)).map((row) => row.status).sort(),
-    ).toEqual(["cancelled", "succeeded"]);
+    expect((await outbox()).map((row) => row.status).sort()).toEqual(["cancelled", "succeeded"]);
   });
 
   it("moves an expired final worker claim to a retryable dead letter", async () => {
@@ -404,7 +403,7 @@ describe.skipIf(!process.env.GROWTH_TEST_DATABASE)("Growth worker on Postgres", 
     const fetchImpl = vi.fn<typeof fetch>(async () => new Response("{}"));
     await sendDueGrowthAutomationEvents(new Date(), fetchImpl);
     expect(fetchImpl).not.toHaveBeenCalled();
-    expect((await db.select().from(growthAutomationOutbox))[0]).toMatchObject({
+    expect((await outbox())[0]).toMatchObject({
       status: "dead_letter",
       errorCode: "worker_lost_after_final_attempt",
     });
@@ -422,7 +421,7 @@ describe.skipIf(!process.env.GROWTH_TEST_DATABASE)("Growth worker on Postgres", 
     const down = vi.fn(async () => new Response("", { status: 503 }));
     const start = Date.now() + 1000;
     await sendDueGrowthAutomationEvents(new Date(start), down);
-    expect(await db.select().from(growthAutomationOutbox)).toMatchObject([
+    expect(await outbox()).toMatchObject([
       { status: "failed", attemptCount: 1, errorCode: "http_503", finishedAt: null },
     ]);
     // Not due again for ten minutes.
@@ -433,7 +432,7 @@ describe.skipIf(!process.env.GROWTH_TEST_DATABASE)("Growth worker on Postgres", 
       await sendDueGrowthAutomationEvents(new Date(start + hour * 3_600_000), down);
     }
     expect(down).toHaveBeenCalledTimes(5);
-    expect(await db.select().from(growthAutomationOutbox)).toMatchObject([
+    expect(await outbox()).toMatchObject([
       { status: "dead_letter", attemptCount: 5, errorCode: "http_503" },
     ]);
   });
@@ -457,7 +456,7 @@ describe.skipIf(!process.env.GROWTH_TEST_DATABASE)("Growth worker on Postgres", 
           trigger: "manual",
         }),
       send: sendDueGrowthAutomationEvents,
-      rows: () => db.select().from(growthAutomationOutbox),
+      rows: outbox,
     },
   ])("counts each retry delay from its own claim in a slow batch: $name", async (sender) => {
     await sender.queue();
@@ -497,7 +496,6 @@ describe.skipIf(!process.env.GROWTH_TEST_DATABASE)("Growth worker on Postgres", 
     });
     const start = Date.now() + 1000;
     const nextDay = new Date(start + 24 * 3_600_000);
-    const outbox = () => db.select().from(growthAutomationOutbox);
     const refuse = vi.fn(async () => new Response("", { status: 503 }));
 
     let givenUp: unknown;
@@ -508,7 +506,8 @@ describe.skipIf(!process.env.GROWTH_TEST_DATABASE)("Growth worker on Postgres", 
       // …someone presses Send again, and the new attempt is refused.
       await db
         .update(growthAutomationOutbox)
-        .set({ status: "queued", attemptCount: 0, availableAt: nextDay, errorCode: null });
+        .set({ status: "queued", attemptCount: 0, availableAt: nextDay, errorCode: null })
+        .where(inThisFile);
       await sendDueGrowthAutomationEvents(nextDay, refuse);
       return new Response("{}");
     });
@@ -565,7 +564,7 @@ describe.skipIf(!process.env.GROWTH_TEST_DATABASE)("Growth worker on Postgres", 
       actorId: "user_a",
       trigger: "manual",
     });
-    expect(await db.select().from(growthAutomationOutbox)).toEqual([]);
+    expect(await outbox()).toEqual([]);
   });
 
   it("leaves neither the audit row nor the event when the change is rolled back", async () => {
@@ -595,12 +594,12 @@ describe.skipIf(!process.env.GROWTH_TEST_DATABASE)("Growth worker on Postgres", 
 
     await expect(change(true)).rejects.toThrow("change failed");
     expect(await audit()).toEqual([]);
-    expect(await db.select().from(growthAutomationOutbox)).toEqual([]);
+    expect(await outbox()).toEqual([]);
 
     // The same change without the failure writes both.
     await change(false);
     expect(await audit()).toHaveLength(1);
-    expect(await db.select().from(growthAutomationOutbox)).toHaveLength(1);
+    expect(await outbox()).toHaveLength(1);
   });
 
   it("keeps snapshots immutable except for the retention an organisation chose", async () => {
