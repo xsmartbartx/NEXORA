@@ -305,14 +305,21 @@ describe.skipIf(!process.env.GROWTH_TEST_DATABASE)("Access to Growth on Postgres
       ["automatic reports", getReportAutomation],
     ];
 
+    /** The rows as they are, in one fixed order: which one Postgres picks is not the question. */
+    const unordered = (value: unknown): unknown =>
+      JSON.parse(JSON.stringify(value), (_key, part: unknown) =>
+        Array.isArray(part) ? part.map((item) => JSON.stringify(item)).sort() : part,
+      );
+
     it.each(reads)("are not in the list: %s", async (_name, read) => {
+      const readAs = async (orgId: string) => unordered(await asAdmin(orgId, read));
       await seed(A);
-      const own = await asAdmin(A, read);
-      const empty = await asAdmin(B, read);
+      const own = await readAs(A);
+      const empty = await readAs(B);
       await seed(B);
-      expect(await asAdmin(A, read)).toEqual(own);
+      expect(await readAs(A)).toEqual(own);
       // The read does return such records, to the organisation they belong to.
-      expect(await asAdmin(B, read)).not.toEqual(empty);
+      expect(await readAs(B)).not.toEqual(empty);
     });
 
     const lead = (fields: Record<string, string>) =>
