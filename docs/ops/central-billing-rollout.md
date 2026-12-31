@@ -24,7 +24,7 @@ CodeReviewer uses `CODEREVIEWER_SYNC_SECRET` and `CODEREVIEWER_SYNC_URL`. Its le
 
 OmniFlow uses `OMNIFLOW_SYNC_SECRET` and `OMNIFLOW_SYNC_URL`. Its legacy URL alias is `OMNIFLOW_URL`. Its default target is `https://omniflow.onenexora.com/api/internal/org-plan`.
 
-AUREX uses `AUREX_SYNC_SECRET` and `AUREX_SYNC_URL`. Its legacy URL alias is `AUREX_URL`. Its default target is `https://aurex.onenexora.com/api/internal/org-plan`. Confirm the Community, Pro, Quant, Business and Enterprise mapping before enabling it.
+AUREX uses `AUREX_SYNC_SECRET` and `AUREX_SYNC_URL`. Its legacy URL alias is `AUREX_URL`. Its default target is `https://aurex.onenexora.com/api/internal/org-plan`. The Community, Pro, Quant, Business and Enterprise mapping was confirmed on 2026-12-31.
 
 Prism uses `PRISM_SYNC_SECRET` and `PRISM_SYNC_URL`. Self-hosted installations normally use the organisation-linked pull integration.
 
@@ -91,3 +91,5 @@ Central billing in Core does not complete the application-side migration for eve
 ## Product sign-off
 
 Before enabling production sync, record the responsible owner and date after verifying the receiver or pull path, entitlement enforcement and rollback for Sentinel / Linegist, CSPM, Gateway, Vigilo, NeuraWall, CodeReviewer, OmniFlow, AUREX and Prism.
+
+AUREX: enabled in production on 2026-12-31, approved by the owner. The Community, Pro, Quant, Business and Enterprise mapping is confirmed one to one. Verified: AUREX reads the plans from Core, a push from Core succeeded, Console has both Price IDs and lists AUREX as deliverable, and the public pricing page sends Pro and Business buyers to Console. Not verified yet: a live purchase and cancellation, and plan enforcement in a workspace linked to an organisation.
