@@ -15,7 +15,6 @@ const workflow = JSON.parse(read("infrastructure/n8n/growth-leads-to-hubspot.jso
   nodes: {
     name: string;
     type: string;
-    onError?: string;
     parameters: { path?: string; authentication?: string; jsCode?: string };
   }[];
   connections: Record<string, { main: { node: string }[][] }>;
@@ -50,13 +49,14 @@ describe("legal basis of a HubSpot contact", () => {
   const CONSENT = "Freely given consent from contact";
   const INTEREST = "Legitimate interest – prospect/lead";
   const CHOSEN_BY_A_PERSON = "Performance of a contract";
+  const NOT_APPLICABLE = "Not applicable";
   const OPTIONS = [
     "Legitimate interest – existing customer",
     INTEREST,
     "Legitimate interest – other",
     CHOSEN_BY_A_PERSON,
     CONSENT,
-    "Not applicable",
+    NOT_APPLICABLE,
   ];
 
   interface Decision {
@@ -72,6 +72,9 @@ describe("legal basis of a HubSpot contact", () => {
     $input: unknown,
   ) => { json: Decision }[];
   const first = (json: unknown) => ({ first: () => ({ json }) });
+
+  const next = (name: string) =>
+    workflow.connections[name]?.main.map((branch) => branch.map(({ node }) => node));
 
   /** Runs the workflow's own "Decide" code on what the steps before it would have answered. */
   function decide(input: {
@@ -113,52 +116,109 @@ describe("legal basis of a HubSpot contact", () => {
   });
 
   it("adds a contact only when there is a basis", () => {
-    const next = (name: string) =>
-      workflow.connections[name]?.main.map((branch) => branch.map(({ node }) => node));
     expect(next("Is it in HubSpot?")?.[1]).toEqual(["Is there a legal basis?"]);
     expect(next("Is there a legal basis?")).toEqual([["Add the contact"], ["Nothing to do"]]);
   });
 
-  it("follows later changes of consent on a contact it added", () => {
-    const basis = (consentStatus: string, hs_legal_basis: string) =>
-      decide({ consentStatus, contact: { nexora_created: "yes", hs_legal_basis } }).properties
-        ?.hs_legal_basis;
-    expect(basis("denied", CONSENT)).toBe("");
-    expect(basis("granted", "")).toBe(CONSENT);
-    expect(basis("granted", INTEREST)).toBe(CONSENT);
-  });
+  /** What HubSpot does with an update: it refuses all of it when a required property is emptied. */
+  function update(contact: Record<string, string>, properties: Record<string, string> = {}) {
+    if (properties.hs_legal_basis === "") {
+      return {
+        statusCode: 400,
+        message:
+          "Cannot update object with type: CONTACT. The following required properties were cleared: [hs_legal_basis]",
+        contact,
+      };
+    }
+    return { statusCode: 200, contact: { ...contact, ...properties } };
+  }
+
+  it.each([
+    ["granted", CONSENT, "denied", NOT_APPLICABLE],
+    ["granted", CONSENT, "unknown", NOT_APPLICABLE],
+    ["not_required", INTEREST, "denied", NOT_APPLICABLE],
+    ["denied", NOT_APPLICABLE, "granted", CONSENT],
+    ["unknown", NOT_APPLICABLE, "not_required", INTEREST],
+    ["denied", NOT_APPLICABLE, "unknown", NOT_APPLICABLE],
+    ["not_required", INTEREST, "granted", CONSENT],
+    ["denied", "", "denied", NOT_APPLICABLE],
+  ])(
+    "follows the consent on a contact it added: %s (%s) to %s",
+    (before, basis, consentStatus, expected) => {
+      const contact = { nexora_created: "yes", nexora_consent: before, hs_legal_basis: basis };
+      const { action, properties } = decide({ consentStatus, contact });
+      expect(action).toBe("update");
+      expect(update(contact, properties)).toMatchObject({
+        statusCode: 200,
+        contact: { nexora_consent: consentStatus, hs_legal_basis: expected },
+      });
+    },
+  );
 
   it("leaves a basis chosen by a person, and any contact it did not add, alone", () => {
     const contacts: Record<string, string>[] = [
       { nexora_created: "yes", hs_legal_basis: CHOSEN_BY_A_PERSON },
+      { nexora_created: "yes", hs_legal_basis: `${CONSENT};${CHOSEN_BY_A_PERSON}` },
       { hs_legal_basis: CONSENT },
+      { hs_legal_basis: NOT_APPLICABLE },
     ];
     for (const contact of contacts) {
-      const { action, properties } = decide({ consentStatus: "denied", contact });
-      expect(action).toBe("update");
-      expect(properties?.hs_legal_basis).toBeUndefined();
+      for (const consentStatus of ["denied", "unknown", "granted"]) {
+        const { action, properties } = decide({ consentStatus, contact });
+        expect(action).toBe("update");
+        expect(properties).toMatchObject({ nexora_consent: consentStatus });
+        expect(properties).not.toHaveProperty("hs_legal_basis");
+      }
     }
   });
 
-  it("fails, to be tried again, when HubSpot lists no such basis, but still deletes", () => {
+  it("fails, to be tried again, when HubSpot lists no basis for a consent", () => {
     expect(() => decide({ event: "lead.created", consentStatus: "granted", options: [] })).toThrow(
       "no legal basis",
     );
+  });
+
+  it('needs "Not applicable" only to withdraw a basis it manages', () => {
+    const options = OPTIONS.filter((value) => value !== NOT_APPLICABLE);
+    const added = (hs_legal_basis: string) => ({ nexora_created: "yes", hs_legal_basis });
+    for (const consentStatus of ["denied", "unknown"]) {
+      expect(() => decide({ consentStatus, contact: added(CONSENT), options })).toThrow(
+        'no legal basis "Not applicable"',
+      );
+      const chosen = decide({ consentStatus, contact: added(CHOSEN_BY_A_PERSON), options });
+      expect(chosen.action).toBe("update");
+      expect(decide({ event: "lead.created", consentStatus, options }).legalBasis).toBe("");
+    }
+    expect(decide({ event: "lead.created", consentStatus: "granted", options }).legalBasis).toBe(
+      CONSENT,
+    );
+    expect(
+      decide({ consentStatus: "granted", contact: added(INTEREST), options }).properties,
+    ).toMatchObject({ hs_legal_basis: CONSENT });
+  });
+
+  it("fails, to be tried again, when the question about legal bases gets no answer", () => {
+    const lookup = { statusCode: 503 };
+    expect(() => decide({ event: "lead.created", consentStatus: "granted", lookup })).toThrow(
+      "question about legal bases",
+    );
+  });
+
+  it("deletes without asking about legal bases", () => {
+    expect(next("Find by NEXORA id")).toEqual([["Is it a deletion?"]]);
+    expect(next("Is it a deletion?")).toEqual([["Decide"], ["Read the legal bases"]]);
+    expect(next("Read the legal bases")).toEqual([["Decide"]]);
     const contact = { nexora_created: "yes" };
-    expect(decide({ event: "lead.deleted", contact, options: [] })).toEqual({
+    expect(decide({ event: "lead.deleted", contact, lookup: { statusCode: 200 } })).toEqual({
       action: "delete",
       contactId: "contact-1",
     });
   });
 
-  it("fails, but still deletes, when the question about legal bases gets no answer", () => {
-    const node = workflow.nodes.find(({ name }) => name === "Read the legal bases");
-    expect(node?.onError).toBe("continueRegularOutput");
-    const lookup = { error: "timeout" };
-    expect(() => decide({ event: "lead.created", consentStatus: "granted", lookup })).toThrow(
-      "question about legal bases",
+  it("names the bases it manages in the setup guide", () => {
+    const guide = read("docs/growth/automation.md").replace(/\s+/g, " ");
+    expect(guide).toContain(
+      `only these three bases: "${CONSENT}", "${INTEREST}" and "${NOT_APPLICABLE}"`,
     );
-    const contact = { nexora_created: "yes" };
-    expect(decide({ event: "lead.deleted", contact, lookup }).action).toBe("delete");
   });
 });

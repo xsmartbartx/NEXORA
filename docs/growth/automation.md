@@ -97,9 +97,13 @@ What it does:
 - **Legal basis:** HubSpot can require one for every new contact. The workflow takes it from the
   lead's consent: `granted` becomes "Freely given consent from contact" and `not_required` becomes
   "Legitimate interest – prospect/lead". A lead with `denied` or `unknown` is not added to HubSpot; the
-  event still counts as delivered, and the contact is added once the consent allows it. On a contact
-  the workflow added, the basis follows later changes of consent and is emptied when it is withdrawn,
-  unless somebody chose another basis in HubSpot.
+  event still counts as delivered, and the contact is added once the consent allows it.
+- **Consent changed later:** on a contact the workflow added, the basis follows the consent. With
+  `denied` or `unknown` the contact stays in HubSpot, with its history, and its basis becomes "Not
+  applicable"; HubSpot refuses to empty a required one. The workflow manages only these three bases:
+  "Freely given consent from contact", "Legitimate interest – prospect/lead" and "Not applicable".
+  Any other basis somebody chose in HubSpot stays. If you choose one of the three by hand, "Not
+  applicable" included, the next change of the lead overwrites it.
 - **Lead deleted:** a contact the workflow added goes to HubSpot's recycle bin, from where it can be
   restored for a while. If the person asked for their data to be erased, also delete it permanently in
   HubSpot. A contact that was in HubSpot before stays, without its NEXORA fields.
