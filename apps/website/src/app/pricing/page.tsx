@@ -40,7 +40,6 @@ function salesCta(product: string, plan: string): Tier["cta"] {
 const omniflowSignIn = `${chromeConfig.accountUrl}/sso/omniflow`;
 
 const neurawallSales = (plan: string) => salesCta("NeuraWall", plan);
-const aurexSales = (plan: string) => salesCta("AUREX", plan);
 
 // Plans are bought in one place, NEXORA Console, whichever product they are for.
 const consoleUpgrade = { label: "Upgrade in Console", href: `${consoleUrl}/billing` };
@@ -372,7 +371,7 @@ const products: ProductPricing[] = [
           "Scenarios and simulations",
           "10 portfolios, 20 watchlists",
         ],
-        cta: aurexSales("Pro"),
+        cta: consoleUpgrade,
         highlighted: true,
       },
       {
@@ -385,7 +384,7 @@ const products: ProductPricing[] = [
           "80 research questions a day",
           "Shared impact-graph links",
         ],
-        cta: aurexSales("Business"),
+        cta: consoleUpgrade,
       },
     ],
     note: "Plans apply per AUREX organisation. Quant (backtesting, API keys and data export for one analyst) and Enterprise (licensed data, self-hosted or dedicated deployments) are priced by sales. AUREX provides analysis and simulation, not investment advice.",
